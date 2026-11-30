@@ -218,21 +218,27 @@
     <div class="flex justify-between items-start mb-4">
       <div>
         <h2 class="text-lg font-bold text-white">🔐 Reset Password</h2>
-        <p class="text-xs text-emerald-300/60 mt-0.5">Enter your registered details to request a reset.</p>
+        <p class="text-xs text-emerald-300/60 mt-0.5">Enter your email to receive a reset link.</p>
       </div>
       <button onclick="closeModal('forgotPasswordModal')" class="text-emerald-300 hover:text-white text-2xl">&times;</button>
     </div>
+    
     <div class="space-y-3">
-      <div>
-        <label class="text-xs text-emerald-200/70 block mb-1.5 font-medium">Registered M-Pesa Phone Number</label>
-        <input type="tel" id="resetPhone" placeholder="e.g. 0712345678" class="input-field" />
+      <div class="p-3 mb-2 rounded-lg" style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2);">
+        <p class="text-[11px] text-emerald-400/90 leading-tight">✨ We will send a secure password reset link to your email address. Check your inbox and spam folder.</p>
       </div>
+      
       <div>
-        <label class="text-xs text-emerald-200/70 block mb-1.5 font-medium">Email Address (Optional)</label>
-        <input type="email" id="resetEmail" placeholder="Your registered email" class="input-field" />
+        <label class="text-xs text-emerald-200/70 block mb-1.5 font-medium">Registered Email Address</label>
+        <input type="email" id="resetEmailOnly" placeholder="Enter your email" class="input-field" />
       </div>
-      <button onclick="submitPasswordResetRequest()" id="resetRequestBtn" class="btn-primary w-full py-3 rounded-lg text-sm mt-2">Send Reset Request</button>
-      <p class="text-xs text-emerald-300/40 text-center mt-2">Admin will verify and send a temporary password via WhatsApp.</p>
+      
+      <button onclick="sendAutomatedResetEmail()" id="resetEmailBtn" class="btn-primary w-full py-3 rounded-lg text-sm mt-2">Send Reset Link</button>
+      
+      <div class="pt-4 border-t border-emerald-500/15 mt-2 text-center">
+        <p class="text-[11px] text-emerald-300/40 mb-2">Lost access to your email?</p>
+        <button onclick="submitPasswordResetRequest()" class="text-xs text-emerald-400 hover:text-emerald-300 underline font-semibold">Request via Admin (WhatsApp)</button>
+      </div>
     </div>
   </div>
 </div>

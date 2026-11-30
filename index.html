@@ -1505,7 +1505,13 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
   btn.textContent = 'Creating account...';
 
   try {
-    const { data, error } = await db.auth.signUp({ email, password });
+        const { data, error } = await db.auth.signUp({ 
+      email, 
+      password,
+      options: {
+        captchaToken: signupCaptchaToken // 👈 Pass the token here
+      }
+    });
     if (error) throw error;
 
     // Save profile to profiles table

@@ -2853,5 +2853,105 @@ window.apxPayWithMpesa = async function () {
   }
 };
   </script>
+  <script>
+(function () {
+  var LS = 'apexNotifSeen';
+  var items = [];
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  function ago(ts) {
+    var m = Math.floor((Date.now() - new Date(ts).getTime()) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + ' h ago';
+    return Math.floor(h / 24) + ' d ago';
+  }
+  function seenTime() { try { return Number(localStorage.getItem(LS) || 0); } catch (e) { return 0; } }
+  function markSeen() { try { localStorage.setItem(LS, String(Date.now())); } catch (e) {} }
+
+  function unreadCount() {
+    var s = seenTime();
+    return items.filter(function (i) { return new Date(i.created_at).getTime() > s; }).length;
+  }
+  function renderBadge() {
+    var b = document.getElementById('notifBadge');
+    if (!b) return;
+    var n = unreadCount();
+    b.textContent = n > 9 ? '9+' : String(n);
+    b.classList.toggle('hidden', n === 0);
+  }
+  function renderList(prevSeen) {
+    var box = document.getElementById('notifList');
+    if (!box) return;
+    if (!items.length) {
+      box.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">No notifications yet.</p>';
+      return;
+    }
+    box.innerHTML = items.map(function (i) {
+      var fresh = new Date(i.created_at).getTime() > prevSeen;
+      return '<div class="rounded-xl p-3" style="background: ' + (fresh ? 'rgba(16,185,129,0.12)' : 'rgba(255,255,255,0.04)') + '; border: 1px solid ' + (fresh ? 'rgba(16,185,129,0.35)' : 'rgba(255,255,255,0.08)') + ';">' +
+        '<p class="text-xs font-bold text-white">' + esc(i.title) + '</p>' +
+        (i.body ? '<p class="text-xs text-slate-300 mt-1 whitespace-pre-line">' + esc(i.body) + '</p>' : '') +
+        '<p class="text-[10px] text-slate-500 mt-1.5">' + ago(i.created_at) + '</p></div>';
+    }).join('');
+  }
+
+  async function load() {
+    var client = window.supabaseClient;
+    var p = window.ApexBridge && window.ApexBridge.profile;
+    if (!client || !p) return;
+    var list = [];
+    try {
+      var r = await client.from('notifications').select('id,title,body,created_at')
+        .order('created_at', { ascending: false }).limit(20);
+      if (r.data) list = r.data.slice();
+    } catch (e) {}
+    try {
+      var a = await client.from('announcements').select('id,message,created_at')
+        .eq('is_active', true).order('created_at', { ascending: false }).limit(1);
+      if (a.data && a.data[0]) {
+        list.push({ id: 'a' + a.data[0].id, title: '📢 Announcement', body: a.data[0].message, created_at: a.data[0].created_at });
+      }
+    } catch (e) {}
+    list.sort(function (x, y) { return new Date(y.created_at) - new Date(x.created_at); });
+    items = list;
+    renderBadge();
+    var panel = document.getElementById('notifPanel');
+    if (panel && !panel.classList.contains('hidden')) renderList(seenTime());
+  }
+
+  window.toggleNotifs = function () {
+    var panel = document.getElementById('notifPanel');
+    if (!panel) return;
+    if (panel.classList.contains('hidden')) {
+      var prev = seenTime();
+      renderList(prev);
+      panel.classList.remove('hidden');
+      markSeen();
+      renderBadge();
+    } else {
+      panel.classList.add('hidden');
+    }
+  };
+
+  document.addEventListener('click', function (e) {
+    var panel = document.getElementById('notifPanel');
+    if (!panel || panel.classList.contains('hidden')) return;
+    if (panel.contains(e.target) || e.target.closest('#notifBtn')) return;
+    panel.classList.add('hidden');
+  });
+
+  window.addEventListener('load', function () {
+    setTimeout(load, 1500);
+    setTimeout(load, 5000);
+    setInterval(load, 60000);
+  });
+})();
+</script>
 </body>
           </html>

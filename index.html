@@ -1587,6 +1587,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   } catch (err) {
     console.error(err);
     toast('Login failed: ' + err.message, true);
+        // Reset the token on failure
+    loginCaptchaToken = null; 
+    if (window.turnstile) turnstile.reset('#login-turnstile');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Log In';

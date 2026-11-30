@@ -1551,7 +1551,13 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   btn.textContent = 'Logging in...';
 
   try {
-    const { data, error } = await db.auth.signInWithPassword({ email, password });
+        const { data, error } = await db.auth.signInWithPassword({ 
+      email, 
+      password,
+      options: {
+        captchaToken: loginCaptchaToken // 👈 Pass the token here
+      }
+    });
     if (error) throw error;
 
     // Fetch profile from Supabase

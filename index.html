@@ -2963,6 +2963,37 @@ window.apxPayWithMpesa = async function () {
     setInterval(load, 60000);
   });
 })();
+    async function sendAutomatedResetEmail() {
+  const email = document.getElementById('resetEmailOnly').value.trim();
+  const btn = document.getElementById('resetEmailBtn');
+
+  if (!email) {
+    toast('Please enter your email address.', true);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Sending link...';
+
+  try {
+    // Using window.supabaseClient to ensure it works in any script tag
+    const { error } = await window.supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/reset-password.html',
+    });
+
+    if (error) throw error;
+
+    toast('✅ Reset link sent! Check your email inbox.', false);
+    closeModal('forgotPasswordModal');
+    document.getElementById('resetEmailOnly').value = '';
+  } catch (err) {
+    toast('Failed: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Send Reset Link';
+  }
+}
+window.sendAutomatedResetEmail = sendAutomatedResetEmail;
 </script>
 </body>
           </html>

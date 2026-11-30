@@ -1445,7 +1445,35 @@ async function loadWorkerOffers() {
 }
 
 window.loadWorkerOffers = loadWorkerOffers;
-  
+
+ // ============ CLOUDFLARE TURNSTILE SETUP ============
+let signupCaptchaToken = null;
+let loginCaptchaToken = null;
+
+// Wait for the Turnstile script to load
+window.onloadTurnstileCallback = function () {
+  // Render on Signup Form
+  if (document.getElementById('signup-turnstile')) {
+    turnstile.render('#signup-turnstile', {
+      sitekey: '0x4AAAAAAGZhV4it5tCVCcli', // Replace with your public Sitekey
+      theme: 'dark',
+      callback: function(token) {
+        signupCaptchaToken = token; // Save the token
+      }
+    });
+  }
+
+  // Render on Login Form
+  if (document.getElementById('login-turnstile')) {
+    turnstile.render('#login-turnstile', {
+      sitekey: 'PASTE_YOUR_SITEKEY_HERE', // Replace with your public Sitekey
+      theme: 'dark',
+      callback: function(token) {
+        loginCaptchaToken = token; // Save the token
+      }
+    });
+  }
+}; 
 // ---- SIGNUP ----
 document.getElementById('signupForm').addEventListener('submit', async (e) => {
   e.preventDefault();

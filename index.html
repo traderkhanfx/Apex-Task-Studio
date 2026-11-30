@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1505,13 +1504,7 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
   btn.textContent = 'Creating account...';
 
   try {
-        const { data, error } = await db.auth.signUp({ 
-      email, 
-      password,
-      options: {
-        captchaToken: signupCaptchaToken // 👈 Pass the token here
-      }
-    });
+             const { data, error } = await db.auth.signUp({ email, password });
     if (error) throw error;
 
     // Save profile to profiles table
@@ -1551,13 +1544,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   btn.textContent = 'Logging in...';
 
   try {
-        const { data, error } = await db.auth.signInWithPassword({ 
-      email, 
-      password,
-      options: {
-        captchaToken: loginCaptchaToken // 👈 Pass the token here
-      }
-    });
+             const { data, error } = await db.auth.signInWithPassword({ email, password });
     if (error) throw error;
 
     // Fetch profile from Supabase

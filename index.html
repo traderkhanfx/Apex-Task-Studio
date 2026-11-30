@@ -1321,11 +1321,11 @@ function openForgotPasswordModal() {
   // Pre-fill email if the user just typed it in the login form
   const loginEmail = document.getElementById('loginEmail').value.trim();
   if (loginEmail) {
-    document.getElementById('resetEmail').value = loginEmail;
+    // We changed the ID to resetEmailOnly to match the new HTML
+    document.getElementById('resetEmailOnly').value = loginEmail; 
   }
-  document.getElementById('resetPhone').value = '';
   openModal('forgotPasswordModal');
-}
+  }
 window.openForgotPasswordModal = openForgotPasswordModal;
 
 async function submitPasswordResetRequest() {

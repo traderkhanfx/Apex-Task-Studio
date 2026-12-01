@@ -2978,8 +2978,7 @@ window.apxPayWithMpesa = async function () {
 
   try {
     // Using window.supabaseClient to ensure it works in any script tag
-    const { error } = await window.supabaseClient.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + '/reset.html',
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: 'https://apextaskstudio.space/reset.html' });
     });
 
     if (error) throw error;

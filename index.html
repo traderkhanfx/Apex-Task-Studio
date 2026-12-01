@@ -1329,42 +1329,10 @@ function openForgotPasswordModal() {
   }
 window.openForgotPasswordModal = openForgotPasswordModal;
 
-async function submitPasswordResetRequest() {
-  const phone = document.getElementById('resetPhone').value.trim();
-  const email = document.getElementById('resetEmail').value.trim();
-
-  if (!phone) {
-    toast('Please enter your registered M-Pesa phone number.', true);
-    return;
-  }
-  if (phone.replace(/\D/g, '').length < 9) {
-    toast('Enter a valid M-Pesa number.', true);
-    return;
-  }
-
-  const btn = document.getElementById('resetRequestBtn');
-  btn.disabled = true;
-  btn.textContent = 'Sending request...';
-
-  try {
-    // Insert into reset_requests table in Supabase
-    const { error } = await db.from('reset_requests').insert([{ 
-      phone: phone, 
-      email: email || null, 
-      status: 'pending' 
-    }]);
-
-    if (error) throw error;
-
-    closeModal('forgotPasswordModal');
-    toast('✅ Request sent! Admin will contact you shortly on WhatsApp.');
-  } catch (err) {
-    console.error('Reset request failed:', err);
-    toast('Failed to send request: ' + err.message, true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Send Reset Request';
-  }
+function submitPasswordResetRequest() {
+  const email = document.getElementById('resetEmailOnly').value.trim();
+  const msg = encodeURIComponent('Hi Apex Task Studio, I lost access to my email and need help resetting my password.' + (email ? ' My account email: ' + email : ''));
+  window.open('https://wa.me/254107246326?text=' + msg, '_blank');
 }
 window.submitPasswordResetRequest = submitPasswordResetRequest;
 

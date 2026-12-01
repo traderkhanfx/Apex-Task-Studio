@@ -2809,6 +2809,7 @@ window.goReferrals = function () {
       if (!window.ApexBridge || !window.ApexBridge.profile) {
         if (window.openModal) window.openModal('authModal');
         if (window.switchAuthTab) window.switchAuthTab('login');
+        setTimeout(function () { if (window.closeLanding) window.closeLanding(); }, 1000);
       }
     }
   });

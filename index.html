@@ -1467,7 +1467,26 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
   btn.textContent = 'Creating account...';
 
   try {
-             const { data, error } = await db.auth.signUp({ email, password });
+            const { data, error } = await db.auth.signUp({
+      email, password,
+      options: { emailRedirectTo: 'https://apextaskstudio.space/confirmed.html' }
+    });
+    if (error) throw error;
+
+    // This email is already registered
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      toast('This email is already registered. Please log in, or use Forgot Password.', true);
+      return;
+    }
+
+    // Email confirmation is ON: there is no session yet, so ask them to confirm
+    if (!data.session) {
+      const ins = await db.from('profiles').insert([{ full_name, email, mpesa_phone, referred_by }]);
+      if (ins.error && ins.error.code !== '23505') throw ins.error;
+      document.getElementById('confirmEmailAddr').textContent = email;
+      openModal('confirmEmailModal');
+      return;
+    }
     if (error) throw error;
 
     // Save profile to profiles table

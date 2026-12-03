@@ -1555,7 +1555,12 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     }
   } catch (err) {
     console.error(err);
-    toast('Login failed: ' + err.message, true);
+    if (/not confirmed/i.test(err.message || '')) {
+      toast('Please confirm your email first. Check your inbox and spam folder.', true);
+      const rb = document.getElementById('resendBtn'); if (rb) rb.classList.remove('hidden');
+    } else {
+      toast('Login failed: ' + err.message, true);
+    }
   
   } finally {
     btn.disabled = false;

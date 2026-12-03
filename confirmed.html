@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Email confirmed — Apex Task Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', sans-serif; background: #0a0f1a; color: #f1f5f9; min-height: 100vh; margin: 0; display: flex; align-items: center; justify-content: center; padding: 1rem;
+         background-image: radial-gradient(circle at 20% 0%, rgba(16,185,129,0.14) 0%, transparent 50%); }
+  .card { background: rgba(17,24,39,0.7); border: 1px solid rgba(16,185,129,0.25); border-radius: 20px; padding: 32px 24px; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.45); }
+  h1 { font-size: 22px; font-weight: 800; margin: 12px 0 8px; }
+  p { font-size: 14px; line-height: 1.6; color: #a7f3d0; margin: 0 0 20px; }
+  a.btn { display: block; background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%); color: #fff; font-weight: 700; text-decoration: none; padding: 14px; border-radius: 12px; font-size: 15px; }
+  .big { font-size: 44px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div id="ok">
+      <div class="big">✅</div>
+      <h1>Email confirmed</h1>
+      <p>Your Apex Task Studio account is ready. Log in to pick your first task.</p>
+      <a class="btn" href="/index.html?login=true">Log in</a>
+    </div>
+    <div id="bad" style="display:none;">
+      <div class="big">⚠️</div>
+      <h1>This link has expired</h1>
+      <p>Confirmation links work once and expire after a while. Go to the login screen and tap "Resend confirmation email" to get a new one.</p>
+      <a class="btn" href="/index.html?login=true">Go to login</a>
+    </div>
+  </div>
+  <script>
+    var h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    var q = new URLSearchParams(location.search);
+    if (h.get('error') || q.get('error') || h.get('error_code') || q.get('error_code')) {
+      document.getElementById('ok').style.display = 'none';
+      document.getElementById('bad').style.display = 'block';
+    }
+    history.replaceState(null, '', location.pathname);
+  </script>
+</body>
+</html>

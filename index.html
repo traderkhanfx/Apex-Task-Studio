@@ -3004,5 +3004,26 @@ window.apxPayWithMpesa = async function () {
 }
 window.sendAutomatedResetEmail = sendAutomatedResetEmail;
 </script>
+ <script>
+window.resendConfirmation = async function () {
+  var modal = document.getElementById('confirmEmailModal');
+  var email = (modal && !modal.classList.contains('hidden'))
+    ? document.getElementById('confirmEmailAddr').textContent
+    : document.getElementById('loginEmail').value;
+  email = (email || '').trim();
+  if (!email) { alert('Type your email in the email box first.'); return; }
+  try {
+    var r = await window.supabaseClient.auth.resend({
+      type: 'signup',
+      email: email,
+      options: { emailRedirectTo: 'https://apextaskstudio.space/confirmed.html' }
+    });
+    if (r.error) throw r.error;
+    alert('Confirmation email sent. Check your inbox and spam folder.');
+  } catch (e) {
+    alert('Could not resend: ' + (e && e.message ? e.message : e));
+  }
+};
+</script> 
 </body>
           </html>

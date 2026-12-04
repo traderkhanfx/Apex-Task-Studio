@@ -415,6 +415,86 @@
     } catch (e) {}
     setDots(1); show('stChoice');
   })();
+    // ============ AI INTERVIEW LOGIC ============
+// 🚨 REPLACE THIS WITH YOUR ACTUAL EDGE FUNCTION URL FROM STEP 2
+const GEMINI_EDGE_URL = 'https://dwdtvasykhorrvmwmnhb.supabase.co/functions/v1/gemini-interview'; 
+
+let conversationHistory = [];
+
+// Hide the old placeholder toast and show the interview UI
+$('interviewBtn').addEventListener('click', () => {
+  show('stInterview');
+  conversationHistory = [];
+  $('chatBox').innerHTML = '';
+  // Kick off the interview
+  sendToAI("Hello! I am ready for the interview.");
+});
+
+$('chatForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = $('chatInput').value.trim();
+  if (!input) return;
+  
+  // Append user message to UI
+  appendMessage(input, true);
+  $('chatInput').value = '';
+  
+  // Send to AI
+  sendToAI(input);
+});
+
+async function sendToAI(userText) {
+  // Add user message to history
+  conversationHistory.push({ role: "user", parts: [{ text: userText }] });
+  
+  // Show loading indicator
+  $('chatSendBtn').disabled = true;
+  $('chatSendBtn').textContent = '...';
+
+  try {
+    const response = await fetch(GEMINI_EDGE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ conversation: conversationHistory })
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error);
+
+    // Add AI response to history
+    conversationHistory.push({ role: "model", parts: [{ text: data.text }] });
+    
+    // Append AI message to UI
+    appendMessage(data.text, false);
+    
+  } catch (err) {
+    appendMessage("Sorry, I'm having connection issues. Please try again.", false);
+    console.error(err);
+  } finally {
+    $('chatSendBtn').disabled = false;
+    $('chatSendBtn').textContent = 'Send';
+  }
+}
+
+function appendMessage(text, isUser) {
+  const box = $('chatBox');
+  const div = document.createElement('div');
+  div.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+  
+  const bubble = document.createElement('div');
+  bubble.className = `max-w-[80%] p-3 rounded-xl text-sm ${
+    isUser 
+      ? 'bg-emerald-500/20 text-emerald-100 border border-emerald-500/30 rounded-br-none' 
+      : 'bg-slate-700/80 text-slate-100 border border-slate-600 rounded-bl-none'
+  }`;
+  bubble.textContent = text;
+  
+  div.appendChild(bubble);
+  box.appendChild(div);
+  
+  // Auto-scroll to bottom
+  box.scrollTop = box.scrollHeight;
+    }
 </script>
 </body>
 </html>

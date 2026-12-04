@@ -377,8 +377,33 @@
     }
   }
 
-  // ---------- STEP 3: INTERVIEW (placeholder) ----------
-  $('interviewBtn').addEventListener('click', () => toast('The interview opens here soon.'));
+  <!-- STEP 3: interview -->
+<div id="stDone" class="glass p-6 text-center hidden">
+  <p class="text-4xl mb-2">✅</p>
+  <h2 class="text-lg font-bold text-white">Application received!</h2>
+  <p class="text-xs text-emerald-200/70 mt-2">Your last step is a short interview.</p>
+  <button id="interviewBtn" class="btn-primary w-full py-3 rounded-xl text-sm mt-5">Start AI Interview</button>
+</div>
+
+<!-- STEP 4: The Chat Interface -->
+<div id="stInterview" class="glass p-5 hidden flex flex-col" style="height: 500px;">
+  <div class="flex items-center gap-2 mb-3 pb-3 border-b border-emerald-500/20">
+    <div class="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-white text-xs font-bold">AI</div>
+    <div>
+      <p class="text-sm font-bold text-white">Apex Interviewer</p>
+      <p class="text-[10px] text-emerald-400">Online</p>
+    </div>
+  </div>
+  
+  <div id="chatBox" class="flex-1 overflow-y-auto space-y-3 mb-3 pr-1">
+    <!-- Messages will appear here -->
+  </div>
+
+  <form id="chatForm" class="flex gap-2">
+    <input type="text" id="chatInput" placeholder="Type your answer here..." required class="input-field flex-1" autocomplete="off" />
+    <button type="submit" id="chatSendBtn" class="btn-primary px-4 py-2 rounded-xl text-sm">Send</button>
+  </form>
+</div>
 
   // ---------- START ----------
   (async function init() {

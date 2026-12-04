@@ -163,3 +163,233 @@
   </div>
 
 </div>
+  <script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+  const db = createClient(
+    'https://dwdtvasykhorrvmwmnhb.supabase.co',
+    'PASTE_YOUR_ANON_KEY_HERE',
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+  );
+
+  const $ = (id) => document.getElementById(id);
+  const PASS_MARK = 6;
+  const MAX_CV_BYTES = 5 * 1024 * 1024;
+
+  const QUIZ = [
+    { q: 'A client asks you to do Task A immediately, but you are halfway through an urgent Task B that was due 10 minutes ago. What do you do?',
+      o: ['Drop Task B and start Task A straight away', 'Finish Task B quickly, then tell the client Task A starts next and give a time', 'Ignore the client until both are finished', 'Ask the client to do Task A themselves'], a: 1 },
+    { q: 'You accidentally see a client’s private bank details while organizing their files. What is your immediate next step?',
+      o: ['Save a copy in case it is needed later', 'Mention it to other workers so they can avoid that folder', 'Close the file, do not copy or share it, and tell the client it was seen by accident', 'Delete all of the client’s files'], a: 2 },
+    { q: 'A client sends an angry email saying a report is missing, but you know you sent it yesterday. How do you respond?',
+      o: ['Tell them they are wrong and should check their inbox', 'Stay calm, apologize for the confusion, resend the report with the date it was first sent, and confirm it arrived', 'Wait until they calm down before replying', 'Resend the report without saying anything'], a: 1 },
+    { q: 'Which of these is used for managing client relationships and sales pipelines?',
+      o: ['Photoshop', 'CRM', 'WordPress', 'Canva'], a: 1 },
+    { q: 'A client asks you to book a flight, but all direct flights are sold out. What are your next steps?',
+      o: ['Tell the client it is impossible and stop', 'Book any flight you find without asking', 'Check connecting flights, nearby airports and other dates, then send the client 2–3 options with prices for approval', 'Book a hotel instead'], a: 2 },
+    { q: 'You realize you will not finish a task by tomorrow’s deadline. What do you do?',
+      o: ['Tell the client today, explain why, and give a new realistic time', 'Say nothing and hope they do not notice', 'Submit rushed work without mentioning it', 'Wait until the deadline passes, then explain'], a: 0 },
+    { q: 'You find two client meetings booked at the same time on the calendar. What do you do?',
+      o: ['Attend neither meeting', 'Pick one and tell nobody', 'Tell both clients to sort it out between them', 'Contact both early, apologize, and propose a new time for one of them'], a: 3 },
+    { q: 'A client sends you their account password in a normal chat message. What is the best practice?',
+      o: ['Save it in your phone notes for later', 'Share it with a friend who can help with the task', 'Use it only for the task, never share it, and suggest a password manager for future logins', 'Post it in a group so the team has it'], a: 2 },
+    { q: 'A client’s instructions are unclear and you are not sure what they want. What do you do?',
+      o: ['Guess and hope it is right', 'Do the quickest version of the task', 'Do nothing until they message again', 'Ask short, specific questions before you start'], a: 3 },
+    { q: 'Which tool is best for tracking tasks and deadlines you share with a client?',
+      o: ['Trello or Asana', 'Spotify', 'A calculator', 'Photoshop'], a: 0 }
+  ];
+
+  let session = null, mode = 'cv', qi = 0, picked = null, score = 0, passed = false, details = null;
+
+  const STEPS = ['stLoading','stLogin','stChoice','stForm','stQuiz','stFail','stSaving','stDone'];
+  function show(id) { STEPS.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+  function setDots(n) {
+    [1,2,3].forEach(i => { $('dot'+i).className = 'dot' + (i === n ? ' on' : i < n ? ' done' : ''); });
+    [1,2].forEach(i => { $('dot'+i).textContent = i < n ? '✓' : String(i); });
+  }
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+  function formErr(msg) { const e = $('formErr'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); }
+
+  // ---------- CHOICE: CV or manual ----------
+  $('modeCv').addEventListener('click', () => {
+    mode = 'cv';
+    $('cvFile').parentElement.classList.remove('hidden');
+    $('autoStatus').textContent = 'Choose your CV and we will fill in what we can find.';
+    setDots(1); show('stForm'); prefill();
+  });
+  $('modeManual').addEventListener('click', () => {
+    mode = 'manual';
+    $('cvFile').parentElement.classList.add('hidden');
+    setDots(1); show('stForm'); prefill();
+  });
+
+  async function prefill() {
+    try {
+      const { data } = await db.from('profiles').select('full_name,mpesa_phone').eq('email', session.user.email).maybeSingle();
+      if (data) {
+        if (!$('fName').value) $('fName').value = data.full_name || '';
+        if (!$('fPhone').value) $('fPhone').value = data.mpesa_phone || '';
+      }
+    } catch (e) {}
+  }
+
+  $('fExp').addEventListener('change', () => $('expBox').classList.toggle('hidden', $('fExp').value !== 'yes'));
+
+  // ---------- CV AUTOFILL (reads the PDF in the browser) ----------
+  const TOWNS = ['Nairobi','Mombasa','Kisumu','Nakuru','Eldoret','Thika','Machakos','Kisii','Kakamega','Nyeri','Meru','Kitale','Malindi','Naivasha','Embu','Kericho','Kitui','Garissa','Bungoma','Busia'];
+  const COUNTRIES = ['Kenya','Uganda','Tanzania','Rwanda','Nigeria','Ghana','South Africa','Ethiopia'];
+
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; resolve(); };
+      s.onerror = () => reject(new Error('pdf reader failed'));
+      document.head.appendChild(s);
+    });
+  }
+  async function readPdfText(file) {
+    await loadPdfJs();
+    const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    let text = '';
+    for (let p = 1; p <= Math.min(pdf.numPages, 2); p++) {
+      const content = await (await pdf.getPage(p)).getTextContent();
+      content.items.forEach(it => { text += it.str + (it.hasEOL ? '\n' : ' '); });
+      text += '\n';
+    }
+    return text;
+  }
+  $('cvFile').addEventListener('change', async () => {
+    const file = $('cvFile').files[0];
+    if (!file) return;
+    $('autoStatus').textContent = 'Reading your CV...';
+    try {
+      const text = await readPdfText(file);
+      let n = 0;
+      const set = (id, v) => { if (v && !$(id).value.trim()) { $(id).value = v; n++; } };
+      const line = text.split('\n').map(l => l.trim()).find(l => /^[A-Za-z'’.-]+(\s+[A-Za-z'’.-]+){1,3}$/.test(l) && l.length < 40 && !/curriculum|resume|vitae|profile/i.test(l));
+      set('fName', line ? line.replace(/\b\w/g, c => c.toUpperCase()) : '');
+      const ph = text.match(/(?:\+?254|0)[\s-]?[17]\d{2}[\s-]?\d{3}[\s-]?\d{3}/);
+      set('fPhone', ph ? ph[0].replace(/[\s-]/g, '') : '');
+      const lower = text.toLowerCase();
+      set('fCity', TOWNS.find(t => lower.includes(t.toLowerCase())) || '');
+      set('fCountry', COUNTRIES.find(c => lower.includes(c.toLowerCase())) || '');
+      $('autoStatus').textContent = n ? 'Filled ' + n + ' field(s). Please check them and complete the rest.' : 'Nothing found. Please fill the fields yourself.';
+    } catch (e) {
+      $('autoStatus').textContent = 'Could not read this PDF. Please fill the fields yourself.';
+    }
+  });
+
+  // ---------- STEP 1: DETAILS ----------
+  $('stForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    formErr('');
+    const file = $('cvFile').files[0] || null;
+    const d = {
+      full_name: $('fName').value.trim(),
+      phone: $('fPhone').value.trim(),
+      address: $('fAddress').value.trim(),
+      zip: $('fZip').value.trim(),
+      city: $('fCity').value.trim(),
+      country: $('fCountry').value.trim(),
+      specialty: $('fSpecialty').value,
+      has_va_experience: $('fExp').value === 'yes',
+      experience_detail: $('fExpDetail').value.trim()
+    };
+    if (!d.full_name || !d.phone || !d.address || !d.city || !d.country || !d.specialty || !$('fExp').value) return formErr('Please fill in every required field.');
+    if (d.phone.replace(/\D/g, '').length < 9) return formErr('Enter a valid phone number.');
+    if (mode === 'cv') {
+      if (!file) return formErr('Please upload your CV, or go back and choose Add manually.');
+      if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) return formErr('Your CV must be a PDF file.');
+      if (file.size > MAX_CV_BYTES) return formErr('Your CV is larger than 5 MB.');
+    }
+    details = { ...d, file: mode === 'cv' ? file : null };
+    if (passed) { await saveApplication(); return; }   // quiz already passed, only the save failed
+    startQuiz();
+  });
+
+  // ---------- STEP 2: QUIZ ----------
+  function renderQuestion() {
+    const item = QUIZ[qi];
+    picked = null;
+    $('qCount').textContent = 'Question ' + (qi + 1) + ' of ' + QUIZ.length;
+    $('qBar').style.width = ((qi + 1) / QUIZ.length * 100) + '%';
+    $('qText').textContent = item.q;
+    $('qNext').disabled = true;
+    $('qNext').textContent = qi === QUIZ.length - 1 ? 'See my result' : 'Next question';
+    $('qOptions').innerHTML = '';
+    item.o.forEach((text, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'opt';
+      const l = document.createElement('b'); l.textContent = 'ABCD'[idx];
+      const s = document.createElement('span'); s.textContent = text;
+      b.append(l, s);
+      b.addEventListener('click', () => {
+        picked = idx;
+        $('qOptions').querySelectorAll('.opt').forEach(x => x.classList.remove('sel'));
+        b.classList.add('sel');
+        $('qNext').disabled = false;
+      });
+      $('qOptions').appendChild(b);
+    });
+  }
+  function startQuiz() { qi = 0; score = 0; setDots(2); show('stQuiz'); renderQuestion(); }
+
+  $('qNext').addEventListener('click', async () => {
+    if (picked === null) return;
+    if (picked === QUIZ[qi].a) score++;
+    if (qi < QUIZ.length - 1) { qi++; renderQuestion(); return; }
+    if (score >= PASS_MARK) { passed = true; await saveApplication(); }
+    else { $('failScore').textContent = score; show('stFail'); }
+  });
+  $('retryBtn').addEventListener('click', startQuiz);
+
+  // ---------- SAVE (runs after passing) ----------
+  async function saveApplication() {
+    $('passScore').textContent = score;
+    show('stSaving');
+    try {
+      let cvPath = null;
+      if (details.file) {
+        cvPath = session.user.id + '/' + Date.now() + '_cv.pdf';
+        const up = await db.storage.from('va-cvs').upload(cvPath, details.file, { contentType: 'application/pdf' });
+        if (up.error) throw new Error('CV upload failed: ' + up.error.message);
+      }
+      const { file, ...fields } = details;
+      const { error } = await db.from('va_applications').insert([{
+        user_id: session.user.id,
+        quiz_score: score,
+        cv_url: cvPath,
+        interview_status: 'pending',
+        ...fields
+      }]);
+      if (error) throw new Error('Could not save application: ' + error.message);
+      setDots(3); show('stDone');
+    } catch (err) {
+      setDots(1); show('stForm');
+      formErr(err.message + ' Your quiz result is kept. Tap Continue to try saving again.');
+    }
+  }
+
+  // ---------- STEP 3: INTERVIEW (placeholder) ----------
+  $('interviewBtn').addEventListener('click', () => toast('The interview opens here soon.'));
+
+  // ---------- START ----------
+  (async function init() {
+    try { session = (await db.auth.getSession()).data.session; } catch (e) {}
+    if (!session) { show('stLogin'); return; }
+    try {
+      const { data } = await db.from('va_applications').select('id').eq('user_id', session.user.id).limit(1);
+      if (data && data.length) { setDots(3); show('stDone'); return; }
+    } catch (e) {}
+    setDots(1); show('stChoice');
+  })();
+</script>
+</body>
+</html>

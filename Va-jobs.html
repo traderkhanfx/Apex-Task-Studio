@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Available Client Jobs — Apex Task Studio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family:'Inter',system-ui,sans-serif; background:#0a0f1a; color:#f1f5f9; min-height:100vh;
+         background-image:radial-gradient(circle at 20% 0%,rgba(16,185,129,.14) 0%,transparent 50%); }
+  .glass { background:rgba(17,24,39,.7); backdrop-filter:blur(14px); border:1px solid rgba(16,185,129,.2); border-radius:1.25rem; }
+  .btn-primary { background:linear-gradient(135deg,#10b981,#06b6d4); color:#fff; font-weight:600; }
+  .btn-primary:disabled { opacity:.6; cursor:not-allowed; }
+  .btn-ghost { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); color:#6ee7b7; }
+  .btn-done { background:rgba(16,185,129,.15); border:1px solid rgba(16,185,129,.4); color:#6ee7b7; font-weight:600; cursor:default; }
+  .hidden { display:none !important; }
+  .spinner { border:3px solid rgba(16,185,129,.18); border-top-color:#10b981; border-radius:50%; width:32px; height:32px; animation:spin .9s linear infinite; margin:0 auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="max-w-xl mx-auto p-4 pb-16">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between gap-2 py-3">
+    <a href="/index.html" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold no-underline">← Back</a>
+    <span id="userName" class="text-xs font-bold text-emerald-300 truncate max-w-[45%]"></span>
+  </div>
+
+  <div class="text-center mt-3 mb-6">
+    <h1 class="text-2xl font-extrabold text-white">Available Client Jobs</h1>
+    <p class="text-xs text-emerald-200/70 mt-2">Apply for virtual assistant jobs posted by clients.</p>
+  </div>
+
+  <!-- Loading -->
+  <div id="stLoading" class="glass p-8 text-center"><div class="spinner"></div><p class="text-sm text-emerald-200/70 mt-4">Loading...</p></div>
+
+  <!-- Not logged in -->
+  <div id="stLogin" class="glass p-6 text-center hidden">
+    <p class="text-3xl mb-2">🔐</p>
+    <h2 class="text-lg font-bold text-white">Log in to see jobs</h2>
+    <a href="/index.html?login=true" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-4">Go to login</a>
+  </div>
+
+  <!-- Access denied -->
+  <div id="stDenied" class="hidden rounded-2xl p-6 text-center" style="background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.4)">
+    <p class="text-3xl mb-2">⛔</p>
+    <h2 class="text-lg font-bold text-red-300">Access Denied</h2>
+    <p class="text-xs text-red-200/80 mt-2">You must pass the AI Interview to view jobs.</p>
+    <a href="/va-apply.html" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-5">Go to VA application</a>
+  </div>
+
+  <!-- Job board -->
+  <div id="stBoard" class="hidden">
+    <p id="boardMsg" class="hidden glass p-6 text-center text-sm text-emerald-200/70"></p>
+    <div id="jobList" class="space-y-4"></div>
+  </div>
+
+</div>
+
+<!-- Safety net: shows the error instead of loading forever -->
+<script>
+  function apxFail(msg) {
+    var l = document.getElementById('stLoading');
+    if (l && !l.classList.contains('hidden')) {
+      l.innerHTML = '<p class="text-sm text-red-300">The page could not start.</p><p class="text-xs text-slate-400 mt-2">' + msg + '</p>';
+    }
+  }
+  window.addEventListener('error', function (e) { apxFail(e.message || 'Script error'); });
+  window.addEventListener('unhandledrejection', function (e) { apxFail(String((e.reason && e.reason.message) || e.reason)); });
+  setTimeout(function () { apxFail('It took too long. Check your internet and refresh.'); }, 10000);
+</script><script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+  const db = createClient(
+    'https://dwdtvasykhorrvmwmnhb.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk',
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+  );
+
+  const $ = (id) => document.getElementById(id);
+  const STEPS = ['stLoading', 'stLogin', 'stDenied', 'stBoard'];
+  function show(id) { STEPS.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  let session = null;
+  const appliedIds = new Set();
+
+  // ---------- Header name ----------
+  async function showUserName() {
+    let name = session.user.email;
+    try {
+      const { data } = await db.from('profiles').select('full_name').eq('email', session.user.email).maybeSingle();
+      if (data && data.full_name) name = data.full_name;
+    } catch (e) {}
+    $('userName').textContent = '👤 ' + name;
+  }
+
+  // ---------- Security check ----------
+  async function hasCompletedInterview() {
+    const { data, error } = await db
+      .from('va_applications')
+      .select('interview_status')
+      .eq('user_id', session.user.id)
+      .limit(1);
+    if (error || !data || !data.length) return false;
+    return data[0].interview_status === 'completed';
+  }
+
+  // ---------- Load jobs ----------
+  async function loadJobs() {
+    let res = await db.from('client_jobs').select('*').eq('status', 'active').order('created_at', { ascending: false });
+    if (res.error) res = await db.from('client_jobs').select('*').eq('status', 'active');
+    if (res.error) throw new Error(res.error.message);
+    return res.data || [];
+  }
+
+  async function loadMyApplications() {
+    try {
+      const { data } = await db.from('job_applications').select('job_id').eq('worker_id', session.user.id);
+      (data || []).forEach(r => appliedIds.add(String(r.job_id)));
+    } catch (e) {}
+  }
+
+  function renderJobs(jobs) {
+    const list = $('jobList');
+    const msg = $('boardMsg');
+    if (!jobs.length) {
+      msg.textContent = 'No jobs are available right now. Check back soon!';
+      msg.classList.remove('hidden');
+      list.innerHTML = '';
+      return;
+    }
+    msg.classList.add('hidden');
+    list.innerHTML = jobs.map(j => {
+      const applied = appliedIds.has(String(j.id));
+      return `
+        <div class="glass p-5">
+          <h2 class="text-base font-bold text-white">${esc(j.job_title)}</h2>
+          <p class="text-xs text-emerald-300/70 mt-1">Client: ${esc(j.client_name)}</p>
+          <p class="text-sm font-extrabold text-emerald-400 mt-3">Budget: ${esc(j.budget)}</p>
+          <p class="text-xs text-slate-300 mt-3 leading-relaxed whitespace-pre-line">${esc(j.description)}</p>
+          <button data-job-id="${esc(j.id)}"
+            class="${applied ? 'btn-done' : 'btn-primary'} w-full py-3 rounded-xl text-sm mt-4" ${applied ? 'disabled' : ''}>
+            ${applied ? 'Applied ✓' : 'Apply for this Job'}
+          </button>
+        </div>`;
+    }).join('');
+  }
+
+  // ---------- Apply ----------
+  $('jobList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-job-id]');
+    if (!btn || btn.disabled) return;
+    const jobId = btn.getAttribute('data-job-id');
+
+    btn.disabled = true;
+    btn.textContent = 'Applying...';
+    try {
+      const { error } = await db.from('job_applications').insert([{
+        job_id: jobId,
+        worker_id: session.user.id,
+        status: 'pending'
+      }]);
+      // 23505 = already applied before, treat as applied
+      if (error && error.code !== '23505') throw error;
+
+      appliedIds.add(String(jobId));
+      btn.textContent = 'Applied ✓';
+      btn.className = 'btn-done w-full py-3 rounded-xl text-sm mt-4';
+      alert(error ? 'You already applied for this job.' : 'Application submitted successfully!');
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Apply for this Job';
+      alert('Could not apply: ' + (err.message || err));
+    }
+  });
+
+  // ---------- Start ----------
+  (async function init() {
+    try { session = (await db.auth.getSession()).data.session; } catch (e) {}
+    if (!session) { show('stLogin'); return; }
+    showUserName();
+
+    if (!(await hasCompletedInterview())) { show('stDenied'); return; }
+
+    try {
+      await loadMyApplications();
+      renderJobs(await loadJobs());
+      show('stBoard');
+    } catch (e) {
+      $('boardMsg').textContent = 'Could not load jobs: ' + (e.message || e);
+      $('boardMsg').classList.remove('hidden');
+      show('stBoard');
+    }
+  })();
+</script>
+</body>
+</html>

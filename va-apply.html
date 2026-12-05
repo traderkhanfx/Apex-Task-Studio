@@ -421,6 +421,38 @@
       if (data.error) throw new Error(data.error);
       conversationHistory.push({ role: 'model', parts: [{ text: data.text }] });
       appendMessage(data.text, false);
+      try {
+  const { data, error } = await db.functions.invoke('gemini-interview', {
+    body: { conversation: conversationHistory }
+  });
+  if (error) throw error;
+  if (data.error) throw new Error(data.error);
+  
+  conversationHistory.push({ role: 'model', parts: [{ text: data.text }] });
+  appendMessage(data.text, false);
+
+  // 👇 NEW: Check if the interview is completed and save the score
+  if (data.completed === true) {
+    document.getElementById('chatInput').disabled = true;
+    document.getElementById('chatSendBtn').disabled = true;
+    document.getElementById('chatInput').placeholder = "Interview Completed ✅";
+
+    // Save the AI evaluation to Supabase
+    await db.from('va_applications').update({ 
+      interview_status: 'completed',
+      ai_score: data.evaluation.overall_score,
+      ai_recommendation: data.evaluation.hire_recommendation,
+      ai_summary: data.evaluation.summary
+    }).eq('user_id', session.user.id);
+
+    // Send the notification to the user dashboard
+    await db.from('notifications').insert([{
+      user_id: session.user.id,
+      title: 'AI Interview Completed 🎉',
+      message: `You scored ${data.evaluation.overall_score}/10. Recommendation: ${data.evaluation.hire_recommendation}. Our team will review your profile.`
+    }]);
+  }
+} catch (err) {
     } catch (err) {
       appendMessage('Sorry, I am having connection issues. Please try again.', false);
       console.error(err);

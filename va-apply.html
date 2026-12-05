@@ -157,8 +157,8 @@
   <!-- Application received -->
   <div id="stDone" class="glass p-6 text-center hidden">
     <p class="text-4xl mb-2">✅</p>
-    <h2 class="text-lg font-bold text-white">Application received!</h2>
-    <p class="text-xs text-emerald-200/70 mt-2">Your last step is a short interview.</p>
+    <h2 id="doneTitle" class="text-lg font-bold text-white">Application received!</h2>
+    <p id="doneText" class="text-xs text-emerald-200/70 mt-2">Your last step is a short interview.</p>
     <button id="interviewBtn" class="btn-primary w-full py-3 rounded-xl text-sm mt-5">Start Interview</button>
   </div>
 
@@ -178,7 +178,20 @@
     </form>
   </div>
 
-      <script type="module">
+</div>
+
+<!-- Safety net: shows the error instead of loading forever -->
+<script>
+  function apxFail(msg) {
+    var l = document.getElementById('stLoading');
+    if (l && !l.classList.contains('hidden')) {
+      l.innerHTML = '<p class="text-sm text-red-300">The page could not start.</p><p class="text-xs text-slate-400 mt-2">' + msg + '</p>';
+    }
+  }
+  window.addEventListener('error', function (e) { apxFail(e.message || 'Script error'); });
+  window.addEventListener('unhandledrejection', function (e) { apxFail(String((e.reason && e.reason.message) || e.reason)); });
+  setTimeout(function () { apxFail('It took too long. Check your internet and refresh.'); }, 10000);
+        </script><script type="module">
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
   const db = createClient(
@@ -221,12 +234,6 @@
   function setDots(n) {
     [1,2,3].forEach(i => { $('dot'+i).className = 'dot' + (i === n ? ' on' : i < n ? ' done' : ''); });
     [1,2].forEach(i => { $('dot'+i).textContent = i < n ? '✓' : String(i); });
-  }
-  function toast(msg) {
-    const t = document.createElement('div');
-    t.className = 'toast'; t.textContent = msg;
-    document.body.appendChild(t);
-    setTimeout(() => t.remove(), 3500);
   }
   function formErr(msg) { const e = $('formErr'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); }
 
@@ -397,6 +404,8 @@
     show('stInterview');
     conversationHistory = [];
     $('chatBox').innerHTML = '';
+    $('chatInput').disabled = false;
+    $('chatInput').placeholder = 'Type your answer here...';
     sendToAI('Hello! I am ready for the interview.');
   });
 
@@ -429,20 +438,13 @@
         $('chatInput').disabled = true;
         $('chatSendBtn').disabled = true;
         $('chatInput').placeholder = 'Interview completed ✅';
+        appendMessage('Interview completed ✅ Our team will review your profile and contact you.', false);
       }
     } catch (err) {
       appendMessage('Sorry, I am having connection issues. Please try again.', false);
       console.error(err);
     } finally {
       if (!finished) $('chatSendBtn').disabled = false;
-      $('chatSendBtn').textContent = 'Send';
-    }
-  }
-    } catch (err) {
-      appendMessage('Sorry, I am having connection issues. Please try again.', false);
-      console.error(err);
-    } finally {
-      $('chatSendBtn').disabled = false;
       $('chatSendBtn').textContent = 'Send';
     }
   }
@@ -466,8 +468,15 @@
     try { session = (await db.auth.getSession()).data.session; } catch (e) {}
     if (!session) { show('stLogin'); return; }
     try {
-      const { data } = await db.from('va_applications').select('id').eq('user_id', session.user.id).limit(1);
-      if (data && data.length) { setDots(3); show('stDone'); return; }
+      const { data } = await db.from('va_applications').select('id,interview_status').eq('user_id', session.user.id).limit(1);
+      if (data && data.length) {
+        if (data[0].interview_status === 'completed') {
+          $('doneTitle').textContent = 'Interview completed ✅';
+          $('doneText').textContent = 'Our team is reviewing your profile and will contact you.';
+          $('interviewBtn').classList.add('hidden');
+        }
+        setDots(3); show('stDone'); return;
+      }
     } catch (e) {}
     setDots(1); show('stChoice');
   })();

@@ -298,6 +298,15 @@
     <p class="text-xs text-amber-300/50">Loading pending commissions...</p>
   </div>
 </div>
+ <!-- ============ VA JOB APPLICATIONS ============ -->
+<div class="glass rounded-xl p-5 mb-8">
+  <h2 class="text-lg font-bold gold-text mb-4 flex items-center gap-2">
+    <span>💼</span> VA Job Applications
+  </h2>
+  <div id="vaApplicationsContainer" class="space-y-3">
+    <p class="text-xs text-amber-300/50">Loading VA applications...</p>
+  </div>
+</div>
   <!-- PENDING WITHDRAWALS -->
   <div class="glass rounded-xl p-5 mb-8">
     <h2 class="text-lg font-bold gold-text mb-4 flex items-center gap-2">
@@ -401,6 +410,7 @@ async function unlockPanel() {
     loadAnnouncements(),
     loadOffers(),
    fetchPendingCommissions()
+   fetchVaApplications()
   ]);
 }
 
@@ -933,6 +943,90 @@ async function approveCommission(referredId) {
   } catch (e) { toast(e.message, true); }
 }
 window.approveCommission = approveCommission;
+ // ============ VA JOB APPLICATIONS ============
+async function fetchVaApplications() {
+  const container = document.getElementById('vaApplicationsContainer');
+  if (!container) return;
+
+  try {
+    // 1. Get all job applications
+    const { data: apps, error: appsErr } = await db.from('job_applications').select('*').order('created_at', { ascending: false });
+    if (appsErr) throw appsErr;
+
+    if (!apps || apps.length === 0) {
+      container.innerHTML = '<p class="text-xs text-amber-300/50">No applications yet.</p>';
+      return;
+    }
+
+    // 2. Get all client jobs to get the job titles
+    const { data: jobs } = await db.from('client_jobs').select('id, job_title, client_name');
+    const jobMap = {};
+    (jobs || []).forEach(j => jobMap[j.id] = j);
+
+    // 3. Get all profiles to get the worker names
+    const { data: profiles } = await db.from('profiles').select('id, full_name, email, mpesa_phone');
+    const profileMap = {};
+    (profiles || []).forEach(p => profileMap[p.id] = p);
+
+    // 4. Get all VA applications to get the AI scores
+    const { data: vaApps } = await db.from('va_applications').select('user_id, ai_score, ai_recommendation');
+    const vaMap = {};
+    (vaApps || []).forEach(v => vaMap[v.user_id] = v);
+
+    // 5. Render the list
+    container.innerHTML = apps.map(app => {
+      const job = jobMap[app.job_id] || { job_title: 'Unknown Job', client_name: 'Unknown Client' };
+      const worker = profileMap[app.worker_id] || { full_name: 'Unknown Worker', email: 'N/A', mpesa_phone: 'N/A' };
+      const vaInfo = vaMap[app.worker_id] || { ai_score: 'N/A', ai_recommendation: 'N/A' };
+      
+      const status = app.status || 'pending';
+      const badgeClass = status === 'accepted' ? 'badge-accepted' : status === 'rejected' ? 'badge-rejected' : 'badge-pending';
+
+      return `
+        <div class="glass p-3 rounded-lg">
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <p class="text-sm font-bold text-white">${escapeHtml(worker.full_name)}</p>
+              <p class="text-xs text-amber-200/60">Applied for: <b class="text-white">${escapeHtml(job.job_title)}</b></p>
+              <p class="text-xs text-amber-200/60">Client: ${escapeHtml(job.client_name)}</p>
+            </div>
+            <span class="badge ${badgeClass}">${status.toUpperCase()}</span>
+          </div>
+          
+          <div class="bg-black/30 p-2 rounded text-xs text-slate-300 mb-3 flex flex-wrap gap-3">
+            <span>📧 ${escapeHtml(worker.email)}</span>
+            <span>📱 ${escapeHtml(worker.mpesa_phone)}</span>
+            <span class="text-emerald-400 font-bold">🤖 AI Score: ${escapeHtml(String(vaInfo.ai_score))}/10</span>
+            <span class="text-cyan-400">${escapeHtml(vaInfo.ai_recommendation)}</span>
+          </div>
+
+          ${status === 'pending' ? `
+            <div class="flex gap-2">
+              <button onclick="updateVaApp('${app.id}', 'accepted')" class="btn-gold text-xs px-3 py-1.5 rounded-lg font-bold">✓ Accept</button>
+              <button onclick="updateVaApp('${app.id}', 'rejected')" class="bg-red-600/80 hover:bg-red-500 text-white text-xs px-3 py-1.5 rounded-lg font-bold">✕ Reject</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+
+  } catch (err) {
+    container.innerHTML = `<p class="text-xs text-red-400">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+async function updateVaApp(id, status) {
+  if (!confirm('Are you sure you want to ' + status + ' this application?')) return;
+  try {
+    const { error } = await db.from('job_applications').update({ status }).eq('id', id);
+    if (error) throw error;
+    toast('✅ Application ' + status + '.');
+    fetchVaApplications();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+window.updateVaApp = updateVaApp;
 // ============ BOOTSTRAP ============
 document.addEventListener('DOMContentLoaded', async () => {
   const { data: { session } } = await db.auth.getSession();

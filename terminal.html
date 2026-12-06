@@ -1312,5 +1312,59 @@ document.addEventListener('DOMContentLoaded', async () => {
   ta.parentElement.insertBefore(btn, ta);
 })();
  </script>
+ <!-- ===== CLIENT JOBS APPROVAL ===== -->
+<div id="apxJobsAdmin" style="max-width:720px;margin:24px auto;padding:16px;border:1px solid rgba(16,185,129,.3);border-radius:16px;background:#0f172a;color:#f1f5f9;font-family:Inter,system-ui,sans-serif">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+    <h2 style="font-size:16px;font-weight:800;margin:0">💼 Client jobs waiting for approval</h2>
+    <button id="apxJobsRefresh" style="padding:6px 12px;border-radius:8px;border:1px solid rgba(16,185,129,.4);background:rgba(16,185,129,.1);color:#6ee7b7;font-size:12px;cursor:pointer">Refresh</button>
+  </div>
+  <p id="apxJobsMsg" style="font-size:12px;color:#94a3b8;margin:0 0 10px"></p>
+  <div id="apxJobsList"></div>
+</div>
+
+<script type="module">
+  const adb = window.supabaseClient || (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient(
+    'https://dwdtvasykhorrvmwmnhb.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk',
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+  );
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const msg = document.getElementById('apxJobsMsg');
+  const list = document.getElementById('apxJobsList');
+
+  async function loadPendingJobs() {
+    msg.textContent = 'Loading...';
+    const { data, error } = await adb.from('client_jobs')
+      .select('*').eq('status', 'pending').order('created_at', { ascending: false });
+    if (error) { msg.textContent = 'Could not load jobs: ' + error.message; list.innerHTML = ''; return; }
+    msg.textContent = data.length ? data.length + ' job(s) waiting.' : 'No jobs waiting for approval.';
+    list.innerHTML = data.map(j => `
+      <div style="border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;margin-bottom:10px;background:rgba(255,255,255,.03)">
+        <p style="font-size:14px;font-weight:700;margin:0">${esc(j.job_title)}</p>
+        <p style="font-size:12px;color:#6ee7b7;margin:4px 0 0">Budget: ${esc(j.budget)}</p>
+        <p style="font-size:11px;color:#94a3b8;margin:4px 0 0">Client: ${esc(j.client_name)} · ${esc(j.client_email)}</p>
+        <p style="font-size:12px;color:#cbd5e1;margin:8px 0 0;white-space:pre-line">${esc(j.description)}</p>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button data-act="active" data-id="${esc(j.id)}" style="flex:1;padding:8px;border-radius:8px;border:0;background:linear-gradient(135deg,#10b981,#06b6d4);color:#fff;font-weight:600;font-size:12px;cursor:pointer">Approve</button>
+          <button data-act="closed" data-id="${esc(j.id)}" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(239,68,68,.5);background:rgba(239,68,68,.1);color:#fca5a5;font-weight:600;font-size:12px;cursor:pointer">Reject</button>
+        </div>
+      </div>`).join('');
+  }
+
+  list.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    if (b.getAttribute('data-act') === 'closed' && !confirm('Reject this job?')) return;
+    b.disabled = true;
+    const { error } = await adb.from('client_jobs')
+      .update({ status: b.getAttribute('data-act') }).eq('id', b.getAttribute('data-id'));
+    if (error) { b.disabled = false; alert('Failed: ' + error.message); return; }
+    loadPendingJobs();
+  });
+
+  document.getElementById('apxJobsRefresh').addEventListener('click', loadPendingJobs);
+  loadPendingJobs();
+</script>
 </body>
          </html>

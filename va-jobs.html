@@ -114,12 +114,15 @@
   }
 
   // ---------- Load jobs ----------
-  async function loadJobs() {
-    let res = await db.from('client_jobs').select('*').eq('status', 'active').order('created_at', { ascending: false });
-    if (res.error) res = await db.from('client_jobs').select('*').eq('status', 'active');
-    if (res.error) throw new Error(res.error.message);
-    return res.data || [];
-  }
+ async function loadJobs() {
+    const { data, error } = await db
+      .from('client_jobs')
+      .select('id,job_title,client_name,budget,description,status,created_at')
+      .eq('status', 'active')
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return data || [];
+ } 
 
   async function loadMyApplications() {
     try {

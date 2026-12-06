@@ -2943,15 +2943,27 @@ window.apxPayWithMpesa = async function () {
       var s = await client.auth.getSession();
       var uid = s.data.session && s.data.session.user.id;
       if (uid) {
-        var v = await client.from('va_applications').select('interview_status,created_at')
-          .eq('user_id', uid).eq('interview_status', 'completed').limit(1);
-        if (v.data && v.data[0]) {
+        var v = await client.from('va_applications')
+          .select('interview_status,interview_attempts,attempts_allowed,interview_finished_at,created_at')
+          .eq('user_id', uid).limit(1);
+        var r2 = v.data && v.data[0];
+        if (r2 && r2.interview_status === 'completed') {
           list.push({
-            id: 'va-jobs',
-            title: '🎉 Interview passed!',
+            id: 'va-pass', title: '🎉 Interview passed!',
             body: 'You can now view and apply for virtual assistant jobs.',
-            link: '/va-jobs.html',
-            created_at: v.data[0].created_at || '2026-01-01T00:00:00Z'
+            link: '/va-jobs.html', linkLabel: 'Open VA Jobs',
+            created_at: r2.interview_finished_at || r2.created_at
+          });
+        } else if (r2 && r2.interview_status === 'failed') {
+          var left = (r2.attempts_allowed == null ? 3 : r2.attempts_allowed) - (r2.interview_attempts || 0);
+          list.push({
+            id: 'va-fail', title: 'Interview result',
+            body: left > 0
+              ? 'Unfortunately you did not pass this time. You can redo your interview. Retakes left: ' + left + '.'
+              : 'Unfortunately you did not pass. You have used all your free attempts. Contact support to unlock more.',
+            link: left > 0 ? '/va-apply.html' : 'https://wa.me/254107246326',
+            linkLabel: left > 0 ? 'Redo interview' : 'Contact support',
+            created_at: r2.interview_finished_at || r2.created_at
           });
         }
       }

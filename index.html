@@ -2917,6 +2917,7 @@ window.apxPayWithMpesa = async function () {
       return '<div class="rounded-xl p-3" style="background: ' + (fresh ? 'rgba(16,185,129,0.12)' : 'rgba(255,255,255,0.04)') + '; border: 1px solid ' + (fresh ? 'rgba(16,185,129,0.35)' : 'rgba(255,255,255,0.08)') + ';">' +
         '<p class="text-xs font-bold text-white">' + esc(i.title) + '</p>' +
         (i.body ? '<p class="text-xs text-slate-300 mt-1 whitespace-pre-line">' + esc(i.body) + '</p>' : '') +
+        (i.link ? '<a href="' + esc(i.link) + '" class="btn-primary block text-center rounded-lg py-2 text-xs mt-2 no-underline">Open VA Jobs →</a>' : '') +
         '<p class="text-[10px] text-slate-500 mt-1.5">' + ago(i.created_at) + '</p></div>';
     }).join('');
   }

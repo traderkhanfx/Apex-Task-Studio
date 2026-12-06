@@ -439,7 +439,15 @@
         $('chatInput').disabled = true;
         $('chatSendBtn').disabled = true;
         $('chatInput').placeholder = 'Interview completed ✅';
-        appendMessage('Interview completed ✅ Our team will review your profile and contact you.', false);
+        appendMessage(data.passed
+          ? '🎉 Congratulations, you passed! You can now apply for VA jobs.'
+          : 'Unfortunately you did not pass this time. You can redo your interview.', false);
+        const a = document.createElement('a');
+        a.href = data.passed ? '/va-jobs.html' : (data.attempts_left > 0 ? '/va-apply.html' : 'https://wa.me/254107246326');
+        a.textContent = data.passed ? 'Open VA Jobs →' : (data.attempts_left > 0 ? 'Redo interview →' : 'Contact support for more attempts');
+        a.className = 'btn-primary block text-center rounded-xl py-3 text-sm no-underline';
+        $('chatBox').appendChild(a);
+        $('chatBox').scrollTop = $('chatBox').scrollHeight;
       }
     } catch (err) {
       appendMessage('Sorry, I am having connection issues. Please try again.', false);

@@ -401,6 +401,7 @@
   let conversationHistory = [];
 
   $('interviewBtn').addEventListener('click', () => {
+    if ($('interviewBtn').dataset.go) { location.href = $('interviewBtn').dataset.go; return; }
     show('stInterview');
     conversationHistory = [];
     $('chatBox').innerHTML = '';

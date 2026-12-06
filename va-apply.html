@@ -477,12 +477,27 @@
     try { session = (await db.auth.getSession()).data.session; } catch (e) {}
     if (!session) { show('stLogin'); return; }
     try {
-      const { data } = await db.from('va_applications').select('id,interview_status').eq('user_id', session.user.id).limit(1);
+      const { data } = await db.from('va_applications')
+        .select('interview_status,interview_attempts,attempts_allowed')
+        .eq('user_id', session.user.id).limit(1);
       if (data && data.length) {
-        if (data[0].interview_status === 'completed') {
-          $('doneTitle').textContent = 'Interview completed ✅';
-          $('doneText').textContent = 'Our team is reviewing your profile and will contact you.';
-          $('interviewBtn').classList.add('hidden');
+        const r = data[0];
+        const left = (r.attempts_allowed ?? 3) - (r.interview_attempts ?? 0);
+        const btn = $('interviewBtn');
+        btn.classList.remove('hidden');
+        if (r.interview_status === 'completed') {
+          $('doneTitle').textContent = 'You passed the interview 🎉';
+          $('doneText').textContent = 'You can now view and apply for VA jobs.';
+          btn.textContent = 'Open VA Jobs'; btn.dataset.go = '/va-jobs.html';
+        } else if (r.interview_status === 'failed') {
+          $('doneTitle').textContent = 'Unfortunately you did not pass';
+          if (left > 0) {
+            $('doneText').textContent = 'You can redo your interview. Retakes left: ' + left + '.';
+            btn.textContent = 'Redo Interview';
+          } else {
+            $('doneText').textContent = 'You have used all your free attempts. Contact support to unlock more.';
+            btn.textContent = 'Contact support'; btn.dataset.go = 'https://wa.me/254107246326';
+          }
         }
         setDots(3); show('stDone'); return;
       }

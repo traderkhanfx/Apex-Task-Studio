@@ -1052,13 +1052,11 @@ async function fetchVaCertifications() {
       return;
     }
 
-    // Fetch profiles to get names
-    const { data: profiles } = await db.from('profiles').select('id, full_name, email');
-    const profileMap = {};
-    (profiles || []).forEach(p => profileMap[p.id] = p);
-
     container.innerHTML = apps.map(app => {
-      const worker = profileMap[app.user_id] || { full_name: 'Unknown', email: 'N/A' };
+      // 👇 THE MAGIC FIX: Read the name/email directly from the application data!
+      const workerName = app.full_name || 'Unknown Worker';
+      const workerEmail = app.email || app.phone || 'N/A';
+      
       const score = app.ai_score ? `${app.ai_score}/10` : 'N/A';
       const rec = app.ai_recommendation || 'N/A';
       const status = app.interview_status || 'pending';
@@ -1068,8 +1066,8 @@ async function fetchVaCertifications() {
       return `
         <div class="glass p-3 rounded-lg flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p class="text-sm font-bold text-white">${escapeHtml(worker.full_name)}</p>
-            <p class="text-xs text-amber-200/60">${escapeHtml(worker.email)}</p>
+            <p class="text-sm font-bold text-white">${escapeHtml(workerName)}</p>
+            <p class="text-xs text-amber-200/60">${escapeHtml(workerEmail)}</p>
             <p class="text-[10px] text-amber-300/40 mt-1">Date: ${new Date(app.created_at).toLocaleDateString()}</p>
           </div>
           <div class="text-right">

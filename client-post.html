@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Post a Job — Apex Task Studio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family:'Inter',system-ui,sans-serif; background:#0a0f1a; color:#f1f5f9; min-height:100vh;
+         background-image:radial-gradient(circle at 20% 0%,rgba(16,185,129,.14) 0%,transparent 50%); }
+  .glass { background:rgba(17,24,39,.7); backdrop-filter:blur(14px); border:1px solid rgba(16,185,129,.2); border-radius:1.25rem; }
+  .input-field { width:100%; padding:.8rem .95rem; border-radius:.6rem; background:rgba(10,15,29,.8); border:1.5px solid rgba(16,185,129,.25); color:#fff; font-size:.9rem; outline:none; }
+  .input-field:focus { border-color:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,.18); }
+  .input-field::placeholder { color:rgba(110,231,183,.35); }
+  select.input-field option { background:#0f172a; }
+  .btn-primary { background:linear-gradient(135deg,#10b981,#06b6d4); color:#fff; font-weight:600; }
+  .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-ghost { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); color:#6ee7b7; }
+  .badge { font-size:.65rem; padding:.25rem .65rem; border-radius:9999px; font-weight:600; display:inline-block; }
+  .b-pending { background:rgba(251,191,36,.15); color:#fbbf24; border:1px solid rgba(251,191,36,.3); }
+  .b-active { background:rgba(16,185,129,.15); color:#6ee7b7; border:1px solid rgba(16,185,129,.3); }
+  .b-closed { background:rgba(148,163,184,.12); color:#cbd5e1; border:1px solid rgba(148,163,184,.2); }
+  .hidden { display:none !important; }
+  .spinner { border:3px solid rgba(16,185,129,.18); border-top-color:#10b981; border-radius:50%; width:32px; height:32px; animation:spin .9s linear infinite; margin:0 auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="max-w-xl mx-auto p-4 pb-16">
+
+  <div class="flex items-center justify-between gap-2 py-3">
+    <a href="/index.html" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold no-underline">← Back</a>
+    <span id="userName" class="text-xs font-bold text-emerald-300 truncate max-w-[45%]"></span>
+  </div>
+
+  <div class="text-center mt-3 mb-6">
+    <h1 class="text-2xl font-extrabold text-white">Post a Job</h1>
+    <p class="text-xs text-emerald-200/70 mt-2">Tell us what you need. Verified virtual assistants will apply.</p>
+  </div>
+
+  <!-- Loading -->
+  <div id="stLoading" class="glass p-8 text-center"><div class="spinner"></div><p class="text-sm text-emerald-200/70 mt-4">Loading...</p></div>
+
+  <!-- Not logged in -->
+  <div id="stLogin" class="glass p-6 text-center hidden">
+    <p class="text-3xl mb-2">🔐</p>
+    <h2 class="text-lg font-bold text-white">Log in to post a job</h2>
+    <p class="text-xs text-slate-300 mt-1">Create a free Apex account or log in first.</p>
+    <a href="/index.html?login=true" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-4">Go to login</a>
+  </div>
+
+  <!-- Main -->
+  <div id="stMain" class="hidden space-y-6">
+
+    <form id="jobForm" class="glass p-5 space-y-4" autocomplete="off">
+      <div>
+        <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Your name or business name</label>
+        <input type="text" id="jName" required maxlength="80" class="input-field" placeholder="e.g. Jane, ABC Ltd" />
+      </div>
+      <div>
+        <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Job title</label>
+        <input type="text" id="jTitle" required maxlength="100" class="input-field" placeholder="e.g. Virtual assistant for email and calendar" />
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="col-span-2">
+          <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Budget</label>
+          <input type="number" id="jBudget" required min="1" step="any" class="input-field" placeholder="e.g. 5000" />
+        </div>
+        <div>
+          <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Currency</label>
+          <select id="jCurrency" class="input-field">
+            <option value="KSh">KSh</option>
+            <option value="USD">USD</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Describe the job</label>
+        <textarea id="jDesc" required rows="6" minlength="30" maxlength="2000" class="input-field resize-none" placeholder="What needs doing, how many hours, which skills, how long the job runs..."></textarea>
+      </div>
+
+      <div class="rounded-lg p-3" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3)">
+        <p class="text-[11px] text-amber-300/90 leading-tight">⚠️ Do not put phone numbers, emails, links or WhatsApp in the job. Workers will contact you inside Apex.</p>
+      </div>
+
+      <p id="formMsg" class="hidden text-xs"></p>
+      <button type="submit" id="postBtn" class="btn-primary w-full py-3 rounded-xl text-sm">Post job</button>
+      <p class="text-[11px] text-slate-400 text-center">Every job is reviewed by our team before workers can see it.</p>
+    </form>
+
+    <div>
+      <h2 class="text-base font-bold text-white mb-3">My posted jobs</h2>
+      <div id="myJobs" class="space-y-3"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Safety net: shows the error instead of loading forever -->
+<script>
+  function apxFail(msg) {
+    var l = document.getElementById('stLoading');
+    if (l && !l.classList.contains('hidden')) {
+      l.innerHTML = '<p class="text-sm text-red-300">The page could not start.</p><p class="text-xs text-slate-400 mt-2">' + msg + '</p>';
+    }
+  }
+  window.addEventListener('error', function (e) { apxFail(e.message || 'Script error'); });
+  window.addEventListener('unhandledrejection', function (e) { apxFail(String((e.reason && e.reason.message) || e.reason)); });
+  setTimeout(function () { apxFail('It took too long. Check your internet and refresh.'); }, 10000);
+</script><script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+  const db = createClient(
+    'https://dwdtvasykhorrvmwmnhb.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk',
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+  );
+
+  const $ = (id) => document.getElementById(id);
+  const STEPS = ['stLoading', 'stLogin', 'stMain'];
+  function show(id) { STEPS.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  let session = null;
+
+  // Same rule the database enforces: no phone numbers, emails or links
+  const CONTACT_RE = /(https?:\/\/|www\.|\.(com|net|org|io|co\.ke)([^a-z]|$)|@[a-z0-9_.]{3,}|whats?app|telegram|t\.me)/i;
+  function hasContact(text) {
+    const t = String(text || '').toLowerCase();
+    if (CONTACT_RE.test(t)) return true;
+    return /\d{9,}/.test(t.replace(/[\s().+-]/g, ''));
+  }
+
+  function formMsg(text, ok) {
+    const m = $('formMsg');
+    m.textContent = text || '';
+    m.className = 'text-xs ' + (ok ? 'text-emerald-300' : 'text-red-400') + (text ? '' : ' hidden');
+  }
+
+  // ---------- My jobs ----------
+  const LABELS = {
+    pending: ['b-pending', 'Waiting for approval'],
+    active: ['b-active', 'Live'],
+    closed: ['b-closed', 'Closed']
+  };
+
+  async function loadMyJobs() {
+    const box = $('myJobs');
+    const { data, error } = await db.from('client_jobs')
+      .select('id,job_title,budget,status,created_at')
+      .eq('client_id', session.user.id)
+      .order('created_at', { ascending: false });
+    if (error) { box.innerHTML = '<p class="text-xs text-red-400">Could not load your jobs: ' + esc(error.message) + '</p>'; return; }
+    if (!data.length) { box.innerHTML = '<p class="text-xs text-slate-400">You have not posted any jobs yet.</p>'; return; }
+    box.innerHTML = data.map(j => {
+      const l = LABELS[j.status] || ['b-closed', esc(j.status)];
+      const date = new Date(j.created_at).toLocaleDateString();
+      return `
+        <div class="glass p-4">
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-sm font-bold text-white">${esc(j.job_title)}</p>
+            <span class="badge ${l[0]} shrink-0">${l[1]}</span>
+          </div>
+          <p class="text-xs text-emerald-400 font-semibold mt-1">Budget: ${esc(j.budget)}</p>
+          <p class="text-[11px] text-slate-500 mt-1">Posted ${date}</p>
+          ${j.status !== 'closed' ? `<button data-close-id="${esc(j.id)}" class="btn-ghost w-full py-2 rounded-lg text-xs font-semibold mt-3">Close this job</button>` : ''}
+        </div>`;
+    }).join('');
+  }
+
+  $('myJobs').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-close-id]');
+    if (!btn) return;
+    if (!confirm('Close this job? Workers will no longer see it.')) return;
+    btn.disabled = true;
+    const { error } = await db.rpc('close_my_job', { p_job_id: Number(btn.getAttribute('data-close-id')) });
+    if (error) { btn.disabled = false; alert('Could not close the job: ' + error.message); return; }
+    loadMyJobs();
+  });
+
+  // ---------- Post a job ----------
+  $('jobForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    formMsg('');
+    const name = $('jName').value.trim();
+    const title = $('jTitle').value.trim();
+    const desc = $('jDesc').value.trim();
+    const amount = Number($('jBudget').value);
+    const currency = $('jCurrency').value;
+
+    if (!name || !title) return formMsg('Please fill in your name and the job title.');
+    if (!(amount > 0)) return formMsg('Enter a budget greater than zero.');
+    if (desc.length < 30) return formMsg('Please describe the job in at least 30 characters.');
+    if (hasContact(name) || hasContact(title) || hasContact(desc)) {
+      return formMsg('Please remove phone numbers, emails, links or WhatsApp. Workers will contact you inside Apex.');
+    }
+
+    const budget = currency + ' ' + amount.toLocaleString('en-US');
+    const btn = $('postBtn');
+    btn.disabled = true; btn.textContent = 'Posting...';
+    try {
+      const { error } = await db.from('client_jobs').insert([{
+        client_name: name,
+        client_email: session.user.email,
+        client_id: session.user.id,
+        job_title: title,
+        description: desc,
+        budget: budget,
+        status: 'pending'
+      }]);
+      if (error) throw error;
+      $('jTitle').value = ''; $('jBudget').value = ''; $('jDesc').value = '';
+      formMsg('✅ Job submitted! We will review it and make it live shortly.', true);
+      loadMyJobs();
+    } catch (err) {
+      formMsg(err.message || 'Could not post the job.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Post job';
+    }
+  });
+
+  // ---------- Start ----------
+  (async function init() {
+    try { session = (await db.auth.getSession()).data.session; } catch (e) {}
+    if (!session) { show('stLogin'); return; }
+
+    let name = '';
+    try {
+      const { data } = await db.from('profiles').select('full_name').eq('email', session.user.email).maybeSingle();
+      if (data && data.full_name) name = data.full_name;
+    } catch (e) {}
+    $('userName').textContent = '👤 ' + (name || session.user.email);
+    $('jName').value = name;
+
+    show('stMain');
+    loadMyJobs();
+  })();
+</script>
+</body>
+</html>

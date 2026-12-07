@@ -3071,5 +3071,31 @@ window.resendConfirmation = async function () {
   }
 };
 </script> 
+  <script>
+(function () {
+  var OK = ['/client-post.html', '/va-jobs.html', '/va-apply.html'];
+  var n = new URLSearchParams(location.search).get('next');
+  if (n && OK.indexOf(n) !== -1) localStorage.setItem('apexNext', n + '|' + Date.now());
+
+  window.apexGoNext = function () {
+    var v = localStorage.getItem('apexNext');
+    if (!v) return false;
+    localStorage.removeItem('apexNext');
+    var p = v.split('|');
+    if (OK.indexOf(p[0]) === -1 || Date.now() - Number(p[1]) > 3600000) return false;
+    location.href = p[0];
+    return true;
+  };
+
+  // already logged in? go straight there
+  window.addEventListener('load', async function () {
+    if (!localStorage.getItem('apexNext')) return;
+    try {
+      var s = await window.supabaseClient.auth.getSession();
+      if (s.data.session) window.apexGoNext();
+    } catch (e) {}
+  });
+})();
+</script>
 </body>
           </html>

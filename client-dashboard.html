@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Dashboard | Apex Task Studio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+  const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
+  window.db = db; // Make it globally accessible for our scripts
+</script>
+<style>
+  body { background: #0a0f1a; color: #f1f5f9; font-family: system-ui, sans-serif; }
+  .glass { background: rgba(17,24,39,0.8); border: 1px solid rgba(16,185,129,0.2); border-radius: 1rem; }
+  .btn-primary { background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%); color: white; font-weight: 600; }
+</style>
+</head>
+<body class="p-4 min-h-screen">
+
+  <!-- HEADER -->
+  <header class="flex justify-between items-center mb-6 border-b border-emerald-500/20 pb-4">
+    <h1 class="text-xl font-bold text-white">Client Dashboard</h1>
+    <a href="index.html" class="text-xs text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded-lg">Back to App</a>
+  </header>
+
+  <!-- MY JOBS CONTAINER -->
+  <div id="jobsContainer" class="space-y-4">
+    <p class="text-center text-emerald-300/50 text-sm py-8">Loading your jobs...</p>
+  </div>
+
+  <!-- CHAT MODAL (Hidden by default) -->
+  <div id="chatModal" class="fixed inset-0 bg-black/80 hidden z-50 flex flex-col justify-end sm:justify-center sm:items-center p-4">
+    <div class="glass w-full max-w-md h-[80vh] sm:h-[600px] flex flex-col rounded-t-2xl sm:rounded-2xl overflow-hidden relative">
+      <!-- Chat Header -->
+      <div class="bg-slate-800 p-4 border-b border-emerald-500/20 flex justify-between items-center">
+        <div>
+          <h3 class="font-bold text-white text-sm" id="chatWorkerName">Worker Name</h3>
+          <p class="text-xs text-emerald-400">AI Score: <span id="chatWorkerScore">--</span></p>
+        </div>
+        <button onclick="closeChat()" class="text-slate-400 hover:text-white text-2xl">&times;</button>
+      </div>
+      <!-- Chat Messages -->
+      <div id="chatMessages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-900/50">
+        <!-- Messages inject here -->
+      </div>
+      <!-- Chat Input -->
+      <form id="chatForm" class="p-3 bg-slate-800 border-t border-emerald-500/20 flex gap-2">
+        <input type="text" id="chatInput" placeholder="Type a message..." class="flex-1 bg-slate-900 text-white rounded-lg px-4 py-2 text-sm border border-slate-700 focus:outline-none focus:border-emerald-500" required>
+        <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-sm">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CORE LOGIC -->
+  <script type="module">
+    let currentUser = null;
+    let activeChat = { jobId: null, workerId: null, clientId: null };
+    let chatSubscription = null;
+
+    async function init() {
+      const { data: { session } } = await window.db.auth.getSession();
+      if (!session) { window.location.href = 'index.html'; return; }
+      currentUser = session.user;
+      loadMyJobs();
+    }
+
+    async function loadMyJobs() {
+      // 1. Fetch client's jobs
+      const { data: jobs, error } = await window.db
+        .from('client_jobs')
+        .select('*')
+        .eq('client_id', currentUser.id)
+        .order('created_at', { ascending: false });
+
+      if (error) { console.error(error); return; }
+      
+      const container = document.getElementById('jobsContainer');
+      if (!jobs.length) {
+        container.innerHTML = '<p class="text-center text-slate-400">You haven\'t posted any jobs yet.</p>';
+        return;
+      }
+
+      // 2. Fetch applications for these jobs (Join with worker profiles and va_applications)
+      const jobIds = jobs.map(j => j.id);
+      const { data: apps } = await window.db
+        .from('job_applications')
+        .select(`
+          id, status, worker_id,
+          profiles:worker_id (full_name, email),
+          va_applications (ai_score, interview_status)
+        `)
+        .in('job_id', jobIds);
+
+      // 3. Render UI
+      container.innerHTML = jobs.map(job => {
+        const jobApps = apps ? apps.filter(a => a.job_id === job.id) : [];
+        
+        let appsHtml = '';
+        if (!jobApps.length) {
+          appsHtml = '<p class="text-xs text-slate-400 italic">No applicants yet.</p>';
+        } else {
+          appsHtml = jobApps.map(app => {
+            const workerName = app.profiles?.full_name || 'Unknown Worker';
+            const aiScore = app.va_applications?.[0]?.ai_score || 'N/A';
+            
+            return `
+              <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg mt-2 border border-slate-700">
+                <div>
+                  <p class="text-sm font-bold text-white">${workerName}</p>
+                  <p class="text-xs text-emerald-400">AI Score: ${aiScore}/10</p>
+                </div>
+                <button onclick="openChat('${job.id}', '${app.worker_id}', '${workerName}', '${aiScore}')" class="btn-primary px-3 py-1.5 rounded-md text-xs">Chat</button>
+              </div>
+            `;
+          }).join('');
+        }
+
+        return `
+          <div class="glass p-4">
+            <h3 class="font-bold text-white text-lg">${job.job_title}</h3>
+            <p class="text-xs text-slate-400 mb-3">Status: <span class="uppercase font-semibold text-emerald-400">${job.status}</span></p>
+            <div class="border-t border-slate-700 pt-3">
+              <h4 class="text-sm font-semibold text-slate-300 mb-2">Applicants</h4>
+              ${appsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // CHAT LOGIC
+    window.openChat = async (jobId, workerId, workerName, aiScore) => {
+      activeChat = { jobId, workerId, clientId: currentUser.id };
+      document.getElementById('chatWorkerName').textContent = workerName;
+      document.getElementById('chatWorkerScore').textContent = aiScore;
+      document.getElementById('chatModal').classList.remove('hidden');
+      
+      // Load existing messages
+      await loadMessages();
+      
+      // Subscribe to Realtime
+      if (chatSubscription) window.db.removeChannel(chatSubscription);
+      
+      chatSubscription = window.db.channel('chat-room')
+        .on('postgres_changes', { 
+          event: 'INSERT', 
+          schema: 'public', 
+          table: 'messages',
+          filter: `job_id=eq.${jobId}` 
+        }, payload => {
+          // Ensure it's between these two specific users
+          if (
+            (payload.new.client_id === activeChat.clientId && payload.new.worker_id === activeChat.workerId) ||
+            (payload.new.client_id === activeChat.workerId && payload.new.worker_id === activeChat.clientId)
+          ) {
+            appendMessage(payload.new);
+          }
+        })
+        .subscribe();
+    };
+
+    window.closeChat = () => {
+      document.getElementById('chatModal').classList.add('hidden');
+      if (chatSubscription) window.db.removeChannel(chatSubscription);
+      activeChat = { jobId: null, workerId: null, clientId: null };
+    };
+
+    async function loadMessages() {
+      const box = document.getElementById('chatMessages');
+      box.innerHTML = '<p class="text-center text-xs text-slate-500">Loading...</p>';
+      
+      const { data } = await window.db.from('messages')
+        .select('*')
+        .eq('job_id', activeChat.jobId)
+        .or(`and(client_id.eq.${activeChat.clientId},worker_id.eq.${activeChat.workerId}),and(client_id.eq.${activeChat.workerId},worker_id.eq.${activeChat.clientId})`)
+        .order('created_at', { ascending: true });
+        
+      box.innerHTML = '';
+      if (data) data.forEach(appendMessage);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendMessage(msg) {
+      const box = document.getElementById('chatMessages');
+      const isMe = msg.sender_id === currentUser.id;
+      
+      const div = document.createElement('div');
+      div.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
+      div.innerHTML = `
+        <div class="max-w-[80%] p-2.5 rounded-lg text-sm ${isMe ? 'bg-emerald-600 text-white rounded-br-none' : 'bg-slate-700 text-slate-200 rounded-bl-none'}">
+          ${msg.message_text}
+        </div>
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      
+      input.value = '';
+      const { error } = await window.db.from('messages').insert({
+        job_id: activeChat.jobId,
+        client_id: activeChat.clientId,
+        worker_id: activeChat.workerId,
+        sender_id: currentUser.id,
+        message_text: text
+      });
+      
+      if (error) {
+        alert('Failed to send: ' + error.message);
+      }
+    });
+
+    init();
+  </script>
+</body>
+  </html>

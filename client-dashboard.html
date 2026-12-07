@@ -159,7 +159,7 @@
           <button data-act="hire" data-app="${a.application_id}" class="btn-primary py-2 rounded-lg text-xs">Hire</button>
           <button data-act="reject" data-app="${a.application_id}" class="btn-red py-2 rounded-lg text-xs">Decline</button>
         </div>
-        <a href="/chat.html?app=${a.application_id}" class="btn-ghost block text-center w-full py-2 rounded-lg text-xs font-semibold mt-2 no-underline">💬 Message</a>;
+        <a href="/chat.html?app=${a.application_id}" class="btn-ghost block text-center w-full py-2 rounded-lg text-xs font-semibold mt-2 no-underline">💬 Message</a>`;
     } else if (a.status === 'hired') {
       actions = `
         <a href="/chat.html?app=${a.application_id}" class="btn-ghost block text-center w-full py-2 rounded-lg text-xs font-semibold mt-2 no-underline">💬 Message</a>

@@ -2989,6 +2989,27 @@ window.apxPayWithMpesa = async function () {
         }
       }
     } catch (e) {}
+    try {
+      var s2 = await client.auth.getSession();
+      var uid2 = s2.data.session && s2.data.session.user.id;
+      if (uid2) {
+        var un = await client.rpc('my_unread_count');
+        if (un.data > 0) list.push({
+          id: 'chat-unread', title: '💬 New messages',
+          body: 'You have ' + un.data + ' unread message' + (un.data === 1 ? '' : 's') + '.',
+          link: '/chat.html', linkLabel: 'Open messages', created_at: new Date().toISOString()
+        });
+        var hd = await client.from('job_applications').select('id,updated_at,client_jobs(job_title)')
+          .eq('worker_id', uid2).eq('status', 'hired').order('updated_at', { ascending: false }).limit(3);
+        (hd.data || []).forEach(function (h) {
+          list.push({
+            id: 'hired-' + h.id, title: '🎉 You were hired!',
+            body: 'You were hired for: ' + ((h.client_jobs && h.client_jobs.job_title) || 'a job') + '.',
+            link: '/chat.html?app=' + h.id, linkLabel: 'Open chat', created_at: h.updated_at
+          });
+        });
+      }
+    } catch (e) {}
     list.sort(function (x, y) { return new Date(y.created_at) - new Date(x.created_at); });
     items = list;
     renderBadge();

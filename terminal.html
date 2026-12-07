@@ -1367,5 +1367,53 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('apxJobsRefresh').addEventListener('click', loadPendingJobs);
   loadPendingJobs();
 </script>
+ <!-- ===== APEX PRO PAYMENTS ===== -->
+<div id="apxPlanAdmin" style="max-width:720px;margin:24px auto;padding:16px;border:1px solid rgba(251,191,36,.4);border-radius:16px;background:#0f172a;color:#f1f5f9;font-family:Inter,system-ui,sans-serif">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+    <h2 style="font-size:16px;font-weight:800;margin:0">🏅 Apex Pro payments waiting</h2>
+    <button id="apxPlanRefresh" style="padding:6px 12px;border-radius:8px;border:1px solid rgba(251,191,36,.5);background:rgba(251,191,36,.1);color:#fde68a;font-size:12px;cursor:pointer">Refresh</button>
+  </div>
+  <p id="apxPlanMsg" style="font-size:12px;color:#94a3b8;margin:0 0 10px"></p>
+  <div id="apxPlanList"></div>
+</div>
+
+<script type="module">
+  const pdb = window.supabaseClient || (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient(
+    'https://dwdtvasykhorrvmwmnhb.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk',
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+  );
+  const pesc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const pmsg = document.getElementById('apxPlanMsg'), plist = document.getElementById('apxPlanList');
+
+  async function loadPlanRequests() {
+    pmsg.textContent = 'Loading...';
+    const { data, error } = await pdb.rpc('admin_plan_requests');
+    if (error) { pmsg.textContent = 'Could not load: ' + error.message; plist.innerHTML = ''; return; }
+    pmsg.textContent = data.length ? data.length + ' payment(s) waiting. Check the M-Pesa SMS for the code and amount before approving.' : 'No payments waiting.';
+    plist.innerHTML = data.map(r => `
+      <div style="border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;margin-bottom:10px;background:rgba(255,255,255,.03)">
+        <p style="font-size:14px;font-weight:700;margin:0">${pesc(r.full_name || 'No name')} <span style="font-size:11px;color:#94a3b8;font-weight:400">${pesc(r.email)}</span></p>
+        <p style="font-size:13px;color:#fde68a;margin:6px 0 0;letter-spacing:.08em">Code: <b>${pesc(r.mpesa_code)}</b> · KSh ${pesc(r.amount)}</p>
+        <p style="font-size:11px;color:#94a3b8;margin:4px 0 0">${new Date(r.created_at).toLocaleString()}</p>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button data-pact="approve_plan_request" data-id="${pesc(r.id)}" style="flex:1;padding:8px;border-radius:8px;border:0;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f2937;font-weight:700;font-size:12px;cursor:pointer">Approve (30 days)</button>
+          <button data-pact="reject_plan_request" data-id="${pesc(r.id)}" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(239,68,68,.5);background:rgba(239,68,68,.1);color:#fca5a5;font-weight:600;font-size:12px;cursor:pointer">Reject</button>
+        </div>
+      </div>`).join('');
+  }
+
+  plist.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-pact]');
+    if (!b) return;
+    if (!confirm('Did you see this payment in your M-Pesa messages?')) return;
+    b.disabled = true;
+    const { error } = await pdb.rpc(b.getAttribute('data-pact'), { p_id: Number(b.getAttribute('data-id')) });
+    if (error) { b.disabled = false; alert('Failed: ' + error.message); return; }
+    loadPlanRequests();
+  });
+  document.getElementById('apxPlanRefresh').addEventListener('click', loadPlanRequests);
+  loadPlanRequests();
+</script>
 </body>
          </html>

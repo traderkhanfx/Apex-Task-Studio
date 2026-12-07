@@ -688,7 +688,7 @@
             <input type="email" id="hireEmail" maxlength="150" class="input-field" placeholder="you@company.com" /></div>
         </div>
         <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">What do you need?</label>
-          <select id="hireService" class="input-field">
+                   <select id="hireService" class="input-field" onchange="document.getElementById('hireVaHint').classList.toggle('hidden', this.value !== 'Virtual assistant')"> 
             <option>Audio transcription</option>
             <option>Translation</option>
             <option>Data annotation</option>
@@ -696,6 +696,7 @@
             <option>B2B / custom project</option>
             <option>Something else</option>
           </select></div>
+                <p id="hireVaHint" class="hidden text-xs text-amber-300">For virtual assistants, <a href="/client-post.html" class="underline font-semibold">post the job here</a> so verified assistants can apply.</p>
         <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Details</label>
           <textarea id="hireDetails" rows="4" maxlength="2000" class="input-field resize-none" placeholder="What needs doing, how much, in which language..."></textarea></div>
         <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Deadline (optional)</label>

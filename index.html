@@ -1564,6 +1564,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 
       closeModal('authModal');
       toast('✅ Welcome back, ' + profile.full_name.split(' ')[0] + '!');
+            if (window.apexGoNext && window.apexGoNext()) return;
       await syncSubmissionsFromSupabase();
       await loadTasks();
     } else {

@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex" />
-<title>Available Client Jobs — Apex Task Studio</title>
+<title>Available Jobs — Apex Task Studio</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -15,6 +15,9 @@
   .btn-primary:disabled { opacity:.6; cursor:not-allowed; }
   .btn-ghost { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); color:#6ee7b7; }
   .btn-done { background:rgba(16,185,129,.15); border:1px solid rgba(16,185,129,.4); color:#6ee7b7; font-weight:600; cursor:default; }
+  .cat-tab { padding:.5rem 1rem; border-radius:9999px; font-size:.78rem; font-weight:600; border:1px solid rgba(16,185,129,.2); background:rgba(15,23,42,.5); color:#6ee7b7; white-space:nowrap; }
+  .cat-tab.active { background:linear-gradient(135deg,#10b981,#06b6d4); color:#fff; border-color:transparent; }
+  .badge { font-size:.65rem; padding:.25rem .65rem; border-radius:9999px; font-weight:600; display:inline-block; background:rgba(16,185,129,.15); color:#6ee7b7; border:1px solid rgba(16,185,129,.3); }
   .hidden { display:none !important; }
   .spinner { border:3px solid rgba(16,185,129,.18); border-top-color:#10b981; border-radius:50%; width:32px; height:32px; animation:spin .9s linear infinite; margin:0 auto; }
   @keyframes spin { to { transform:rotate(360deg); } }
@@ -23,15 +26,14 @@
 <body>
 <div class="max-w-xl mx-auto p-4 pb-16">
 
-  <!-- Header -->
   <div class="flex items-center justify-between gap-2 py-3">
     <a href="/index.html" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold no-underline">← Back</a>
     <span id="userName" class="text-xs font-bold text-emerald-300 truncate max-w-[45%]"></span>
   </div>
 
-  <div class="text-center mt-3 mb-6">
-    <h1 class="text-2xl font-extrabold text-white">Available Client Jobs</h1>
-    <p class="text-xs text-emerald-200/70 mt-2">Apply for virtual assistant jobs posted by clients.</p>
+  <div class="text-center mt-3 mb-5">
+    <h1 class="text-2xl font-extrabold text-white">Available Jobs</h1>
+    <p class="text-xs text-emerald-200/70 mt-2">Apply for jobs posted by clients.</p>
   </div>
 
   <!-- Loading -->
@@ -41,19 +43,19 @@
   <div id="stLogin" class="glass p-6 text-center hidden">
     <p class="text-3xl mb-2">🔐</p>
     <h2 class="text-lg font-bold text-white">Log in to see jobs</h2>
-    <a href="/index.html?login=true" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-4">Go to login</a>
-  </div>
-
-  <!-- Access denied -->
-  <div id="stDenied" class="hidden rounded-2xl p-6 text-center" style="background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.4)">
-    <p class="text-3xl mb-2">⛔</p>
-    <h2 class="text-lg font-bold text-red-300">Access Denied</h2>
-    <p class="text-xs text-red-200/80 mt-2">You must pass the AI Interview to view jobs.</p>
-    <a href="/va-apply.html" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-5">Go to VA application</a>
+    <a href="/index.html?login=true&next=/va-jobs.html" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-4">Go to login</a>
   </div>
 
   <!-- Job board -->
   <div id="stBoard" class="hidden">
+    <div id="tabs" class="flex gap-2 mb-4 overflow-x-auto" style="scrollbar-width:none;"></div>
+
+    <div id="vaLock" class="hidden rounded-2xl p-4 mb-4" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35)">
+      <p class="text-sm font-bold text-amber-300">🔒 Virtual assistant jobs are locked</p>
+      <p class="text-xs text-amber-200/80 mt-1">Pass the interview to see and apply for virtual assistant jobs.</p>
+      <a href="/va-apply.html" class="btn-primary inline-block px-4 py-2 rounded-lg text-xs no-underline mt-3">Take the interview →</a>
+    </div>
+
     <p id="boardMsg" class="hidden glass p-6 text-center text-sm text-emerald-200/70"></p>
     <div id="jobList" class="space-y-4"></div>
   </div>
@@ -71,7 +73,8 @@
   window.addEventListener('error', function (e) { apxFail(e.message || 'Script error'); });
   window.addEventListener('unhandledrejection', function (e) { apxFail(String((e.reason && e.reason.message) || e.reason)); });
   setTimeout(function () { apxFail('It took too long. Check your internet and refresh.'); }, 10000);
-</script><script type="module">
+</script>
+<script type="module">
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
   const db = createClient(
@@ -81,15 +84,15 @@
   );
 
   const $ = (id) => document.getElementById(id);
-  const STEPS = ['stLoading', 'stLogin', 'stDenied', 'stBoard'];
+  const STEPS = ['stLoading', 'stLogin', 'stBoard'];
   function show(id) { STEPS.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
-
   function esc(s) {
     if (s === null || s === undefined) return '';
     return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
 
-  let session = null;
+  const CATS = ['All', 'Virtual assistant', 'Transcription', 'Translation', 'Data annotation', 'Other'];
+  let session = null, jobs = [], cat = 'All', passed = false;
   const appliedIds = new Set();
 
   // ---------- Header name ----------
@@ -102,28 +105,22 @@
     $('userName').textContent = '👤 ' + name;
   }
 
-  // ---------- Security check ----------
-  async function hasCompletedInterview() {
-    const { data, error } = await db
-      .from('va_applications')
-      .select('interview_status')
-      .eq('user_id', session.user.id)
-      .limit(1);
-    if (error || !data || !data.length) return false;
-    return data[0].interview_status === 'completed';
+  // ---------- Has this worker passed the interview? ----------
+  async function checkPassed() {
+    const { data } = await db.from('va_applications').select('interview_status')
+      .eq('user_id', session.user.id).limit(1);
+    passed = !!(data && data.length && data[0].interview_status === 'completed');
   }
 
-  // ---------- Load jobs ----------
- async function loadJobs() {
-    const { data, error } = await db
-      .from('client_jobs')
-      .select('id,job_title,client_name,budget,description,status,created_at')
+  // ---------- Data ----------
+  async function loadJobs() {
+    const { data, error } = await db.from('client_jobs')
+      .select('id,job_title,client_name,budget,description,category,created_at')
       .eq('status', 'active')
       .order('created_at', { ascending: false });
     if (error) throw new Error(error.message);
-    return data || [];
- } 
-
+    jobs = data || [];
+  }
   async function loadMyApplications() {
     try {
       const { data } = await db.from('job_applications').select('job_id').eq('worker_id', session.user.id);
@@ -131,21 +128,33 @@
     } catch (e) {}
   }
 
-  function renderJobs(jobs) {
-    const list = $('jobList');
-    const msg = $('boardMsg');
-    if (!jobs.length) {
-      msg.textContent = 'No jobs are available right now. Check back soon!';
+  // ---------- Render ----------
+  function renderTabs() {
+    $('tabs').innerHTML = CATS.map(c =>
+      `<button data-cat="${esc(c)}" class="cat-tab ${c === cat ? 'active' : ''}">${esc(c)}</button>`).join('');
+  }
+
+  function renderJobs() {
+    const list = $('jobList'), msg = $('boardMsg');
+    const vaTab = cat === 'All' || cat === 'Virtual assistant';
+    $('vaLock').classList.toggle('hidden', passed || !vaTab);
+
+    if (!passed && cat === 'Virtual assistant') { list.innerHTML = ''; msg.classList.add('hidden'); return; }
+
+    const shown = jobs.filter(j => cat === 'All' || j.category === cat);
+    if (!shown.length) {
+      msg.textContent = 'No jobs in this category right now. Check back soon!';
       msg.classList.remove('hidden');
       list.innerHTML = '';
       return;
     }
     msg.classList.add('hidden');
-    list.innerHTML = jobs.map(j => {
+    list.innerHTML = shown.map(j => {
       const applied = appliedIds.has(String(j.id));
       return `
         <div class="glass p-5">
-          <h2 class="text-base font-bold text-white">${esc(j.job_title)}</h2>
+          <span class="badge">${esc(j.category)}</span>
+          <h2 class="text-base font-bold text-white mt-2">${esc(j.job_title)}</h2>
           <p class="text-xs text-emerald-300/70 mt-1">Client: ${esc(j.client_name)}</p>
           <p class="text-sm font-extrabold text-emerald-400 mt-3">Budget: ${esc(j.budget)}</p>
           <p class="text-xs text-slate-300 mt-3 leading-relaxed whitespace-pre-line">${esc(j.description)}</p>
@@ -156,6 +165,13 @@
         </div>`;
     }).join('');
   }
+
+  $('tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-cat]');
+    if (!b) return;
+    cat = b.getAttribute('data-cat');
+    renderTabs(); renderJobs();
+  });
 
   // ---------- Apply ----------
   $('jobList').addEventListener('click', async (e) => {
@@ -171,18 +187,12 @@
         worker_id: session.user.id,
         status: 'pending'
       }]);
-      // 23505 = already applied before, treat as applied
-      if (error && error.code !== '23505') throw error;
+      if (error && error.code !== '23505') throw error;   // 23505 = already applied
 
       appliedIds.add(String(jobId));
       btn.textContent = 'Applied ✓';
       btn.className = 'btn-done w-full py-3 rounded-xl text-sm mt-4';
-      // Show the success modal instead of an ugly alert
-if (!error) {
-  document.getElementById('applySuccessModal').classList.remove('hidden');
-} else {
-  alert('You already applied for this job.');
-}
+      alert(error ? 'You already applied for this job.' : 'Application submitted successfully!');
     } catch (err) {
       btn.disabled = false;
       btn.textContent = 'Apply for this Job';
@@ -195,40 +205,17 @@ if (!error) {
     try { session = (await db.auth.getSession()).data.session; } catch (e) {}
     if (!session) { show('stLogin'); return; }
     showUserName();
-
-    if (!(await hasCompletedInterview())) { show('stDenied'); return; }
-
+    renderTabs();
+    show('stBoard');
     try {
-      await loadMyApplications();
-      renderJobs(await loadJobs());
-      show('stBoard');
+      await Promise.all([checkPassed(), loadMyApplications(), loadJobs()]);
     } catch (e) {
       $('boardMsg').textContent = 'Could not load jobs: ' + (e.message || e);
       $('boardMsg').classList.remove('hidden');
-      show('stBoard');
+      return;
     }
+    renderJobs();
   })();
 </script>
-  <!-- ============ APPLICATION SUCCESS MODAL ============ -->
-<div id="applySuccessModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(10,15,26,0.85); backdrop-filter:blur(8px);">
-  <div class="glass max-w-sm w-full p-6 text-center rounded-2xl border border-emerald-500/30">
-    <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 flex items-center justify-center mb-4">
-      <span class="text-3xl">🎉</span>
-    </div>
-    <h2 class="text-xl font-bold text-white mb-2">Application Sent!</h2>
-    <p class="text-sm text-emerald-100/70 mb-6">
-      Your profile and AI interview score have been sent to the client. We will notify you here if they accept your application.
-    </p>
-    
-    <div class="space-y-3">
-      <a href="/index.html" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline">
-        Go to My Dashboard
-      </a>
-      <button onclick="document.getElementById('applySuccessModal').classList.add('hidden')" class="btn-ghost w-full py-3 rounded-xl text-sm font-semibold">
-        Browse More Jobs
-      </button>
-    </div>
-  </div>
-</div>
 </body>
 </html>

@@ -138,6 +138,16 @@
   }
 
   let session = null;
+   const CATS = ['Virtual assistant', 'Transcription', 'Translation', 'Data annotation', 'Other'];
+  function updateCatHint() {
+    $('catHint').textContent = $('jCategory').value === 'Virtual assistant'
+      ? 'Only workers who passed our interview will see this job.'
+      : 'All registered workers will see this job.';
+  }
+  $('jCategory').addEventListener('change', updateCatHint);
+  const preCat = new URLSearchParams(location.search).get('category');
+  if (preCat && CATS.includes(preCat)) $('jCategory').value = preCat;
+  updateCatHint(); 
 
   // Same rule the database enforces: no phone numbers, emails or links
   const CONTACT_RE = /(https?:\/\/|www\.|\.(com|net|org|io|co\.ke)([^a-z]|$)|@[a-z0-9_.]{3,}|whats?app|telegram|t\.me)/i;

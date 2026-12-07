@@ -193,7 +193,7 @@
 
       appliedIds.add(String(jobId));
       btn.textContent = 'Applied ✓';
-      btn.className = 'btn-done w-full py-3 rounded-xl text-sm mt-4';
+      btn.className = 'btn-done w-full py-3 rounded-xl text-sm mt-4';loadPlan();
       alert(error ? 'You already applied for this job.' : 'Application submitted successfully!');
     } catch (err) {
       btn.disabled = false;
@@ -231,7 +231,8 @@
       $('boardMsg').classList.remove('hidden');
       return;
     }
-    renderJobs();
+    renderJobs();,
+    loadPlan();
   })();
 </script>
 </body>

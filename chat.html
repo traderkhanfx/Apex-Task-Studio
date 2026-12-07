@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Messages — Apex Task Studio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  html, body { height:100%; }
+  body { font-family:'Inter',system-ui,sans-serif; background:#0a0f1a; color:#f1f5f9;
+         background-image:radial-gradient(circle at 20% 0%,rgba(16,185,129,.14) 0%,transparent 50%); }
+  .glass { background:rgba(17,24,39,.7); backdrop-filter:blur(14px); border:1px solid rgba(16,185,129,.2); border-radius:1.25rem; }
+  .input-field { width:100%; padding:.75rem .9rem; border-radius:.6rem; background:rgba(10,15,29,.8); border:1.5px solid rgba(16,185,129,.25); color:#fff; font-size:.9rem; outline:none; }
+  .input-field:focus { border-color:#10b981; }
+  .input-field:disabled { opacity:.5; }
+  .btn-primary { background:linear-gradient(135deg,#10b981,#06b6d4); color:#fff; font-weight:600; }
+  .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-ghost { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); color:#6ee7b7; }
+  .hidden { display:none !important; }
+  .spinner { border:3px solid rgba(16,185,129,.18); border-top-color:#10b981; border-radius:50%; width:32px; height:32px; animation:spin .9s linear infinite; margin:0 auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="max-w-xl mx-auto p-3 flex flex-col" style="height:100%;">
+
+  <div class="flex items-center gap-3 py-2 shrink-0">
+    <a id="backLink" href="/index.html" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold no-underline">← Back</a>
+    <div class="min-w-0">
+      <p id="title" class="text-sm font-extrabold text-white truncate">Messages</p>
+      <p id="sub" class="text-[11px] text-emerald-300/70 truncate"></p>
+    </div>
+  </div>
+
+  <div id="stLoading" class="glass p-8 text-center mt-3"><div class="spinner"></div><p class="text-sm text-emerald-200/70 mt-4">Loading...</p></div>
+
+  <div id="stLogin" class="glass p-6 text-center hidden mt-3">
+    <p class="text-3xl mb-2">🔐</p>
+    <h2 class="text-lg font-bold text-white">Log in to see your messages</h2>
+    <a href="/index.html?login=true&next=/chat.html" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-4">Go to login</a>
+  </div>
+
+  <!-- Inbox -->
+  <div id="stInbox" class="hidden flex-1 overflow-y-auto mt-2">
+    <p id="inboxMsg" class="hidden glass p-6 text-center text-sm text-emerald-200/70"></p>
+    <div id="inboxList" class="space-y-2"></div>
+  </div>
+
+  <!-- Chat -->
+  <div id="stThread" class="hidden flex-1 flex flex-col min-h-0 mt-2">
+    <div class="rounded-lg px-3 py-2 mb-2 shrink-0" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3)">
+      <p class="text-[11px] text-amber-300/90">🔒 Keep everything here. Phone numbers, emails and links are blocked. Never pay anyone outside Apex.</p>
+    </div>
+    <div id="msgs" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+    <p id="notice" class="hidden text-xs text-amber-300 text-center py-2 shrink-0"></p>
+    <p id="sendErr" class="hidden text-xs text-red-400 py-1 shrink-0"></p>
+    <form id="chatForm" class="flex gap-2 pt-2 shrink-0" autocomplete="off">
+      <input id="chatInput" type="text" maxlength="1000" placeholder="Type a message..." class="input-field flex-1" />
+      <button id="sendBtn" type="submit" class="btn-primary px-5 rounded-xl text-sm">Send</button>
+    </form>
+  </div>
+
+</div>
+
+<script>
+  function apxFail(msg) {
+    var l = document.getElementById('stLoading');
+    if (l && !l.classList.contains('hidden')) {
+      l.innerHTML = '<p class="text-sm text-red-300">The page could not start.</p><p class="text-xs text-slate-400 mt-2">' + msg + '</p>';
+    }
+  }
+  window.addEventListener('error', function (e) { apxFail(e.message || 'Script error'); });
+  window.addEventListener('unhandledrejection', function (e) { apxFail(String((e.reason && e.reason.message) || e.reason)); });
+  setTimeout(function () { apxFail('It took too long. Check your internet and refresh.'); }, 10000);
+</script><script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+  const db = createClient(
+    'https://dwdtvasykhorrvmwmnhb.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk',
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+  );
+
+  const $ = (id) => document.getElementById(id);
+  const STEPS = ['stLoading', 'stLogin', 'stInbox', 'stThread'];
+  function show(id) { STEPS.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  const appId = Number(new URLSearchParams(location.search).get('app')) || null;
+  let session = null, me = null, myRole = null, appStatus = null, lastId = 0;
+  const seen = new Set();
+  let msgs = [];
+
+  // Same rule the database enforces
+  const CONTACT_RE = /(https?:\/\/|www\.|\.(com|net|org|io|co\.ke)([^a-z]|$)|@[a-z0-9_.]{3,}|whats?app|telegram|t\.me)/i;
+  function hasContact(text) {
+    const t = String(text || '').toLowerCase();
+    if (CONTACT_RE.test(t)) return true;
+    return /\d{9,}/.test(t.replace(/[\s().+-]/g, ''));
+  }
+
+  // ---------- Inbox ----------
+  async function showInbox() {
+    $('title').textContent = 'Messages';
+    $('sub').textContent = '';
+    $('backLink').href = '/index.html';
+    show('stInbox');
+    const { data, error } = await db.rpc('my_chats');
+    const msg = $('inboxMsg');
+    if (error) { msg.textContent = 'Could not load messages: ' + error.message; msg.classList.remove('hidden'); return; }
+    if (!data.length) {
+      msg.innerHTML = 'No conversations yet.<br>Clients can message you after you apply for a job. If you posted a job, open <a href="/client-dashboard.html" class="underline text-emerald-300">your applicants</a> and tap Message.';
+      msg.classList.remove('hidden');
+      return;
+    }
+    msg.classList.add('hidden');
+    $('inboxList').innerHTML = data.map(c => `
+      <a href="/chat.html?app=${c.application_id}" class="glass block p-3 no-underline">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-sm font-bold text-white truncate">${esc(c.other_name)}</p>
+          ${c.unread ? `<span class="shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center">${c.unread}</span>` : ''}
+        </div>
+        <p class="text-[11px] text-emerald-300/70 truncate">${esc(c.job_title)}</p>
+        <p class="text-xs text-slate-300 mt-1 truncate">${esc(c.last_body)}</p>
+      </a>`).join('');
+  }
+
+  // ---------- Chat ----------
+  function addMessage(m) {
+    if (seen.has(m.id)) return;
+    seen.add(m.id); msgs.push(m); lastId = Math.max(lastId, m.id);
+    const mine = m.sender_id === me;
+    const row = document.createElement('div');
+    row.className = 'flex ' + (mine ? 'justify-end' : 'justify-start');
+    const b = document.createElement('div');
+    b.className = 'max-w-[80%] px-3 py-2 rounded-xl text-sm ' + (mine
+      ? 'bg-emerald-500/20 text-emerald-100 border border-emerald-500/30 rounded-br-none'
+      : 'bg-slate-700/80 text-slate-100 border border-slate-600 rounded-bl-none');
+    const t = document.createElement('div');
+    t.textContent = m.body; t.style.whiteSpace = 'pre-wrap'; t.style.wordBreak = 'break-word';
+    const time = document.createElement('div');
+    time.className = 'text-[10px] text-slate-400 mt-1';
+    time.textContent = new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    b.append(t, time); row.appendChild(b);
+    $('msgs').appendChild(row);
+    $('msgs').scrollTop = $('msgs').scrollHeight;
+  }
+
+  function updateComposer() {
+    let note = '';
+    if (appStatus === 'rejected') note = 'This application was declined, so the chat is closed.';
+    else if (myRole === 'worker' && !msgs.some(m => m.sender_id !== me)) note = 'You can reply after the client sends you a message.';
+    $('notice').textContent = note;
+    $('notice').classList.toggle('hidden', !note);
+    $('chatInput').disabled = !!note;
+    $('sendBtn').disabled = !!note;
+  }
+
+  async function poll() {
+    const { data } = await db.from('messages').select('id,sender_id,body,created_at')
+      .eq('application_id', appId).gt('id', lastId).order('id');
+    if (data && data.length) {
+      data.forEach(addMessage);
+      db.rpc('mark_chat_read', { p_app: appId });
+      updateComposer();
+    }
+  }
+
+  async function showThread() {
+    const { data: info, error } = await db.rpc('chat_info', { p_app: appId });
+    if (error || !info || !info.length) { await showInbox(); $('inboxMsg').textContent = 'That chat was not found.'; $('inboxMsg').classList.remove('hidden'); return; }
+    myRole = info[0].my_role; appStatus = info[0].app_status;
+    $('title').textContent = info[0].other_name || 'Chat';
+    $('sub').textContent = info[0].job_title;
+    $('backLink').href = myRole === 'client' ? '/client-dashboard.html' : '/chat.html';
+    show('stThread');
+
+    const { data } = await db.from('messages').select('id,sender_id,body,created_at')
+      .eq('application_id', appId).order('id');
+    (data || []).forEach(addMessage);
+    updateComposer();
+    db.rpc('mark_chat_read', { p_app: appId });
+
+    db.channel('chat-' + appId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'application_id=eq.' + appId },
+        (p) => { addMessage(p.new); db.rpc('mark_chat_read', { p_app: appId }); updateComposer(); })
+      .subscribe();
+    setInterval(poll, 8000);   // backup in case live updates drop
+  }
+
+  $('chatForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('chatInput').value.trim();
+    const err = $('sendErr');
+    err.classList.add('hidden');
+    if (!text) return;
+    if (hasContact(text)) {
+      err.textContent = 'Phone numbers, emails, links and WhatsApp are not allowed. Keep the conversation here.';
+      err.classList.remove('hidden'); return;
+    }
+    $('sendBtn').disabled = true;
+    const { data, error } = await db.from('messages')
+      .insert([{ application_id: appId, sender_id: me, body: text }])
+      .select('id,sender_id,body,created_at').single();
+    $('sendBtn').disabled = false;
+    if (error) { err.textContent = error.message; err.classList.remove('hidden'); return; }
+    $('chatInput').value = '';
+    addMessage(data);
+    updateComposer();
+  });
+
+  // ---------- Start ----------
+  (async function init() {
+    try { session = (await db.auth.getSession()).data.session; } catch (e) {}
+    if (!session) { show('stLogin'); return; }
+    me = session.user.id;
+    if (appId) await showThread(); else await showInbox();
+  })();
+</script>
+</body>
+</html>

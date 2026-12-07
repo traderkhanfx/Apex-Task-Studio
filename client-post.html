@@ -59,6 +59,17 @@
         <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Your name or business name</label>
         <input type="text" id="jName" required maxlength="80" class="input-field" placeholder="e.g. Jane, ABC Ltd" />
       </div>
+            <div>
+        <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Category</label>
+        <select id="jCategory" class="input-field">
+          <option>Virtual assistant</option>
+          <option>Transcription</option>
+          <option>Translation</option>
+          <option>Data annotation</option>
+          <option>Other</option>
+        </select>
+        <p id="catHint" class="text-[11px] text-emerald-300/70 mt-1.5"></p>
+      </div>
       <div>
         <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Job title</label>
         <input type="text" id="jTitle" required maxlength="100" class="input-field" placeholder="e.g. Virtual assistant for email and calendar" />

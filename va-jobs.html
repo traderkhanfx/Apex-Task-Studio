@@ -49,6 +49,7 @@
 
   <!-- Job board -->
   <div id="stBoard" class="hidden">
+    <div id="planBar" class="hidden rounded-xl px-3 py-2 mb-3 text-xs"></div>
     <div id="tabs" class="flex gap-2 mb-4 overflow-x-auto" style="scrollbar-width:none;"></div>
 
     <div id="vaLock" class="hidden rounded-2xl p-4 mb-4" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35)">
@@ -201,6 +202,21 @@
     }
   });
 
+  async function loadPlan() {
+    const { data } = await db.rpc('my_plan_status');
+    const p = data && data[0], bar = $('planBar');
+    if (!p) return;
+    bar.classList.remove('hidden');
+    if (p.pro) {
+      bar.style.cssText = 'background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45);color:#fde68a';
+      bar.textContent = '🏅 Apex Pro: unlimited applications';
+    } else {
+      const left = Math.max(0, p.daily_limit - p.applied_today);
+      bar.style.cssText = 'background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.3);color:#a7f3d0';
+      bar.innerHTML = left + ' of ' + p.daily_limit + ' free applications left today · <a href="/apex-pro.html" class="underline font-semibold">Upgrade to Pro</a>';
+    }
+  }
+  
   // ---------- Start ----------
   (async function init() {
     try { session = (await db.auth.getSession()).data.session; } catch (e) {}

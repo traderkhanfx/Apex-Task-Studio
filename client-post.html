@@ -173,7 +173,7 @@
   async function loadMyJobs() {
     const box = $('myJobs');
     const { data, error } = await db.from('client_jobs')
-      .select('id,job_title,budget,status,created_at')
+      .select('id,job_title,budget,status,created_at,category')
       .eq('client_id', session.user.id)
       .order('created_at', { ascending: false });
     if (error) { box.innerHTML = '<p class="text-xs text-red-400">Could not load your jobs: ' + esc(error.message) + '</p>'; return; }
@@ -187,7 +187,8 @@
             <p class="text-sm font-bold text-white">${esc(j.job_title)}</p>
             <span class="badge ${l[0]} shrink-0">${l[1]}</span>
           </div>
-          <p class="text-xs text-emerald-400 font-semibold mt-1">Budget: ${esc(j.budget)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">${esc(j.category)}</p>
+       <p class="text-xs text-emerald-400 font-semibold mt-1">Budget: ${esc(j.budget)}</p>
           <p class="text-[11px] text-slate-500 mt-1">Posted ${date}</p>
           ${j.status !== 'closed' ? `<button data-close-id="${esc(j.id)}" class="btn-ghost w-full py-2 rounded-lg text-xs font-semibold mt-3">Close this job</button>` : ''}
         </div>`;

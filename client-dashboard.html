@@ -1,222 +1,242 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Client Dashboard | Apex Task Studio</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>My Jobs & Applicants — Apex Task Studio</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script type="module">
-  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-  const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
-  window.db = db; // Make it globally accessible for our scripts
-</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  body { background: #0a0f1a; color: #f1f5f9; font-family: system-ui, sans-serif; }
-  .glass { background: rgba(17,24,39,0.8); border: 1px solid rgba(16,185,129,0.2); border-radius: 1rem; }
-  .btn-primary { background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%); color: white; font-weight: 600; }
+  body { font-family:'Inter',system-ui,sans-serif; background:#0a0f1a; color:#f1f5f9; min-height:100vh;
+         background-image:radial-gradient(circle at 20% 0%,rgba(16,185,129,.14) 0%,transparent 50%); }
+  .glass { background:rgba(17,24,39,.7); backdrop-filter:blur(14px); border:1px solid rgba(16,185,129,.2); border-radius:1.25rem; }
+  .btn-primary { background:linear-gradient(135deg,#10b981,#06b6d4); color:#fff; font-weight:600; }
+  .btn-primary:disabled, .btn-ghost:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-ghost { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); color:#6ee7b7; }
+  .btn-red { background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.45); color:#fca5a5; font-weight:600; }
+  .badge { font-size:.65rem; padding:.25rem .65rem; border-radius:9999px; font-weight:600; display:inline-block; }
+  .b-pending { background:rgba(251,191,36,.15); color:#fbbf24; border:1px solid rgba(251,191,36,.3); }
+  .b-active { background:rgba(16,185,129,.15); color:#6ee7b7; border:1px solid rgba(16,185,129,.3); }
+  .b-closed { background:rgba(148,163,184,.12); color:#cbd5e1; border:1px solid rgba(148,163,184,.2); }
+  .b-gold { background:linear-gradient(135deg,rgba(251,191,36,.3),rgba(245,158,11,.2)); color:#fde68a; border:1px solid rgba(251,191,36,.6); }
+  .star { font-size:1.6rem; line-height:1; color:#475569; background:none; border:0; cursor:pointer; padding:0 .15rem; }
+  .star.on { color:#fbbf24; }
+  .hidden { display:none !important; }
+  .spinner { border:3px solid rgba(16,185,129,.18); border-top-color:#10b981; border-radius:50%; width:32px; height:32px; animation:spin .9s linear infinite; margin:0 auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
 </style>
 </head>
-<body class="p-4 min-h-screen">
+<body>
+<div class="max-w-xl mx-auto p-4 pb-16">
 
-  <!-- HEADER -->
-  <header class="flex justify-between items-center mb-6 border-b border-emerald-500/20 pb-4">
-    <h1 class="text-xl font-bold text-white">Client Dashboard</h1>
-    <a href="index.html" class="text-xs text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded-lg">Back to App</a>
-  </header>
-
-  <!-- MY JOBS CONTAINER -->
-  <div id="jobsContainer" class="space-y-4">
-    <p class="text-center text-emerald-300/50 text-sm py-8">Loading your jobs...</p>
+  <div class="flex items-center justify-between gap-2 py-3">
+    <a href="/index.html" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold no-underline">← Back</a>
+    <a href="/client-post.html" class="btn-primary px-4 py-2 rounded-full text-xs no-underline">+ Post a job</a>
   </div>
 
-  <!-- CHAT MODAL (Hidden by default) -->
-  <div id="chatModal" class="fixed inset-0 bg-black/80 hidden z-50 flex flex-col justify-end sm:justify-center sm:items-center p-4">
-    <div class="glass w-full max-w-md h-[80vh] sm:h-[600px] flex flex-col rounded-t-2xl sm:rounded-2xl overflow-hidden relative">
-      <!-- Chat Header -->
-      <div class="bg-slate-800 p-4 border-b border-emerald-500/20 flex justify-between items-center">
-        <div>
-          <h3 class="font-bold text-white text-sm" id="chatWorkerName">Worker Name</h3>
-          <p class="text-xs text-emerald-400">AI Score: <span id="chatWorkerScore">--</span></p>
-        </div>
-        <button onclick="closeChat()" class="text-slate-400 hover:text-white text-2xl">&times;</button>
-      </div>
-      <!-- Chat Messages -->
-      <div id="chatMessages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-900/50">
-        <!-- Messages inject here -->
-      </div>
-      <!-- Chat Input -->
-      <form id="chatForm" class="p-3 bg-slate-800 border-t border-emerald-500/20 flex gap-2">
-        <input type="text" id="chatInput" placeholder="Type a message..." class="flex-1 bg-slate-900 text-white rounded-lg px-4 py-2 text-sm border border-slate-700 focus:outline-none focus:border-emerald-500" required>
-        <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-sm">Send</button>
-      </form>
-    </div>
+  <div class="text-center mt-3 mb-5">
+    <h1 class="text-2xl font-extrabold text-white">My Jobs & Applicants</h1>
+    <p id="userName" class="text-xs text-emerald-200/70 mt-2"></p>
   </div>
 
-  <!-- CORE LOGIC -->
-  <script type="module">
-    let currentUser = null;
-    let activeChat = { jobId: null, workerId: null, clientId: null };
-    let chatSubscription = null;
+  <div id="stLoading" class="glass p-8 text-center"><div class="spinner"></div><p class="text-sm text-emerald-200/70 mt-4">Loading...</p></div>
 
-    async function init() {
-      const { data: { session } } = await window.db.auth.getSession();
-      if (!session) { window.location.href = 'index.html'; return; }
-      currentUser = session.user;
-      loadMyJobs();
+  <div id="stLogin" class="glass p-6 text-center hidden">
+    <p class="text-3xl mb-2">🔐</p>
+    <h2 class="text-lg font-bold text-white">Log in to see your jobs</h2>
+    <a href="/index.html?login=true&next=/client-dashboard.html" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-4">Go to login</a>
+  </div>
+
+  <div id="stMain" class="hidden">
+    <p id="msg" class="hidden glass p-6 text-center text-sm text-emerald-200/70"></p>
+    <div id="jobs" class="space-y-4"></div>
+  </div>
+
+</div>
+
+<script>
+  function apxFail(msg) {
+    var l = document.getElementById('stLoading');
+    if (l && !l.classList.contains('hidden')) {
+      l.innerHTML = '<p class="text-sm text-red-300">The page could not start.</p><p class="text-xs text-slate-400 mt-2">' + msg + '</p>';
     }
+  }
+  window.addEventListener('error', function (e) { apxFail(e.message || 'Script error'); });
+  window.addEventListener('unhandledrejection', function (e) { apxFail(String((e.reason && e.reason.message) || e.reason)); });
+  setTimeout(function () { apxFail('It took too long. Check your internet and refresh.'); }, 10000);
+</script>
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-    async function loadMyJobs() {
-      // 1. Fetch client's jobs
-      const { data: jobs, error } = await window.db
-        .from('client_jobs')
-        .select('*')
-        .eq('client_id', currentUser.id)
-        .order('created_at', { ascending: false });
+  const db = createClient(
+    'https://dwdtvasykhorrvmwmnhb.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk',
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+  );
 
-      if (error) { console.error(error); return; }
-      
-      const container = document.getElementById('jobsContainer');
-      if (!jobs.length) {
-        container.innerHTML = '<p class="text-center text-slate-400">You haven\'t posted any jobs yet.</p>';
-        return;
-      }
+  const $ = (id) => document.getElementById(id);
+  const STEPS = ['stLoading', 'stLogin', 'stMain'];
+  function show(id) { STEPS.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
 
-      // 2. Fetch applications for these jobs (Join with worker profiles and va_applications)
-      const jobIds = jobs.map(j => j.id);
-      const { data: apps } = await window.db
-        .from('job_applications')
-        .select(`
-          id, status, worker_id,
-          profiles:worker_id (full_name, email),
-          va_applications (ai_score, interview_status)
-        `)
-        .in('job_id', jobIds);
+  let session = null;
+  const openJobs = new Set();   // job ids whose applicants panel is open
+  const pick = {};              // chosen stars per application id
 
-      // 3. Render UI
-      container.innerHTML = jobs.map(job => {
-        const jobApps = apps ? apps.filter(a => a.job_id === job.id) : [];
-        
-        let appsHtml = '';
-        if (!jobApps.length) {
-          appsHtml = '<p class="text-xs text-slate-400 italic">No applicants yet.</p>';
-        } else {
-          appsHtml = jobApps.map(app => {
-            const workerName = app.profiles?.full_name || 'Unknown Worker';
-            const aiScore = app.va_applications?.[0]?.ai_score || 'N/A';
-            
-            return `
-              <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg mt-2 border border-slate-700">
-                <div>
-                  <p class="text-sm font-bold text-white">${workerName}</p>
-                  <p class="text-xs text-emerald-400">AI Score: ${aiScore}/10</p>
-                </div>
-                <button onclick="openChat('${job.id}', '${app.worker_id}', '${workerName}', '${aiScore}')" class="btn-primary px-3 py-1.5 rounded-md text-xs">Chat</button>
-              </div>
-            `;
-          }).join('');
-        }
+  const JOB_LABEL = { pending: ['b-pending', 'Waiting for approval'], active: ['b-active', 'Live'], closed: ['b-closed', 'Closed'] };
+  const APP_LABEL = { pending: ['b-pending', 'Applied'], hired: ['b-active', 'Hired'], completed: ['b-active', 'Completed'], rejected: ['b-closed', 'Declined'] };
 
-        return `
-          <div class="glass p-4">
-            <h3 class="font-bold text-white text-lg">${job.job_title}</h3>
-            <p class="text-xs text-slate-400 mb-3">Status: <span class="uppercase font-semibold text-emerald-400">${job.status}</span></p>
-            <div class="border-t border-slate-700 pt-3">
-              <h4 class="text-sm font-semibold text-slate-300 mb-2">Applicants</h4>
-              ${appsHtml}
+  // ---------- Jobs ----------
+  async function loadJobs() {
+    const { data, error } = await db.rpc('my_jobs_summary');
+    if (error) { $('msg').textContent = 'Could not load your jobs: ' + error.message; $('msg').classList.remove('hidden'); return; }
+    if (!data.length) {
+      $('msg').innerHTML = 'You have not posted any jobs yet. <a href="/client-post.html" class="underline text-emerald-300">Post your first job</a>.';
+      $('msg').classList.remove('hidden');
+      $('jobs').innerHTML = '';
+      return;
+    }
+    $('msg').classList.add('hidden');
+    $('jobs').innerHTML = data.map(j => {
+      const l = JOB_LABEL[j.status] || ['b-closed', esc(j.status)];
+      return `
+        <div class="glass p-4" data-job="${esc(j.id)}">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-sm font-bold text-white">${esc(j.job_title)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">${esc(j.category)} · ${esc(j.budget)}</p>
             </div>
+            <span class="badge ${l[0]} shrink-0">${l[1]}</span>
           </div>
-        `;
-      }).join('');
-    }
+          <button data-toggle="${esc(j.id)}" class="btn-ghost w-full py-2 rounded-lg text-xs font-semibold mt-3">
+            ${j.applicants} applicant${j.applicants === 1 ? '' : 's'} — view
+          </button>
+          <div id="apps-${esc(j.id)}" class="hidden mt-3 space-y-3"></div>
+        </div>`;
+    }).join('');
+    for (const id of openJobs) { const box = $('apps-' + id); if (box) { box.classList.remove('hidden'); loadApplicants(id); } }
+  }
 
-    // CHAT LOGIC
-    window.openChat = async (jobId, workerId, workerName, aiScore) => {
-      activeChat = { jobId, workerId, clientId: currentUser.id };
-      document.getElementById('chatWorkerName').textContent = workerName;
-      document.getElementById('chatWorkerScore').textContent = aiScore;
-      document.getElementById('chatModal').classList.remove('hidden');
-      
-      // Load existing messages
-      await loadMessages();
-      
-      // Subscribe to Realtime
-      if (chatSubscription) window.db.removeChannel(chatSubscription);
-      
-      chatSubscription = window.db.channel('chat-room')
-        .on('postgres_changes', { 
-          event: 'INSERT', 
-          schema: 'public', 
-          table: 'messages',
-          filter: `job_id=eq.${jobId}` 
-        }, payload => {
-          // Ensure it's between these two specific users
-          if (
-            (payload.new.client_id === activeChat.clientId && payload.new.worker_id === activeChat.workerId) ||
-            (payload.new.client_id === activeChat.workerId && payload.new.worker_id === activeChat.clientId)
-          ) {
-            appendMessage(payload.new);
-          }
-        })
-        .subscribe();
-    };
+  // ---------- Applicants ----------
+  function rank(a, b) {
+    return (b.is_pro - a.is_pro) || (b.certified - a.certified) ||
+           (Number(b.avg_stars || 0) - Number(a.avg_stars || 0)) ||
+           (Number(b.interview_score || 0) - Number(a.interview_score || 0));
+  }
 
-    window.closeChat = () => {
-      document.getElementById('chatModal').classList.add('hidden');
-      if (chatSubscription) window.db.removeChannel(chatSubscription);
-      activeChat = { jobId: null, workerId: null, clientId: null };
-    };
+  async function loadApplicants(jobId) {
+    const box = $('apps-' + jobId);
+    box.innerHTML = '<p class="text-xs text-slate-400">Loading applicants...</p>';
+    const { data, error } = await db.rpc('get_job_applicants', { p_job_id: Number(jobId) });
+    if (error) { box.innerHTML = '<p class="text-xs text-red-400">' + esc(error.message) + '</p>'; return; }
+    if (!data.length) { box.innerHTML = '<p class="text-xs text-slate-400">No one has applied yet.</p>'; return; }
+    box.innerHTML = data.sort(rank).map(card).join('');
+  }
 
-    async function loadMessages() {
-      const box = document.getElementById('chatMessages');
-      box.innerHTML = '<p class="text-center text-xs text-slate-500">Loading...</p>';
-      
-      const { data } = await window.db.from('messages')
-        .select('*')
-        .eq('job_id', activeChat.jobId)
-        .or(`and(client_id.eq.${activeChat.clientId},worker_id.eq.${activeChat.workerId}),and(client_id.eq.${activeChat.workerId},worker_id.eq.${activeChat.clientId})`)
-        .order('created_at', { ascending: true });
-        
-      box.innerHTML = '';
-      if (data) data.forEach(appendMessage);
-      box.scrollTop = box.scrollHeight;
-    }
+  function card(a) {
+    const l = APP_LABEL[a.status] || ['b-closed', esc(a.status)];
+    const stars = a.rating_count
+      ? `<span class="text-amber-300 font-bold">★ ${Number(a.avg_stars).toFixed(1)}</span> <span class="text-slate-400">(${a.rating_count})</span>`
+      : '<span class="text-slate-400">New · no ratings yet</span>';
+    const badges =
+      (a.is_pro ? '<span class="badge b-gold">🏅 Apex Pro</span> ' : '') +
+      (a.certified ? '<span class="badge b-active">✔ Certified</span>' : '');
+    const info = [
+      a.specialty ? esc(a.specialty) : '',
+      a.city ? esc(a.city) : '',
+      a.interview_score != null ? 'Interview score ' + a.interview_score + '/10' : '',
+      a.jobs_done ? a.jobs_done + ' job' + (a.jobs_done === 1 ? '' : 's') + ' done' : ''
+    ].filter(Boolean).join(' · ');
 
-    function appendMessage(msg) {
-      const box = document.getElementById('chatMessages');
-      const isMe = msg.sender_id === currentUser.id;
-      
-      const div = document.createElement('div');
-      div.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
-      div.innerHTML = `
-        <div class="max-w-[80%] p-2.5 rounded-lg text-sm ${isMe ? 'bg-emerald-600 text-white rounded-br-none' : 'bg-slate-700 text-slate-200 rounded-bl-none'}">
-          ${msg.message_text}
+    let actions = '';
+    if (a.status === 'pending') {
+      actions = `
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button data-act="hire" data-app="${a.application_id}" class="btn-primary py-2 rounded-lg text-xs">Hire</button>
+          <button data-act="reject" data-app="${a.application_id}" class="btn-red py-2 rounded-lg text-xs">Decline</button>
         </div>
-      `;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+        <button disabled class="btn-ghost w-full py-2 rounded-lg text-xs font-semibold mt-2">💬 Message (coming next)</button>`;
+    } else if (a.status === 'hired') {
+      actions = `
+        <button disabled class="btn-ghost w-full py-2 rounded-lg text-xs font-semibold mt-3">💬 Message (coming next)</button>
+        <button data-act="done" data-app="${a.application_id}" class="btn-primary w-full py-2 rounded-lg text-xs mt-2">Mark job as done</button>`;
+    } else if (a.status === 'completed') {
+      actions = a.rated
+        ? '<p class="text-xs text-emerald-300 mt-3">You rated this worker ✓</p>'
+        : `<div class="mt-3">
+             <p class="text-xs text-slate-300 mb-1">Rate this worker</p>
+             <div data-stars="${a.application_id}">${[1, 2, 3, 4, 5].map(n =>
+               `<button class="star ${(pick[a.application_id] || 0) >= n ? 'on' : ''}" data-star="${n}" data-app="${a.application_id}">★</button>`).join('')}</div>
+             <button data-act="rate" data-app="${a.application_id}" class="btn-primary w-full py-2 rounded-lg text-xs mt-2">Submit rating</button>
+           </div>`;
     }
 
-    document.getElementById('chatForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const input = document.getElementById('chatInput');
-      const text = input.value.trim();
-      if (!text) return;
-      
-      input.value = '';
-      const { error } = await window.db.from('messages').insert({
-        job_id: activeChat.jobId,
-        client_id: activeChat.clientId,
-        worker_id: activeChat.workerId,
-        sender_id: currentUser.id,
-        message_text: text
-      });
-      
-      if (error) {
-        alert('Failed to send: ' + error.message);
-      }
-    });
+    return `
+      <div class="rounded-xl p-3" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">
+        <div class="flex items-start justify-between gap-2">
+          <p class="text-sm font-bold text-white">${esc(a.display_name)}</p>
+          <span class="badge ${l[0]} shrink-0">${l[1]}</span>
+        </div>
+        <div class="mt-1 flex flex-wrap gap-1">${badges}</div>
+        <p class="text-xs mt-2">${stars}</p>
+        ${info ? `<p class="text-[11px] text-slate-400 mt-1">${info}</p>` : ''}
+        ${actions}
+      </div>`;
+  }
 
-    init();
-  </script>
+  // ---------- Clicks ----------
+  $('jobs').addEventListener('click', async (e) => {
+    // open / close applicants
+    const t = e.target.closest('button[data-toggle]');
+    if (t) {
+      const id = t.getAttribute('data-toggle'), box = $('apps-' + id);
+      if (box.classList.contains('hidden')) { openJobs.add(id); box.classList.remove('hidden'); loadApplicants(id); }
+      else { openJobs.delete(id); box.classList.add('hidden'); }
+      return;
+    }
+    // star picker
+    const s = e.target.closest('button[data-star]');
+    if (s) {
+      const app = s.getAttribute('data-app'), n = Number(s.getAttribute('data-star'));
+      pick[app] = n;
+      s.parentElement.querySelectorAll('.star').forEach((b, i) => b.classList.toggle('on', i < n));
+      return;
+    }
+    // actions
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    const act = b.getAttribute('data-act'), app = Number(b.getAttribute('data-app'));
+    const calls = {
+      hire:   ['hire_applicant',  { p_application_id: app }, 'Hire this worker? Other applicants will be declined and the job will close.'],
+      reject: ['reject_applicant', { p_application_id: app }, 'Decline this applicant?'],
+      done:   ['complete_job',    { p_application_id: app }, 'Mark this job as done? You can then rate the worker.'],
+      rate:   ['rate_worker',     { p_application_id: app, p_stars: pick[app] || 0 }, null]
+    }[act];
+    if (!calls) return;
+    if (act === 'rate' && !pick[app]) { alert('Tap the stars to choose a rating first.'); return; }
+    if (calls[2] && !confirm(calls[2])) return;
+
+    b.disabled = true;
+    const { error } = await db.rpc(calls[0], calls[1]);
+    if (error) { b.disabled = false; alert(error.message); return; }
+    await loadJobs();
+  });
+
+  // ---------- Start ----------
+  (async function init() {
+    try { session = (await db.auth.getSession()).data.session; } catch (e) {}
+    if (!session) { show('stLogin'); return; }
+    try {
+      const { data } = await db.from('profiles').select('full_name').eq('email', session.user.email).maybeSingle();
+      $('userName').textContent = (data && data.full_name) || session.user.email;
+    } catch (e) {}
+    show('stMain');
+    await loadJobs();
+  })();
+</script>
 </body>
-  </html>
+</html>

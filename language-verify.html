@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Verify Your Language — Apex Task Studio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family:'Inter',system-ui,sans-serif; background:#0a0f1a; color:#f1f5f9; min-height:100vh;
+         background-image:radial-gradient(circle at 20% 0%,rgba(16,185,129,.14) 0%,transparent 50%); }
+  .glass { background:rgba(17,24,39,.7); backdrop-filter:blur(14px); border:1px solid rgba(16,185,129,.2); border-radius:1.25rem; }
+  .input-field { width:100%; padding:.8rem .95rem; border-radius:.6rem; background:rgba(10,15,29,.8); border:1.5px solid rgba(16,185,129,.25); color:#fff; font-size:.9rem; outline:none; }
+  .input-field:focus { border-color:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,.18); }
+  .input-field::placeholder { color:rgba(110,231,183,.35); }
+  select.input-field option { background:#0f172a; }
+  .btn-primary { background:linear-gradient(135deg,#10b981,#06b6d4); color:#fff; font-weight:600; }
+  .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-ghost { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); color:#6ee7b7; }
+  .badge { font-size:.65rem; padding:.25rem .65rem; border-radius:9999px; font-weight:600; display:inline-block; }
+  .b-pending { background:rgba(251,191,36,.15); color:#fbbf24; border:1px solid rgba(251,191,36,.3); }
+  .b-verified { background:rgba(16,185,129,.15); color:#6ee7b7; border:1px solid rgba(16,185,129,.3); }
+  .b-rejected { background:rgba(239,68,68,.12); color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+  .hidden { display:none !important; }
+  .spinner { border:3px solid rgba(16,185,129,.18); border-top-color:#10b981; border-radius:50%; width:32px; height:32px; animation:spin .9s linear infinite; margin:0 auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="max-w-xl mx-auto p-4 pb-16">
+
+  <div class="flex items-center justify-between py-3">
+    <a href="/index.html" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold no-underline">← Back</a>
+  </div>
+
+  <div class="text-center mt-2 mb-5">
+    <p class="text-4xl">🗣️</p>
+    <h1 class="text-2xl font-extrabold text-white mt-1">Verify Your Language</h1>
+    <p class="text-xs text-emerald-200/70 mt-2">Prove your mother tongue to unlock language and AI-training tasks.</p>
+  </div>
+
+  <div id="stLoading" class="glass p-8 text-center"><div class="spinner"></div><p class="text-sm text-emerald-200/70 mt-4">Loading...</p></div>
+
+  <div id="stLogin" class="glass p-6 text-center hidden">
+    <p class="text-3xl mb-2">🔐</p>
+    <h2 class="text-lg font-bold text-white">Log in to verify a language</h2>
+    <a href="/index.html?login=true&next=/language-verify.html" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-4">Go to login</a>
+  </div>
+
+  <div id="stMain" class="hidden space-y-4">
+
+    <div class="glass p-4">
+      <p class="text-xs text-slate-300 leading-relaxed">Translate 5 short sentences into <b class="text-white">your own language</b>. A native speaker reviews your answers. Do not use translation apps, reviewers can tell. Verified languages show as a badge to clients.</p>
+    </div>
+
+    <div id="myBox" class="hidden">
+      <h2 class="text-sm font-bold text-white mb-2">My languages</h2>
+      <div id="myLangs" class="space-y-2"></div>
+    </div>
+
+    <p id="noForm" class="hidden glass p-4 text-center text-xs text-emerald-200/70">All available languages are already verified or waiting for review.</p>
+
+    <form id="langForm" class="glass p-5 space-y-4" autocomplete="off">
+      <h2 class="text-base font-bold text-white">Add a language</h2>
+      <div>
+        <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Language</label>
+        <select id="lLang" class="input-field"></select>
+      </div>
+      <div>
+        <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Dialect or region (if you chose Other, write the language name here)</label>
+        <input id="lDialect" type="text" maxlength="80" class="input-field" placeholder="e.g. Kiambu, Kitui, Mombasa" />
+      </div>
+      <div id="lItems" class="space-y-4"></div>
+
+      <label class="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+        <input type="checkbox" id="lConfirm" class="mt-0.5 w-4 h-4 accent-emerald-500">
+        <span>I speak this language natively and I wrote these translations myself, without translation apps.</span>
+      </label>
+      <label class="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+        <input type="checkbox" id="lConsent" class="mt-0.5 w-4 h-4 accent-emerald-500">
+        <span>Optional: Apex may show my translations to clients as a sample, without my name.</span>
+      </label>
+
+      <p id="lMsg" class="hidden text-xs"></p>
+      <button id="lBtn" type="submit" class="btn-primary w-full py-3 rounded-xl text-sm">Submit for review</button>
+    </form>
+  </div>
+
+</div>
+
+<script>
+  function apxFail(msg) {
+    var l = document.getElementById('stLoading');
+    if (l && !l.classList.contains('hidden')) {
+      l.innerHTML = '<p class="text-sm text-red-300">The page could not start.</p><p class="text-xs text-slate-400 mt-2">' + msg + '</p>';
+    }
+  }
+  window.addEventListener('error', function (e) { apxFail(e.message || 'Script error'); });
+  window.addEventListener('unhandledrejection', function (e) { apxFail(String((e.reason && e.reason.message) || e.reason)); });
+  setTimeout(function () { apxFail('It took too long. Check your internet and refresh.'); }, 10000);
+</script><script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+  const db = createClient(
+    'https://dwdtvasykhorrvmwmnhb.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk',
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+  );
+
+  const $ = (id) => document.getElementById(id);
+  const STEPS = ['stLoading', 'stLogin', 'stMain'];
+  function show(id) { STEPS.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  const LANGS = ['Kiswahili', 'Kikuyu', 'Dholuo', 'Kalenjin', 'Kamba', 'Luhya', 'Kisii', 'Meru', 'Somali', 'Sheng', 'Other'];
+  const LABEL = { pending: 'Waiting for review', verified: 'Verified ✔', rejected: 'Not approved' };
+  let session = null, items = [], mine = [];
+
+  function msg(text, ok) {
+    const m = $('lMsg');
+    m.textContent = text || '';
+    m.className = 'text-xs ' + (ok ? 'text-emerald-300' : 'text-red-400') + (text ? '' : ' hidden');
+  }
+
+  function renderMine() {
+    $('myBox').classList.toggle('hidden', !mine.length);
+    $('myLangs').innerHTML = mine.map(m => `
+      <div class="glass p-3">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-sm font-bold text-white">${esc(m.language)}${m.dialect ? ' <span class="text-[11px] text-slate-400 font-normal">· ' + esc(m.dialect) + '</span>' : ''}</p>
+          <span class="badge b-${esc(m.status)}">${esc(LABEL[m.status] || m.status)}</span>
+        </div>
+        ${m.status === 'rejected' ? '<p class="text-[11px] text-red-300 mt-1">' + esc(m.reviewer_note || 'Please try again with more careful translations.') + ' You can try again after 24 hours.</p>' : ''}
+      </div>`).join('');
+  }
+
+  function renderForm() {
+    const blocked = new Set(mine.filter(m => m.status === 'pending' || m.status === 'verified').map(m => m.language));
+    const free = LANGS.filter(l => !blocked.has(l));
+    $('langForm').classList.toggle('hidden', !free.length);
+    $('noForm').classList.toggle('hidden', !!free.length);
+    $('lLang').innerHTML = free.map(l => `<option>${esc(l)}</option>`).join('');
+    renderItems();
+  }
+
+  function renderItems() {
+    const lang = $('lLang').value || 'your language';
+    $('lItems').innerHTML = items.map((it, i) => `
+      <div>
+        <p class="text-xs text-slate-400">Sentence ${i + 1} of ${items.length}</p>
+        <p class="text-sm font-semibold text-white mt-0.5">${esc(it.english)}</p>
+        <textarea data-item="${esc(it.id)}" rows="2" maxlength="600" class="input-field resize-none mt-2" placeholder="Translate into ${esc(lang)}"></textarea>
+      </div>`).join('');
+  }
+  $('lLang').addEventListener('change', () => {
+    const keep = {};
+    document.querySelectorAll('#lItems textarea').forEach(t => { keep[t.getAttribute('data-item')] = t.value; });
+    renderItems();
+    document.querySelectorAll('#lItems textarea').forEach(t => { t.value = keep[t.getAttribute('data-item')] || ''; });
+  });
+
+  async function loadAll() {
+    const [a, b] = await Promise.all([
+      db.from('language_test_items').select('id,english').eq('active', true).order('id'),
+      db.from('worker_languages').select('id,language,dialect,status,reviewer_note').order('submitted_at', { ascending: false })
+    ]);
+    if (a.error) throw new Error(a.error.message);
+    items = a.data || [];
+    mine = (b.data || []);
+    renderMine();
+    renderForm();
+  }
+
+  $('langForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msg('');
+    const lang = $('lLang').value;
+    if (!lang) return msg('Choose a language.');
+    const answers = {};
+    let missing = false;
+    document.querySelectorAll('#lItems textarea[data-item]').forEach(t => {
+      const v = t.value.trim();
+      if (v.length < 2) missing = true;
+      answers[t.getAttribute('data-item')] = v;
+    });
+    if (missing) return msg('Please translate every sentence.');
+    if (!$('lConfirm').checked) return msg('Please tick the first box to confirm.');
+
+    const btn = $('lBtn');
+    btn.disabled = true; btn.textContent = 'Submitting...';
+    const { error } = await db.rpc('submit_language_test', {
+      p_language: lang, p_dialect: $('lDialect').value.trim(),
+      p_consent: $('lConsent').checked, p_answers: answers
+    });
+    btn.disabled = false; btn.textContent = 'Submit for review';
+    if (error) return msg(error.message);
+    $('lDialect').value = ''; $('lConfirm').checked = false; $('lConsent').checked = false;
+    await loadAll();
+    msg('✅ Submitted! A native speaker will review your translations.', true);
+  });
+
+  (async function init() {
+    try { session = (await db.auth.getSession()).data.session; } catch (e) {}
+    if (!session) { show('stLogin'); return; }
+    show('stMain');
+    try { await loadAll(); }
+    catch (e) { msg('Could not load: ' + (e.message || e)); }
+  })();
+</script>
+</body>
+</html>

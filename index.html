@@ -525,22 +525,34 @@
   <div class="max-w-6xl mx-auto px-4 pb-16">
 
     <!-- Hero -->
-    <div class="text-center pt-12 pb-8">
-      <span class="badge badge-emerald">WORK FROM HOME</span>
+    <div class="text-center pt-12 pb-6">
+      <span class="badge badge-emerald">WORK FROM HOME · PAID VIA M-PESA</span>
       <h1 class="text-3xl md:text-5xl font-extrabold text-white leading-tight mt-5">
-        Simple online tasks.<br>
-        <span style="background: linear-gradient(135deg, #34d399 0%, #22d3ee 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">Paid via M-Pesa.</span>
+        Real online work.<br>
+        <span style="background: linear-gradient(135deg, #34d399 0%, #22d3ee 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">Real M-Pesa pay.</span>
       </h1>
       <p class="text-sm md:text-base text-emerald-200/70 mt-4 max-w-xl mx-auto">
-        Transcription, translation, data annotation and partner offers. Free to join, work at your own pace.
+        Transcription, translation, data annotation and virtual assistant jobs. Free to join, work at your own pace.
       </p>
-      <div class="flex gap-3 justify-center flex-wrap mt-6">
-        <button onclick="landingGo('signup')" class="btn-primary px-7 py-3 rounded-full text-sm">Start earning</button>
-        <button onclick="landingSteps()" class="btn-ghost px-7 py-3 rounded-full text-sm">How it works</button>
+
+      <div id="apxWave" class="apx-wave" aria-hidden="true"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto mt-6">
+        <button onclick="landingGo('signup')" class="glass rounded-2xl p-5 text-left" style="border-color:rgba(16,185,129,.5)">
+          <span class="text-3xl block">🧑‍💻</span>
+          <span class="block text-base font-extrabold text-white mt-2">I want work</span>
+          <span class="block text-xs text-emerald-200/70 mt-1">Earn from tasks and jobs. Free to join.</span>
+        </button>
+        <button onclick="openHireChooser()" class="glass rounded-2xl p-5 text-left" style="border-color:rgba(251,191,36,.5)">
+          <span class="text-3xl block">💼</span>
+          <span class="block text-base font-extrabold text-white mt-2">I want to hire</span>
+          <span class="block text-xs text-amber-200/70 mt-1">Post a job or send us a bulk request.</span>
+        </button>
       </div>
-            <div class="mt-4">
-        <button onclick="openHire()" class="px-6 py-2.5 rounded-full text-xs font-semibold border border-amber-400/40 text-amber-300 hover:bg-amber-400/10 transition">💼 I have work for Apex — hire us</button>
-            </div>
+      <p class="text-xs text-slate-400 mt-4">
+        Already have an account? <button onclick="landingGo('login')" class="underline text-emerald-300">Log in</button>
+        · <button onclick="landingSteps()" class="underline text-emerald-300">How it works ↓</button>
+      </p>
     </div>
 
     <!-- Trust strip -->

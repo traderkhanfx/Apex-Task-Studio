@@ -807,33 +807,67 @@
       <h2 class="text-lg font-extrabold text-white mb-1">Send a request</h2>
       <p class="text-xs text-emerald-200/60 mb-4">Add a phone number or an email so we can reach you.</p>
 
-      <div id="hireFields" class="space-y-3">
-        <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Your name or business name</label>
-          <input type="text" id="hireName" maxlength="100" class="input-field" placeholder="e.g. Jane, ABC Ltd" /></div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">WhatsApp / phone</label>
-            <input type="tel" id="hirePhone" maxlength="30" class="input-field" placeholder="e.g. 0712345678" /></div>
-          <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Email</label>
-            <input type="email" id="hireEmail" maxlength="150" class="input-field" placeholder="you@company.com" /></div>
-        </div>
-        <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">What do you need?</label>
-                   <select id="hireService" class="input-field" onchange="document.getElementById('hireVaHint').classList.toggle('hidden', this.value !== 'Virtual assistant')"> 
-            <option>Audio transcription</option>
-            <option>Translation</option>
-            <option>Data annotation</option>
-            <option>Virtual assistant</option>
-            <option>B2B / custom project</option>
-            <option>Something else</option>
-          </select></div>
-                <p id="hireVaHint" class="hidden text-xs text-amber-300">For virtual assistants, <a href="/client-post.html" class="underline font-semibold">post the job here</a> so verified assistants can apply.</p>
-        <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Details</label>
-          <textarea id="hireDetails" rows="4" maxlength="2000" class="input-field resize-none" placeholder="What needs doing, how much, in which language..."></textarea></div>
-        <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Deadline (optional)</label>
-          <input type="text" id="hireDeadline" maxlength="100" class="input-field" placeholder="e.g. within 1 week" /></div>
-        <input type="text" id="hireWebsite" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;" />
-        <p id="hireErr" class="hidden text-xs text-red-400"></p>
-        <button id="hireSubmitBtn" onclick="submitHire()" class="btn-primary w-full py-3 rounded-lg text-sm">Send request</button>
-        <a href="https://wa.me/254107246326?text=Hi%20Apex%20Task%20Studio,%20I%20have%20work%20I%20would%20like%20to%20discuss." target="_blank" rel="noopener" class="btn-ghost w-full py-3 rounded-lg text-sm text-center block no-underline">💬 Or chat on WhatsApp</a>
+      <div id="hireFields" class="space-y-4">
+  <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Your name or business name</label>
+    <input type="text" id="hireName" maxlength="100" class="input-field" placeholder="e.g. Jane, ABC Ltd" /></div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">WhatsApp / phone</label>
+      <input type="tel" id="hirePhone" maxlength="30" class="input-field" placeholder="e.g. 0712345678" /></div>
+    <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Email</label>
+      <input type="email" id="hireEmail" maxlength="150" class="input-field" placeholder="you@company.com" /></div>
+  </div>
+  
+  <div>
+    <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Target Language(s)</label>
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs text-slate-300">
+      <label class="flex items-center gap-2"><input type="checkbox" name="hireLang" value="Swahili" class="accent-emerald-500"> Swahili</label>
+      <label class="flex items-center gap-2"><input type="checkbox" name="hireLang" value="Kikuyu" class="accent-emerald-500"> Kikuyu</label>
+      <label class="flex items-center gap-2"><input type="checkbox" name="hireLang" value="Dholuo" class="accent-emerald-500"> Dholuo</label>
+      <label class="flex items-center gap-2"><input type="checkbox" name="hireLang" value="Kalenjin" class="accent-emerald-500"> Kalenjin</label>
+      <label class="flex items-center gap-2"><input type="checkbox" name="hireLang" value="Sheng" class="accent-emerald-500"> Sheng</label>
+      <label class="flex items-center gap-2"><input type="checkbox" name="hireLang" value="Other" class="accent-emerald-500"> Other</label>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div>
+      <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Data Type</label>
+      <select id="hireService" class="input-field">
+        <option>Audio Transcription (ASR)</option>
+        <option>Custom Voice Collection (TTS)</option>
+        <option>Text Annotation</option>
+        <option>RLHF / Model Evaluation</option>
+        <option>Translation</option>
+      </select>
+    </div>
+    <div>
+      <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Estimated Volume</label>
+      <select id="hireDeadline" class="input-field">
+        <option>&lt; 50 hours / 5k rows</option>
+        <option>50–500 hours / 5k–50k rows</option>
+        <option>500+ hours / 50k+ rows</option>
+      </select>
+    </div>
+  </div>
+
+  <div>
+    <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Preferred Output Format</label>
+    <select id="hireFormat" class="input-field">
+      <option>JSON</option>
+      <option>CSV</option>
+      <option>TSV</option>
+      <option>SRT</option>
+      <option>WAV</option>
+    </select>
+  </div>
+
+  <div><label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Project Details</label>
+    <textarea id="hireDetails" rows="4" maxlength="2000" class="input-field resize-none" placeholder="Briefly describe the dataset requirements, QA expectations, and timeline..."></textarea></div>
+
+  <input type="text" id="hireWebsite" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;" />
+  <p id="hireErr" class="hidden text-xs text-red-400"></p>
+  <button id="hireSubmitBtn" onclick="submitHire()" class="btn-primary w-full py-3 rounded-lg text-sm">Send request</button>
+  <a href="https://wa.me/254107246326?text=Hi%20Apex%20Task%20Studio,%20I%20have%20work%20I%20would%20like%20to%20discuss." target="_blank" rel="noopener" class="btn-ghost w-full py-3 rounded-lg text-sm text-center block no-underline">💬 Or chat on WhatsApp</a>
       </div>
 
       <div id="hireDone" class="hidden text-center py-6">

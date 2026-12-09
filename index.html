@@ -898,27 +898,59 @@
       <button onclick="switchSampleTab('table')" id="tabSampleTable" class="px-4 py-2 text-xs font-semibold text-emerald-300/50 hover:text-white">Table View</button>
     </div>
 
-    <div id="sampleJsonView" class="bg-[#0d1117] rounded-lg p-4 overflow-x-auto text-[11px] font-mono text-emerald-300 border border-slate-700">
+        <div id="sampleJsonView" class="bg-[#0d1117] rounded-lg p-4 overflow-x-auto text-[11px] font-mono text-emerald-300 border border-slate-700">
 <pre><code>{
-  "dataset_id": "ken_sw_001",
-  "audio_metadata": {
-    "duration_sec": 4.5,
-    "language_mix": ["Swahili", "English", "Sheng"],
-    "speakers": ["SPK_01", "SPK_02"]
+  "dataset_metadata": {
+    "vendor": "Apex Task Studio (apextaskstudio.space)",
+    "project_type": "ASR_Code_Switched_Transcription",
+    "primary_languages": ["sw-KE", "en-KE", "sheng"],
+    "regional_dialect": "Nairobi_Metro",
+    "audio_specs": {
+      "format": "WAV",
+      "sample_rate": "16000Hz",
+      "channels": "Mono"
+    },
+    "quality_assurance": {
+      "pipeline": "2-Tier Native Human Review",
+      "verified_worker_id": "ATS-KE-0412",
+      "qa_reviewer_id": "ATS-QA-009",
+      "wer_accuracy_guarantee": ">= 98.5%"
+    }
   },
-  "transcription": {
-    "raw_text": "Sasa hii app inafanya kazi aje? Like, how do I reset my password?",
-    "normalized": "Sasa hii app inafanya kazi aje? Like, how do I reset my password?",
-    "code_switching_flag": true
-  },
-  "qa_metadata": {
-    "annotator_id": "VA_KE_892",
-    "qa_status": "approved",
-    "qa_score": 9.5,
-    "timestamp_accuracy": "98%"
-  }
+  "annotations": [
+    {
+      "segment_id": "seg_001",
+      "speaker_id": "SPK_01",
+      "speaker_demographics": {
+        "gender": "Female",
+        "age_bracket": "25-34",
+        "native_language": "Kikuyu"
+      },
+      "start_time": "00:00:01.120",
+      "end_time": "00:00:05.840",
+      "verbatim_transcript": "Niaje, nimetuma ile payment via M-Pesa lakini bado haijareflect kwa system.",
+      "english_translation": "Hey, I sent that payment via M-Pesa, but it still hasn't reflected in the system.",
+      "language_tags": ["sheng", "sw-KE", "en-KE"],
+      "non_speech_events": []
+    },
+    {
+      "segment_id": "seg_002",
+      "speaker_id": "SPK_02",
+      "speaker_demographics": {
+        "gender": "Male",
+        "age_bracket": "35-44",
+        "native_language": "Dholuo"
+      },
+      "start_time": "00:00:06.100",
+      "end_time": "00:00:10.450",
+      "verbatim_transcript": "[laughter] Usijali bro, network iko slow kidogo leo, check tena after two minutes.",
+      "english_translation": "[laughter] Don't worry bro, the network is a bit slow today, check again after two minutes.",
+      "language_tags": ["sw-KE", "en-KE", "sheng"],
+      "non_speech_events": ["laughter"]
+    }
+  ]
 }</code></pre>
-    </div>
+        </div>
 
     <div id="sampleTableView" class="hidden bg-[#0d1117] rounded-lg overflow-x-auto border border-slate-700">
       <table class="w-full text-left text-xs text-slate-300">

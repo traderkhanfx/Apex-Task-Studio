@@ -3558,16 +3558,43 @@ window.downloadSample = function(format) {
   let content = '';
   let mime = '';
   
+  const sampleData = {
+    dataset_metadata: {
+      vendor: "Apex Task Studio (apextaskstudio.space)",
+      project_type: "ASR_Code_Switched_Transcription",
+      primary_languages: ["sw-KE", "en-KE", "sheng"],
+      regional_dialect: "Nairobi_Metro",
+      audio_specs: { format: "WAV", sample_rate: "16000Hz", channels: "Mono" },
+      quality_assurance: { pipeline: "2-Tier Native Human Review", verified_worker_id: "ATS-KE-0412", qa_reviewer_id: "ATS-QA-009", wer_accuracy_guarantee: ">= 98.5%" }
+    },
+    annotations: [
+      {
+        segment_id: "seg_001", speaker_id: "SPK_01",
+        speaker_demographics: { gender: "Female", age_bracket: "25-34", native_language: "Kikuyu" },
+        start_time: "00:00:01.120", end_time: "00:00:05.840",
+        verbatim_transcript: "Niaje, nimetuma ile payment via M-Pesa lakini bado haijareflect kwa system.",
+        english_translation: "Hey, I sent that payment via M-Pesa, but it still hasn't reflected in the system.",
+        language_tags: ["sheng", "sw-KE", "en-KE"], non_speech_events: []
+      },
+      {
+        segment_id: "seg_002", speaker_id: "SPK_02",
+        speaker_demographics: { gender: "Male", age_bracket: "35-44", native_language: "Dholuo" },
+        start_time: "00:00:06.100", end_time: "00:00:10.450",
+        verbatim_transcript: "[laughter] Usijali bro, network iko slow kidogo leo, check tena after two minutes.",
+        english_translation: "[laughter] Don't worry bro, the network is a bit slow today, check again after two minutes.",
+        language_tags: ["sw-KE", "en-KE", "sheng"], non_speech_events: ["laughter"]
+      }
+    ]
+  };
+
   if (format === 'json') {
-    content = JSON.stringify({
-      dataset_id: "ken_sw_001",
-      audio_metadata: { duration_sec: 4.5, language_mix: ["Swahili", "English", "Sheng"], speakers: ["SPK_01", "SPK_02"] },
-      transcription: { raw_text: "Sasa hii app inafanya kazi aje? Like, how do I reset my password?", normalized: "Sasa hii app inafanya kazi aje? Like, how do I reset my password?", code_switching_flag: true },
-      qa_metadata: { annotator_id: "VA_KE_892", qa_status: "approved", qa_score: 9.5, timestamp_accuracy: "98%" }
-    }, null, 2);
+    content = JSON.stringify(sampleData, null, 2);
     mime = 'application/json';
   } else {
-    content = "Speaker,Transcription,Language,QA_Status\nSPK_01,Sasa hii app inafanya kazi aje?,Swahili,Approved\nSPK_02,Like how do I reset my password?,English,Approved";
+    // CSV format matching the Table View
+    content = `"Speaker ID","Gender","Age","Native Language","Start Time","End Time","Verbatim Transcript","English Translation","Language Tags"\n` +
+      `"SPK_01","Female","25-34","Kikuyu","00:00:01.120","00:00:05.840","Niaje, nimetuma ile payment via M-Pesa lakini bado haijareflect kwa system.","Hey, I sent that payment via M-Pesa, but it still hasn't reflected in the system.","sheng; sw-KE; en-KE"\n` +
+      `"SPK_02","Male","35-44","Dholuo","00:00:06.100","00:00:10.450","[laughter] Usijali bro, network iko slow kidogo leo, check tena after two minutes.","[laughter] Don't worry bro, the network is a bit slow today, check again after two minutes.","sw-KE; en-KE; sheng"`;
     mime = 'text/csv';
   }
   

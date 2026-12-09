@@ -702,6 +702,26 @@
     <p class="text-center text-xs text-emerald-300/40 mt-8">© 2026 Apex Task Studio</p>
   </div>
 </div>  
+  <!-- ============ HIRE CHOOSER ============ -->
+<div id="hireChooser" class="modal-overlay hidden" style="z-index:130;">
+  <div class="modal-content" style="max-width:440px;">
+    <div class="flex justify-between items-start mb-4">
+      <div>
+        <h2 class="text-lg font-bold text-white">How would you like to hire?</h2>
+        <p class="text-xs text-emerald-300/60 mt-0.5">Choose what fits your work.</p>
+      </div>
+      <button onclick="closeHireChooser()" class="text-emerald-300 hover:text-white text-2xl">&times;</button>
+    </div>
+    <a href="/client-post.html" class="glass block rounded-2xl p-4 no-underline mb-3" style="border-color:rgba(251,191,36,.45);">
+      <p class="text-sm font-bold text-white">💼 Post a job</p>
+      <p class="text-xs text-slate-300 mt-1">Virtual assistants, transcription, translation and more. You pick the worker yourself. Needs a free Apex account.</p>
+    </a>
+    <button onclick="closeHireChooser(); openHire();" class="glass w-full text-left rounded-2xl p-4" style="border-color:rgba(6,182,212,.4);">
+      <p class="text-sm font-bold text-white">📦 Bulk work</p>
+      <p class="text-xs text-slate-300 mt-1">Hundreds of audio files or images? Tell us what you need and we agree a price with you.</p>
+    </button>
+  </div>
+</div>
   <!-- ============ HIRE US SCREEN ============ -->
 <div id="hireScreen" class="hidden fixed inset-0 z-[115] overflow-y-auto" style="background: radial-gradient(circle at 80% 0%, rgba(251,191,36,0.10) 0%, transparent 50%), #0a0f1a;">
 
@@ -3203,6 +3223,92 @@ window.resendConfirmation = async function () {
       var s = await window.supabaseClient.auth.getSession();
       if (s.data.session) window.apexGoNext();
     } catch (e) {}
+  });
+})();
+</script>
+  <style>
+  .apx-wave { display:flex; align-items:center; justify-content:center; gap:3px; height:64px; margin:22px auto 0; max-width:420px; }
+  .apx-wave i { display:block; width:4px; height:100%; border-radius:4px; background:linear-gradient(180deg,#34d399,#22d3ee); transform:scaleY(.15); animation:apxWave 1.2s ease-in-out infinite; }
+  .apx-wave.paused i { animation-play-state:paused; }
+  @keyframes apxWave { 0%,100% { transform:scaleY(.15); } 50% { transform:scaleY(1); } }
+  @media (prefers-reduced-motion: reduce) { .apx-wave i { animation:none; transform:scaleY(.4); } }
+</style>
+<script>
+(function () {
+  function buildWave(el, n) {
+    if (!el) return;
+    el.innerHTML = '';
+    for (var i = 0; i < n; i++) {
+      var b = document.createElement('i');
+      b.style.height = (25 + 75 * Math.sin(Math.PI * i / (n - 1))) + '%';
+      b.style.animationDuration = (0.7 + Math.random() * 0.9).toFixed(2) + 's';
+      b.style.animationDelay = (-Math.random() * 1.5).toFixed(2) + 's';
+      el.appendChild(b);
+    }
+  }
+  buildWave(document.getElementById('apxWave'), 48);
+  buildWave(document.getElementById('apxDemoWave'), 36);
+
+  window.openHireChooser = function () { document.getElementById('hireChooser').classList.remove('hidden'); };
+  window.closeHireChooser = function () { document.getElementById('hireChooser').classList.add('hidden'); };
+
+  // ----- Try a sample transcription (uses the phone's own voice) -----
+  var SENTENCES = [
+    'The meeting has been moved to Thursday at ten thirty.',
+    'Please send the invoice to the client before Friday.',
+    'Our new office opens next Monday near the main market.'
+  ];
+  var current = '';
+  var wave = document.getElementById('apxDemoWave');
+  var playBtn = document.getElementById('apxPlay');
+  var input = document.getElementById('apxDemoInput');
+  var result = document.getElementById('apxDemoResult');
+  var canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+
+  if (playBtn) {
+    if (!canSpeak) {
+      playBtn.disabled = true;
+      playBtn.textContent = 'Audio not supported on this browser';
+    }
+    playBtn.addEventListener('click', function () {
+      if (!canSpeak) return;
+      if (!current) current = SENTENCES[Math.floor(Math.random() * SENTENCES.length)];
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(current);
+      u.lang = 'en-US'; u.rate = 0.85;
+      u.onstart = function () { wave.classList.remove('paused'); playBtn.textContent = '🔊 Playing...'; };
+      u.onend = u.onerror = function () { wave.classList.add('paused'); playBtn.textContent = '▶ Play again'; };
+      window.speechSynthesis.speak(u);
+    });
+  }
+
+  function words(s) { return s.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean); }
+  function dist(a, b) {
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) d[i] = [i];
+    for (j = 1; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++)
+      for (j = 1; j <= b.length; j++)
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+
+  var checkBtn = document.getElementById('apxCheck');
+  if (checkBtn) checkBtn.addEventListener('click', function () {
+    result.classList.remove('hidden');
+    if (!current) { result.innerHTML = '<span class="text-amber-300">Press play first, then type what you hear.</span>'; return; }
+    var a = words(input.value), b = words(current);
+    if (!a.length) { result.innerHTML = '<span class="text-amber-300">Type what you heard, then tap check.</span>'; return; }
+    var acc = Math.max(0, Math.round(100 * (1 - dist(a, b) / Math.max(a.length, b.length, 1))));
+    var head = acc >= 90 ? '✅ Great ear! ' + acc + '% accurate.' : '👂 ' + acc + '% accurate. Close, listen again next time.';
+    result.innerHTML =
+      '<p class="font-bold ' + (acc >= 90 ? 'text-emerald-300' : 'text-amber-300') + '">' + head + '</p>' +
+      '<p class="text-xs text-slate-300 mt-1">The audio said: “' + current + '”</p>' +
+      '<p class="text-xs text-slate-300 mt-2">Real tasks work the same way and are paid per approved task.</p>' +
+      '<button onclick="landingGo(\'signup\')" class="btn-primary w-full py-2.5 rounded-lg text-sm mt-3">Create a free account to start earning</button>';
+    current = '';
+    input.value = '';
+    playBtn.textContent = '▶ Try another sentence';
   });
 })();
 </script>

@@ -3562,7 +3562,7 @@ window.downloadSample = function(format) {
     dataset_metadata: {
       vendor: "Apex Task Studio (apextaskstudio.space)",
       project_type: "ASR_Code_Switched_Transcription",
-      primary_languages: ["sw-KE", "en-KE", "sheng"],
+      primary_languages: ["sw-KE", "en-KE", "kik-KE", "sheng"],
       regional_dialect: "Nairobi_Metro",
       audio_specs: { format: "WAV", sample_rate: "16000Hz", channels: "Mono" },
       quality_assurance: { pipeline: "2-Tier Native Human Review", verified_worker_id: "ATS-KE-0412", qa_reviewer_id: "ATS-QA-009", wer_accuracy_guarantee: ">= 98.5%" }
@@ -3572,9 +3572,9 @@ window.downloadSample = function(format) {
         segment_id: "seg_001", speaker_id: "SPK_01",
         speaker_demographics: { gender: "Female", age_bracket: "25-34", native_language: "Kikuyu" },
         start_time: "00:00:01.120", end_time: "00:00:05.840",
-        verbatim_transcript: "Niaje, nimetuma ile payment via M-Pesa lakini bado haijareflect kwa system.",
-        english_translation: "Hey, I sent that payment via M-Pesa, but it still hasn't reflected in the system.",
-        language_tags: ["sheng", "sw-KE", "en-KE"], non_speech_events: []
+        verbatim_transcript: "Nĩatya, ndatũma mbeca ilia na mpesa na ndiraciona kwĩ system.",
+        english_translation: "I thought I sent that money via M-Pesa and it hasn't reflected in the system.",
+        language_tags: ["kik-KE", "sw-KE", "en-KE"], non_speech_events: []
       },
       {
         segment_id: "seg_002", speaker_id: "SPK_02",
@@ -3591,9 +3591,8 @@ window.downloadSample = function(format) {
     content = JSON.stringify(sampleData, null, 2);
     mime = 'application/json';
   } else {
-    // CSV format matching the Table View
     content = `"Speaker ID","Gender","Age","Native Language","Start Time","End Time","Verbatim Transcript","English Translation","Language Tags"\n` +
-      `"SPK_01","Female","25-34","Kikuyu","00:00:01.120","00:00:05.840","Nîatya,ndatûma mbeca ilia na mpesa no bado ndiraciona kwî system","Niaje, nimetuma ile payment via M-Pesa lakini bado haijareflect kwa system.","Hey, I sent that payment via M-Pesa, but it still hasn't reflected in the system.","sheng; sw-KE; en-KE"\n` +
+      `"SPK_01","Female","25-34","Kikuyu","00:00:01.120","00:00:05.840","Nĩatya, ndatũma mbeca ilia na mpesa na ndiraciona kwĩ system.","I thought I sent that money via M-Pesa and it hasn't reflected in the system.","kik-KE; sw-KE; en-KE"\n` +
       `"SPK_02","Male","35-44","Dholuo","00:00:06.100","00:00:10.450","[laughter] Usijali bro, network iko slow kidogo leo, check tena after two minutes.","[laughter] Don't worry bro, the network is a bit slow today, check again after two minutes.","sw-KE; en-KE; sheng"`;
     mime = 'text/csv';
   }

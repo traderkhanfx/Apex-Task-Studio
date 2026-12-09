@@ -953,29 +953,31 @@
         </div>
 
     <div id="sampleTableView" class="hidden bg-[#0d1117] rounded-lg overflow-x-auto border border-slate-700">
-  <table class="w-full text-left text-xs text-slate-300">
+  <table class="w-full text-left text-xs text-slate-300 min-w-[700px]">
     <thead class="bg-slate-800 text-emerald-400">
       <tr>
-        <th class="p-2 border-b border-slate-700">Speaker</th>
-        <th class="p-2 border-b border-slate-700">Demographics</th>
-        <th class="p-2 border-b border-slate-700">Verbatim Transcript</th>
-        <th class="p-2 border-b border-slate-700">Translation</th>
-        <th class="p-2 border-b border-slate-700">Tags</th>
+        <th class="p-2 border-b border-slate-700 whitespace-nowrap">Speaker</th>
+        <th class="p-2 border-b border-slate-700 whitespace-nowrap">Demographics</th>
+        <th class="p-2 border-b border-slate-700 min-w-[200px]">Verbatim Transcript</th>
+        <th class="p-2 border-b border-slate-700 min-w-[200px]">Translation</th>
+        <th class="p-2 border-b border-slate-700 whitespace-nowrap">Tags</th>
       </tr>
     </thead>
     <tbody>
       <tr class="border-b border-slate-800">
-        <td class="p-2">SPK_01</td>
-        <td class="p-2">F, 25-34 Nîatya, ndatûma mbeca ilia na mpesa na ndiraciona kwî system</td>
-        <td class="p-2">Niaje, nimetuma ile payment via M-Pesa lakini bado haijareflect kwa system.</td>
-        <td class="p-2">Hey, I sent that payment via M-Pesa...</td>
-        <td class="p-2">kikuyu, sheng, sw, en</td>
+        <td class="p-2 whitespace-nowrap">SPK_01</td>
+        <td class="p-2">F, 25-34<br>(Kikuyu)</td>
+        <td class="p-2">Nĩatya, ndatũma mbeca ilia na mpesa na ndiraciona kwĩ system.</td>
+        <td class="p-2">Niaje, nimetuma ile pesa nikitumia mpesa lakini haijatokea kwa mitambo.</td>
+        <td class="p-2">Hey, I sent that payment via M-Pesa and it hasn't reflected in the system.</td>
+        <td class="p-2">kik, sw, en</td>
       </tr>
       <tr class="border-b border-slate-800">
-        <td class="p-2">SPK_02</td>
-        <td class="p-2">M, 35-44 (Dholuo)</td>
-        <td class="p-2">[laughter] Usijali bro, network iko slow kidogo leo...</td>
-        <td class="p-2">[laughter] Don't worry bro, the network...</td>
+        <td class="p-2 whitespace-nowrap">SPK_02</td>
+        <td class="p-2">M, 35-44<br>(Dholuo)</td>
+        <td class="p-2">[laughter] Usijali kaka, mitambo ya mawasiliona iko chini kidogo leo...</td>
+        <td class="p-2">[laughter] Don't worry bro, the network is a bit slow today...</td>
+        <td class="p-2">[laughter] unangwaya nn bro, mneti iko slow mbaya leo...</td>       
         <td class="p-2">sw, en, sheng</td>
       </tr>
     </tbody>
@@ -3592,7 +3594,7 @@ window.downloadSample = function(format) {
     mime = 'application/json';
   } else {
     content = `"Speaker ID","Gender","Age","Native Language","Start Time","End Time","Verbatim Transcript","English Translation","Language Tags"\n` +
-      `"SPK_01","Female","25-34","Kikuyu","00:00:01.120","00:00:05.840","Nĩatya, ndatũma mbeca ilia na mpesa na ndiraciona kwĩ system.","I thought I sent that money via M-Pesa and it hasn't reflected in the system.","kik-KE; sw-KE; en-KE"\n` +
+      `"SPK_01","Female","25-34","Kikuyu","00:00:01.120","00:00:05.840","Nĩatya, ndatũma mbeca ilia na mpesa na ndiraciona kwĩ system.","Hey I sent that payment via M-Pesa and it hasn't reflected in the system.","kik-KE; sw-KE; en-KE"\n` +
       `"SPK_02","Male","35-44","Dholuo","00:00:06.100","00:00:10.450","[laughter] Usijali bro, network iko slow kidogo leo, check tena after two minutes.","[laughter] Don't worry bro, the network is a bit slow today, check again after two minutes.","sw-KE; en-KE; sheng"`;
     mime = 'text/csv';
   }

@@ -563,6 +563,73 @@
       <div>✅ One account per person</div>
     </div>
 
+    <!-- Try a sample task -->
+    <div class="glass rounded-2xl p-5 mb-12" style="border-color:rgba(6,182,212,.4)">
+      <span class="badge badge-cyan">TRY IT · NO ACCOUNT NEEDED</span>
+      <h2 class="text-xl font-extrabold text-white mt-3">Try a sample transcription</h2>
+      <p class="text-xs text-slate-300 mt-1">Press play, listen, and type exactly what you hear. This is how our audio tasks work.</p>
+      <div id="apxDemoWave" class="apx-wave paused" aria-hidden="true"></div>
+      <div class="text-center">
+        <button id="apxPlay" class="btn-primary px-6 py-2.5 rounded-full text-sm">▶ Play audio</button>
+      </div>
+      <textarea id="apxDemoInput" rows="2" class="input-field mt-4" placeholder="Type what you heard..."></textarea>
+      <button id="apxCheck" class="btn-ghost w-full py-2.5 rounded-lg text-sm mt-2">Check my answer</button>
+      <div id="apxDemoResult" class="hidden text-sm mt-3"></div>
+    </div>
+
+    <!-- Sample jobs -->
+    <div class="mb-12">
+      <span class="badge badge-emerald">SAMPLE JOBS</span>
+      <h2 class="text-2xl font-extrabold text-white mt-3 mb-4">The kind of work you can do</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass rounded-2xl p-5">
+          <div class="flex justify-between"><span class="badge badge-emerald">Transcription</span><span class="badge badge-amber">SAMPLE</span></div>
+          <h3 class="text-sm font-bold text-white mt-3">Transcribe a 10-minute audio</h3>
+          <p class="text-lg font-extrabold text-emerald-400 mt-2">KSh 500</p>
+          <button onclick="landingGo('login')" class="btn-ghost w-full py-2.5 rounded-lg text-xs font-semibold mt-3">Log in to apply</button>
+        </div>
+        <div class="glass rounded-2xl p-5">
+          <div class="flex justify-between"><span class="badge badge-emerald">Translation</span><span class="badge badge-amber">SAMPLE</span></div>
+          <h3 class="text-sm font-bold text-white mt-3">Translate 500 words</h3>
+          <p class="text-lg font-extrabold text-emerald-400 mt-2">KSh 800</p>
+          <button onclick="landingGo('login')" class="btn-ghost w-full py-2.5 rounded-lg text-xs font-semibold mt-3">Log in to apply</button>
+        </div>
+        <div class="glass rounded-2xl p-5">
+          <div class="flex justify-between"><span class="badge badge-emerald">Virtual assistant</span><span class="badge badge-amber">SAMPLE</span></div>
+          <h3 class="text-sm font-bold text-white mt-3">Manage a client's inbox</h3>
+          <p class="text-lg font-extrabold text-emerald-400 mt-2">KSh 1,000 / week</p>
+          <button onclick="landingGo('login')" class="btn-ghost w-full py-2.5 rounded-lg text-xs font-semibold mt-3">Log in to apply</button>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-3">These show the kind of jobs clients post. Real jobs and prices vary and appear after you log in.</p>
+    </div>
+
+    <!-- Example profiles -->
+    <div class="mb-12">
+      <span class="badge badge-amber">HOW CLIENTS CHOOSE</span>
+      <h2 class="text-2xl font-extrabold text-white mt-3 mb-4">Stand out with a strong profile</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass rounded-2xl p-5">
+          <span class="badge badge-slate">Example profile</span>
+          <div class="flex items-center gap-3 mt-3"><div class="avatar">AK</div><div><p class="text-sm font-bold text-white">Amina K.</p><p class="text-[11px] text-slate-400">Admin support · Nairobi</p></div></div>
+          <div class="mt-3 flex flex-wrap gap-1"><span class="badge" style="background:rgba(251,191,36,.2);color:#fde68a;border:1px solid rgba(251,191,36,.5)">🏅 Apex Pro</span><span class="badge badge-emerald">✔ Certified</span></div>
+          <p class="text-xs mt-3"><span class="text-amber-300 font-bold">★ 4.9</span> <span class="text-slate-400">· 12 jobs done</span></p>
+        </div>
+        <div class="glass rounded-2xl p-5">
+          <span class="badge badge-slate">Example profile</span>
+          <div class="flex items-center gap-3 mt-3"><div class="avatar">BO</div><div><p class="text-sm font-bold text-white">Brian O.</p><p class="text-[11px] text-slate-400">Transcription · Kisumu</p></div></div>
+          <div class="mt-3 flex flex-wrap gap-1"><span class="badge badge-emerald">✔ Certified</span></div>
+          <p class="text-xs mt-3"><span class="text-amber-300 font-bold">★ 4.6</span> <span class="text-slate-400">· 5 jobs done</span></p>
+        </div>
+        <div class="glass rounded-2xl p-5">
+          <span class="badge badge-slate">Example profile</span>
+          <div class="flex items-center gap-3 mt-3"><div class="avatar">GW</div><div><p class="text-sm font-bold text-white">Grace W.</p><p class="text-[11px] text-slate-400">Translation · Nakuru</p></div></div>
+          <div class="mt-3 flex flex-wrap gap-1"><span class="badge badge-slate">New worker</span></div>
+          <p class="text-xs mt-3 text-slate-400">No ratings yet</p>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-3">These are examples of how profiles look to clients, not real workers. Pass our interview, earn stars and get a Pro badge to rank higher.</p>
+    </div>
     <!-- Steps -->
     <div id="landingSteps" class="mb-12" style="scroll-margin-top: 80px;">
       <span class="badge badge-emerald">How It Works</span>

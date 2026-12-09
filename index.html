@@ -3323,5 +3323,50 @@ window.resendConfirmation = async function () {
   });
 })();
 </script>
+<script>
+(function () {
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  // sample job buttons: remember where to go after login
+  window.landingGoNext = function (tab, next) {
+    try { localStorage.setItem('apexNext', next + '|' + Date.now()); } catch (e) {}
+    window.landingGo(tab);
+  };
+
+  // latest client jobs on Home
+  async function loadHomeJobs() {
+    var c = window.supabaseClient;
+    var wrap = document.getElementById('homeJobsWrap'), box = document.getElementById('homeJobs');
+    if (!c || !wrap || !box) return;
+    try {
+      var s = await c.auth.getSession();
+      if (!s.data.session) { wrap.classList.add('hidden'); return; }
+      var r = await c.from('client_jobs').select('id,job_title,category,budget,client_name')
+        .eq('status', 'active').order('created_at', { ascending: false }).limit(3);
+      wrap.classList.remove('hidden');
+      if (!r.data || !r.data.length) {
+        box.innerHTML = '<a href="/va-jobs.html" class="glass rounded-2xl p-4 block no-underline text-xs text-emerald-300/70 md:col-span-3">No client jobs right now. Tap to check the job board.</a>';
+        return;
+      }
+      box.innerHTML = r.data.map(function (j) {
+        return '<a href="/va-jobs.html" class="glass rounded-2xl p-4 block no-underline">' +
+          '<span class="badge badge-emerald">' + esc(j.category) + '</span>' +
+          '<p class="text-sm font-bold text-white mt-2">' + esc(j.job_title) + '</p>' +
+          '<p class="text-xs text-emerald-300/70 mt-1">Client: ' + esc(j.client_name) + '</p>' +
+          '<p class="text-sm font-extrabold text-emerald-400 mt-2">' + esc(j.budget) + '</p></a>';
+      }).join('');
+    } catch (e) {}
+  }
+  window.addEventListener('load', function () {
+    setTimeout(loadHomeJobs, 1500);
+    setTimeout(loadHomeJobs, 5000);
+    setInterval(loadHomeJobs, 30000);
+  });
+})();
+</script>  
 </body>
           </html>

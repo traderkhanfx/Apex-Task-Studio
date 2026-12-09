@@ -881,6 +881,65 @@
     <p class="text-center text-xs text-emerald-300/40 mt-8">Want to earn instead? Tap Back, then Start earning.</p>
   </div>
 </div>
+  <!-- ============ SAMPLE DATASET MODAL ============ -->
+<div id="sampleDatasetModal" class="modal-overlay hidden">
+  <div class="modal-content" style="max-width: 720px;">
+    <div class="flex justify-between items-start mb-4">
+      <div>
+        <span class="badge badge-emerald mb-2">B2B DATA PREVIEW</span>
+        <h2 class="text-lg font-bold text-white mt-1">Sample Kenyan Dataset</h2>
+        <p class="text-xs text-emerald-300/60 mt-0.5">Code-switched transcription & QA metadata.</p>
+      </div>
+      <button onclick="closeModal('sampleDatasetModal')" class="text-emerald-300 hover:text-white text-2xl">&times;</button>
+    </div>
+
+    <div class="flex gap-2 mb-3 border-b border-emerald-500/20">
+      <button onclick="switchSampleTab('json')" id="tabSampleJson" class="px-4 py-2 text-xs font-bold text-white border-b-2 border-emerald-400">Raw JSON</button>
+      <button onclick="switchSampleTab('table')" id="tabSampleTable" class="px-4 py-2 text-xs font-semibold text-emerald-300/50 hover:text-white">Table View</button>
+    </div>
+
+    <div id="sampleJsonView" class="bg-[#0d1117] rounded-lg p-4 overflow-x-auto text-[11px] font-mono text-emerald-300 border border-slate-700">
+<pre><code>{
+  "dataset_id": "ken_sw_001",
+  "audio_metadata": {
+    "duration_sec": 4.5,
+    "language_mix": ["Swahili", "English", "Sheng"],
+    "speakers": ["SPK_01", "SPK_02"]
+  },
+  "transcription": {
+    "raw_text": "Sasa hii app inafanya kazi aje? Like, how do I reset my password?",
+    "normalized": "Sasa hii app inafanya kazi aje? Like, how do I reset my password?",
+    "code_switching_flag": true
+  },
+  "qa_metadata": {
+    "annotator_id": "VA_KE_892",
+    "qa_status": "approved",
+    "qa_score": 9.5,
+    "timestamp_accuracy": "98%"
+  }
+}</code></pre>
+    </div>
+
+    <div id="sampleTableView" class="hidden bg-[#0d1117] rounded-lg overflow-x-auto border border-slate-700">
+      <table class="w-full text-left text-xs text-slate-300">
+        <thead class="bg-slate-800 text-emerald-400">
+          <tr><th class="p-2 border-b border-slate-700">Speaker</th><th class="p-2 border-b border-slate-700">Transcription</th><th class="p-2 border-b border-slate-700">Lang</th><th class="p-2 border-b border-slate-700">QA</th></tr>
+        </thead>
+        <tbody>
+          <tr class="border-b border-slate-800"><td class="p-2">SPK_01</td><td class="p-2">Sasa hii app inafanya kazi aje?</td><td class="p-2">Swahili</td><td class="p-2 text-emerald-400">Approved</td></tr>
+          <tr class="border-b border-slate-800"><td class="p-2">SPK_02</td><td class="p-2">Like, how do I reset my password?</td><td class="p-2">English</td><td class="p-2 text-emerald-400">Approved</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex gap-2 mt-4">
+      <button onclick="downloadSample('json')" class="btn-primary flex-1 py-2.5 rounded-lg text-xs font-bold">Download .JSON</button>
+      <button onclick="downloadSample('csv')" class="btn-ghost flex-1 py-2.5 rounded-lg text-xs font-bold">Download .CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MAIN APP ============ -->
 <!-- ============ MAIN APP ============ -->
 <div class="max-w-6xl mx-auto p-4 pb-28">
 

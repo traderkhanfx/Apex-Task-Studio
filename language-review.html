@@ -90,7 +90,7 @@
     return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
 
-  function card(w) {
+    function card(w) {
     const items = (w.answers || []).map((a, i) => `
       <div>
         <p class="text-[11px] text-slate-400">${i + 1}. ${esc(a.english)}</p>
@@ -103,7 +103,15 @@
           <span class="text-[10px] text-slate-500">${new Date(w.submitted_at).toLocaleDateString()}</span>
         </div>
         <div class="space-y-3 mt-3">${items}</div>
-        <textarea rows="2" maxlength="300" class="input-field resize-none mt-3" placeholder="Note to the worker (needed when you reject)"></textarea>
+        
+        <!-- NEW TIER SELECTOR -->
+        <div class="flex gap-3 mt-4 mb-2 bg-slate-800/50 p-2 rounded-lg">
+          <label class="flex items-center gap-1 text-xs text-slate-300"><input type="radio" name="tier_${w.id}" value="silver" checked class="accent-slate-400"> Silver</label>
+          <label class="flex items-center gap-1 text-xs text-amber-300"><input type="radio" name="tier_${w.id}" value="gold" class="accent-amber-400"> Gold</label>
+          <label class="flex items-center gap-1 text-xs text-cyan-300"><input type="radio" name="tier_${w.id}" value="diamond" class="accent-cyan-400"> Diamond</label>
+        </div>
+
+        <textarea rows="2" maxlength="300" class="input-field resize-none mt-2" placeholder="Note to the worker (needed when you reject)"></textarea>
         <div class="grid grid-cols-2 gap-2 mt-2">
           <button data-act="approve" class="btn-primary py-2.5 rounded-lg text-xs">✔ Approve</button>
           <button data-act="reject" class="btn-red py-2.5 rounded-lg text-xs">Reject</button>

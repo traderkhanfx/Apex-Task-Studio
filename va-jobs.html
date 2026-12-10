@@ -175,21 +175,42 @@ let myLangs = [];
       return;
     }
     msg.classList.add('hidden');
-    list.innerHTML = shown.map(j => {
-      const applied = appliedIds.has(String(j.id));
-      return `
-        <div class="glass p-5">
-          <span class="badge">${esc(j.category)}</span>
-          <h2 class="text-base font-bold text-white mt-2">${esc(j.job_title)}</h2>
-          <p class="text-xs text-emerald-300/70 mt-1">Client: ${esc(j.client_name)}</p>
-          <p class="text-sm font-extrabold text-emerald-400 mt-3">Budget: ${esc(j.budget)}</p>
-          <p class="text-xs text-slate-300 mt-3 leading-relaxed whitespace-pre-line">${esc(j.description)}</p>
-          <button data-job-id="${esc(j.id)}"
-            class="${applied ? 'btn-done' : 'btn-primary'} w-full py-3 rounded-xl text-sm mt-4" ${applied ? 'disabled' : ''}>
-            ${applied ? 'Applied ✓' : 'Apply for this Job'}
-          </button>
-        </div>`;
-    }).join('');
+  list.innerHTML = shown.map(j => {
+  const applied = appliedIds.has(String(j.id));
+  
+  // --- NEW LANGUAGE CHECK ---
+  let isLocked = false;
+  let lockReason = '';
+  if (j.required_language && j.required_language !== 'None') {
+    const hasLang = myLangs.some(l => l.language === j.required_language);
+    if (!hasLang) {
+      isLocked = true;
+      lockReason = j.required_language;
+    }
+  }
+
+  let actionBtn = '';
+  if (isLocked) {
+    actionBtn = `<a href="language-verify.html" class="block text-center w-full bg-amber-600/20 border border-amber-500/50 text-amber-400 py-3 rounded-xl text-sm font-bold transition mt-4">🔒 ${esc(lockReason)} Verification Required</a>`;
+  } else {
+    actionBtn = `<button data-job-id="${esc(j.id)}" class="${applied ? 'btn-done' : 'btn-primary'} w-full py-3 rounded-xl text-sm mt-4" ${applied ? 'disabled' : ''}>
+      ${applied ? 'Applied ✓' : 'Apply for this Job'}
+    </button>`;
+  }
+
+  return `
+    <div class="glass p-5">
+      <span class="badge">${esc(j.category)}</span>
+      <h2 class="text-base font-bold text-white mt-2">${esc(j.job_title)}</h2>
+      <p class="text-xs text-emerald-300/70 mt-1">Client: ${esc(j.client_name)}</p>
+      <p class="text-sm font-extrabold text-emerald-400 mt-3">Budget: ${esc(j.budget)}</p>
+      <p class="text-xs text-slate-300 mt-3 leading-relaxed whitespace-pre-line">${esc(j.description)}</p>
+      
+      ${j.required_language && j.required_language !== 'None' ? `<p class="text-xs text-amber-400 mt-2 font-semibold">🗣️ Requires: ${esc(j.required_language)}</p>` : ''}
+      
+      ${actionBtn}
+    </div>`;
+}).join('');  
   }
 
   $('tabs').addEventListener('click', (e) => {

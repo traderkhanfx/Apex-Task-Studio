@@ -270,7 +270,7 @@ let myLangs = [];
     renderTabs();
     show('stBoard');
     try {
-      await Promise.all([checkPassed(), loadMyApplications(), loadJobs()]);
+      await Promise.all([checkPassed(), loadMyApplications(), loadJobs(), loadMyLanguages()]);
     } catch (e) {
       $('boardMsg').textContent = 'Could not load jobs: ' + (e.message || e);
       $('boardMsg').classList.remove('hidden');

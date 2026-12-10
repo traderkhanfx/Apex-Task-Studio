@@ -142,6 +142,23 @@
     </svg>
   </div>
 </div>
+  <script>
+  // Splash Screen Logic
+  (function() {
+    const splash = document.getElementById('apexSplash');
+    if (!sessionStorage.getItem('apexSplashSeen')) {
+      // First visit in this session
+      sessionStorage.setItem('apexSplashSeen', 'true');
+      // Hide splash after 1.5 seconds
+      setTimeout(() => {
+        splash.classList.add('hidden-splash');
+      }, 1500);
+    } else {
+      // Already seen this session, remove instantly so it doesn't flash
+      splash.remove();
+    }
+  })();
+  </script>
   <!-- LEGAL GATE -->
 <div id="legalGate" class="fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center p-4 backdrop-blur-md">
     <div class="glass max-w-md w-full p-6 rounded-2xl border border-emerald-500/30">

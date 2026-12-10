@@ -3006,7 +3006,7 @@ err.textContent = 'Could not submit: ' + (e && e.message ? e.message : e);
     if (!phone && !email) return showErr('Please add a phone number or an email.');
     if (phone && phone.replace(/\D/g, '').length < 9) return showErr('Enter a valid phone number.');
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showErr('Enter a valid email address.');
-    if (details.length < 10) return showErr('Please describe what you need (at least 10 characters).');
+     if (typed.length < 10) return showErr('Please describe what you need (at least 10 characters).');
 
     const btn = document.getElementById('hireSubmitBtn');
     btn.disabled = true; btn.textContent = 'Sending...';

@@ -3497,71 +3497,99 @@ window.resendConfirmation = async function () {
     setInterval(loadHomeJobs, 30000);
   });
 })();
-  // ---- B2B SAMPLE DATASET LOGIC ----
-window.switchSampleTab = function(tab) {
-  document.getElementById('sampleJsonView').classList.toggle('hidden', tab !== 'json');
-  document.getElementById('sampleTableView').classList.toggle('hidden', tab !== 'table');
-  
-  if (tab === 'json') {
-    document.getElementById('tabSampleJson').className = 'px-4 py-2 text-xs font-bold text-white border-b-2 border-emerald-400';
-    document.getElementById('tabSampleTable').className = 'px-4 py-2 text-xs font-semibold text-emerald-300/50 hover:text-white';
-  } else {
-    document.getElementById('tabSampleTable').className = 'px-4 py-2 text-xs font-bold text-white border-b-2 border-emerald-400';
-    document.getElementById('tabSampleJson').className = 'px-4 py-2 text-xs font-semibold text-emerald-300/50 hover:text-white';
-  }
+// ---- SAMPLE DATASET + LIVE LANGUAGES ----
+// Paste the JSON from /language-review.html (Build sample JSON) over this object when you have real verified samples.
+window.APEX_SAMPLE = {
+  dataset_metadata: {
+    vendor: "Apex Task Studio (apextaskstudio.space)",
+    project_type: "Native_Speaker_Translation_Sample",
+    note: "Illustrative sample, not client data",
+    quality_assurance: { pipeline: "Native speaker review" }
+  },
+  languages: [
+    { language: "Kikuyu", dialect: "", segments: [
+      { english: "Hey, I sent that payment via M-Pesa, but it still has not reflected in the system.",
+        translation: "Nĩatya, ndatũma mbeca ilia na mpesa na ndiraciona kwĩ system." }
+    ] }
+  ]
 };
 
-window.downloadSample = function(format) {
-  let content = '';
-  let mime = '';
-  
-  const sampleData = {
-    dataset_metadata: {
-      vendor: "Apex Task Studio (apextaskstudio.space)",
-      project_type: "ASR_Code_Switched_Transcription",
-      primary_languages: ["sw-KE", "en-KE", "kik-KE", "sheng"],
-      regional_dialect: "Nairobi_Metro",
-      audio_specs: { format: "WAV", sample_rate: "16000Hz", channels: "Mono" },
-      quality_assurance: { pipeline: "2-Tier Native Human Review", verified_worker_id: "ATS-KE-0412", qa_reviewer_id: "ATS-QA-009", wer_accuracy_guarantee: ">= 98.5%" }
-    },
-    annotations: [
-      {
-        segment_id: "seg_001", speaker_id: "SPK_01",
-        speaker_demographics: { gender: "Female", age_bracket: "25-34", native_language: "Kikuyu" },
-        start_time: "00:00:01.120", end_time: "00:00:05.840",
-        verbatim_transcript: "Nĩatya, ndatũma mbeca ilia na mpesa na ndiraciona kwĩ system.",
-        english_translation: "I thought I sent that money via M-Pesa and it hasn't reflected in the system.",
-        language_tags: ["kik-KE", "sw-KE", "en-KE"], non_speech_events: []
-      },
-      {
-        segment_id: "seg_002", speaker_id: "SPK_02",
-        speaker_demographics: { gender: "Male", age_bracket: "35-44", native_language: "Dholuo" },
-        start_time: "00:00:06.100", end_time: "00:00:10.450",
-        verbatim_transcript: "[laughter] Usijali bro, network iko slow kidogo leo, check tena after two minutes.",
-        english_translation: "[laughter] Don't worry bro, the network is a bit slow today, check again after two minutes.",
-        language_tags: ["sw-KE", "en-KE", "sheng"], non_speech_events: ["laughter"]
-      }
-    ]
+(function () {
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  function rows() {
+    var out = [];
+    (window.APEX_SAMPLE.languages || []).forEach(function (l) {
+      (l.segments || []).forEach(function (s) {
+        out.push({ language: l.language, dialect: l.dialect || '', english: s.english, translation: s.translation });
+      });
+    });
+    return out;
+  }
+  function renderSample() {
+    var c = document.getElementById('sampleJsonCode');
+    if (c) c.textContent = JSON.stringify(window.APEX_SAMPLE, null, 2);
+    var tb = document.getElementById('sampleTableBody');
+    if (tb) tb.innerHTML = rows().map(function (r) {
+      return '<tr class="border-b border-slate-800"><td class="p-2 whitespace-nowrap">' + esc(r.language) +
+        (r.dialect ? '<br><span class="text-slate-500">' + esc(r.dialect) + '</span>' : '') + '</td>' +
+        '<td class="p-2">' + esc(r.english) + '</td><td class="p-2">' + esc(r.translation) + '</td></tr>';
+    }).join('');
+  }
+
+  window.switchSampleTab = function (tab) {
+    document.getElementById('sampleJsonView').classList.toggle('hidden', tab !== 'json');
+    document.getElementById('sampleTableView').classList.toggle('hidden', tab !== 'table');
+    document.getElementById('tabSampleJson').className = tab === 'json'
+      ? 'px-4 py-2 text-xs font-bold text-white border-b-2 border-emerald-400'
+      : 'px-4 py-2 text-xs font-semibold text-emerald-300/50 hover:text-white';
+    document.getElementById('tabSampleTable').className = tab === 'table'
+      ? 'px-4 py-2 text-xs font-bold text-white border-b-2 border-emerald-400'
+      : 'px-4 py-2 text-xs font-semibold text-emerald-300/50 hover:text-white';
   };
 
-  if (format === 'json') {
-    content = JSON.stringify(sampleData, null, 2);
-    mime = 'application/json';
-  } else {
-    content = `"Speaker ID","Gender","Age","Native Language","Start Time","End Time","Verbatim Transcript","English Translation","Language Tags"\n` +
-      `"SPK_01","Female","25-34","Kikuyu","00:00:01.120","00:00:05.840","Nĩatya, ndatũma mbeca ilia na mpesa na ndiraciona kwĩ system.","Hey I sent that payment via M-Pesa and it hasn't reflected in the system.","kik-KE; sw-KE; en-KE"\n` +
-      `"SPK_02","Male","35-44","Dholuo","00:00:06.100","00:00:10.450","[laughter] Usijali bro, network iko slow kidogo leo, check tena after two minutes.","[laughter] Don't worry bro, the network is a bit slow today, check again after two minutes.","sw-KE; en-KE; sheng"`;
-    mime = 'text/csv';
+  function cell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+  window.downloadSample = function (format) {
+    var content, mime;
+    if (format === 'json') {
+      content = JSON.stringify(window.APEX_SAMPLE, null, 2);
+      mime = 'application/json';
+    } else {
+      content = '\ufeff' + 'Language,Dialect,English,Translation\n' +
+        rows().map(function (r) { return [cell(r.language), cell(r.dialect), cell(r.english), cell(r.translation)].join(','); }).join('\n');
+      mime = 'text/csv;charset=utf-8';
+    }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+    a.download = 'apex_sample_dataset.' + format;
+    a.click();
+  };
+
+  var LANGS = ['Kiswahili', 'Kikuyu', 'Dholuo', 'Kalenjin', 'Kamba', 'Luhya', 'Kisii', 'Meru', 'Somali', 'Sheng'];
+  async function loadLangs() {
+    var counts = {};
+    try {
+      var r = await window.supabaseClient.rpc('verified_language_counts');
+      (r.data || []).forEach(function (x) { counts[x.language] = Number(x.speakers); });
+    } catch (e) {}
+    var verified = LANGS.filter(function (l) { return counts[l] > 0; }).length;
+    var el = document.getElementById('hvLangCount');
+    if (el) el.textContent = String(verified);
+    var m = document.getElementById('langMatrix');
+    if (m) m.innerHTML = LANGS.map(function (l) {
+      var n = counts[l] || 0;
+      return '<div class="bg-slate-800/50 p-3 rounded-lg border ' + (n ? 'border-emerald-500/40' : 'border-slate-700') + '">' +
+        '<p class="text-sm font-bold text-white">' + esc(l) + '</p>' +
+        (n ? '<p class="text-[11px] text-emerald-300 mt-1">✔ ' + n + ' verified speaker' + (n === 1 ? '' : 's') + '</p>'
+           : '<p class="text-[11px] text-slate-400 mt-1">Recruiting verified speakers</p>') + '</div>';
+    }).join('');
   }
-  
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `apex_sample_dataset.${format}`;
-  a.click();
-  URL.revokeObjectURL(url);
-};
+
+  window.addEventListener('load', function () { renderSample(); loadLangs(); });
+})(); 
 </script>  
 </body>
           </html>

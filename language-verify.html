@@ -130,18 +130,28 @@
     m.textContent = text || '';
     m.className = 'text-xs ' + (ok ? 'text-emerald-300' : 'text-red-400') + (text ? '' : ' hidden');
   }
-
   function renderMine() {
     $('myBox').classList.toggle('hidden', !mine.length);
-    $('myLangs').innerHTML = mine.map(m => `
+    $('myLangs').innerHTML = mine.map(m => {
+      let tierHtml = '';
+      if (m.status === 'verified') {
+        const tClass = m.tier === 'diamond' ? 'tier-diamond' : m.tier === 'gold' ? 'tier-gold' : 'tier-silver';
+        tierHtml = `<span class="tier-badge ${tClass}">${esc(m.tier || 'silver')}</span>`;
+      }
+      return `
       <div class="glass p-3">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-sm font-bold text-white">${esc(m.language)}${m.dialect ? ' <span class="text-[11px] text-slate-400 font-normal">· ' + esc(m.dialect) + '</span>' : ''}</p>
+          <p class="text-sm font-bold text-white flex items-center">
+            ${esc(m.language)}${m.dialect ? ' <span class="text-[11px] text-slate-400 font-normal ml-1">· ' + esc(m.dialect) + '</span>' : ''}
+            ${tierHtml}
+          </p>
           <span class="badge b-${esc(m.status)}">${esc(LABEL[m.status] || m.status)}</span>
         </div>
-        ${m.status === 'rejected' ? '<p class="text-[11px] text-red-300 mt-1">' + esc(m.reviewer_note || 'Please try again with more careful translations.') + ' You can try again after 24 hours.</p>' : ''}
-      </div>`).join('');
+        ${m.status === 'rejected' ? '<p class="text-[11px] text-red-300 mt-1">' + esc(m.reviewer_note || 'Please try again.') + '</p>' : ''}
+      </div>`;
+    }).join('');
   }
+
 
   function renderForm() {
     const blocked = new Set(mine.filter(m => m.status === 'pending' || m.status === 'verified').map(m => m.language));

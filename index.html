@@ -911,114 +911,38 @@
   <!-- ============ SAMPLE DATASET MODAL ============ -->
   <div id="sampleDatasetModal" class="modal-overlay hidden" style="z-index: 150;">
   <div class="modal-content" style="max-width: 720px;">
-    <div class="flex justify-between items-start mb-4">
+    <div class="flex justify-between items-start mb-3">
       <div>
-        <span class="badge badge-emerald mb-2">B2B DATA PREVIEW</span>
-        <h2 class="text-lg font-bold text-white mt-1">Sample Kenyan Dataset</h2>
-        <p class="text-xs text-emerald-300/60 mt-0.5">Code-switched transcription & QA metadata.</p>
+        <span class="badge badge-emerald mb-2">SAMPLE</span>
+        <h2 class="text-lg font-bold text-white mt-1">Sample Language Dataset</h2>
+        <p class="text-xs text-emerald-300/60 mt-0.5">Translations written by native speakers.</p>
       </div>
       <button onclick="closeModal('sampleDatasetModal')" class="text-emerald-300 hover:text-white text-2xl">&times;</button>
     </div>
-
+    <div class="rounded-lg p-3 mb-3" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3)">
+      <p class="text-[11px] text-amber-300/90">Illustrative sample, not client data. It shows the format we deliver.</p>
+    </div>
     <div class="flex gap-2 mb-3 border-b border-emerald-500/20">
       <button onclick="switchSampleTab('json')" id="tabSampleJson" class="px-4 py-2 text-xs font-bold text-white border-b-2 border-emerald-400">Raw JSON</button>
       <button onclick="switchSampleTab('table')" id="tabSampleTable" class="px-4 py-2 text-xs font-semibold text-emerald-300/50 hover:text-white">Table View</button>
     </div>
-
-        <div id="sampleJsonView" class="bg-[#0d1117] rounded-lg p-4 overflow-x-auto text-[11px] font-mono text-emerald-300 border border-slate-700">
-<pre><code>{
-  "dataset_metadata": {
-    "vendor": "Apex Task Studio (apextaskstudio.space)",
-    "project_type": "ASR_Code_Switched_Transcription",
-    "primary_languages": ["sw-KE", "en-KE", "sheng"],
-    "regional_dialect": "Nairobi_Metro",
-    "audio_specs": {
-      "format": "WAV",
-      "sample_rate": "16000Hz",
-      "channels": "Mono"
-    },
-    "quality_assurance": {
-      "pipeline": "2-Tier Native Human Review",
-      "verified_worker_id": "ATS-KE-0412",
-      "qa_reviewer_id": "ATS-QA-009",
-      "wer_accuracy_guarantee": ">= 98.5%"
-    }
-  },
-  "annotations": [
-    {
-      "segment_id": "seg_001",
-      "speaker_id": "SPK_01",
-      "speaker_demographics": {
-        "gender": "Female",
-        "age_bracket": "25-34",
-        "native_language": "Kikuyu"
-      },
-      "start_time": "00:00:01.120",
-      "end_time": "00:00:05.840",
-      "verbatim_transcript": "Niaje, nimetuma ile payment via M-Pesa lakini bado haijareflect kwa system.",
-      "english_translation": "Hey, I sent that payment via M-Pesa, but it still hasn't reflected in the system.",
-      "language_tags": ["sheng", "sw-KE", "en-KE"],
-      "non_speech_events": []
-    },
-    {
-      "segment_id": "seg_002",
-      "speaker_id": "SPK_02",
-      "speaker_demographics": {
-        "gender": "Male",
-        "age_bracket": "35-44",
-        "native_language": "Dholuo"
-      },
-      "start_time": "00:00:06.100",
-      "end_time": "00:00:10.450",
-      "verbatim_transcript": "[laughter] Usijali bro, network iko slow kidogo leo, check tena after two minutes.",
-      "english_translation": "[laughter] Don't worry bro, the network is a bit slow today, check again after two minutes.",
-      "language_tags": ["sw-KE", "en-KE", "sheng"],
-      "non_speech_events": ["laughter"]
-    }
-  ]
-}</code></pre>
-        </div>
-
+    <div id="sampleJsonView" class="bg-[#0d1117] rounded-lg p-4 overflow-x-auto text-[11px] font-mono text-emerald-300 border border-slate-700"><pre><code id="sampleJsonCode"></code></pre></div>
     <div id="sampleTableView" class="hidden bg-[#0d1117] rounded-lg overflow-x-auto border border-slate-700">
-  <table class="w-full text-left text-xs text-slate-300 min-w-[700px]">
-    <thead class="bg-slate-800 text-emerald-400">
-      <tr>
-        <th class="p-2 border-b border-slate-700 whitespace-nowrap">Speaker</th>
-        <th class="p-2 border-b border-slate-700 whitespace-nowrap">Demographics</th>
-        <th class="p-2 border-b border-slate-700 min-w-[200px]">Verbatim Transcript</th>
-        <th class="p-2 border-b border-slate-700 min-w-[200px]">Translation</th>
-        <th class="p-2 border-b border-slate-700 whitespace-nowrap">Tags</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr class="border-b border-slate-800">
-        <td class="p-2 whitespace-nowrap">SPK_01</td>
-        <td class="p-2">F, 25-34<br>(Kikuyu)</td>
-        <td class="p-2">Nĩatya, ndatũma mbeca ilia na mpesa na ndiraciona kwĩ system.</td>
-        <td class="p-2">Niaje, nimetuma ile pesa nikitumia mpesa lakini haijatokea kwa mitambo.</td>
-        <td class="p-2">Hey, I sent that payment via M-Pesa and it hasn't reflected in the system.</td>
-        <td class="p-2">kik, sw, en</td>
-      </tr>
-      <tr class="border-b border-slate-800">
-        <td class="p-2 whitespace-nowrap">SPK_02</td>
-        <td class="p-2">M, 35-44<br>(Dholuo)</td>
-        <td class="p-2">[laughter] Usijali kaka, mitambo ya mawasiliona iko chini kidogo leo...</td>
-        <td class="p-2">[laughter] Don't worry bro, the network is a bit slow today...</td>
-        <td class="p-2">[laughter] unangwaya nn bro, mneti iko slow mbaya leo...</td>       
-        <td class="p-2">sw, en, sheng</td>
-      </tr>
-    </tbody>
-  </table>
+      <table class="w-full text-left text-xs text-slate-300 min-w-[520px]">
+        <thead class="bg-slate-800 text-emerald-400"><tr>
+          <th class="p-2 border-b border-slate-700">Language</th>
+          <th class="p-2 border-b border-slate-700">English</th>
+          <th class="p-2 border-b border-slate-700">Translation</th>
+        </tr></thead>
+        <tbody id="sampleTableBody"></tbody>
+      </table>
     </div>
-
     <div class="flex gap-2 mt-4">
       <button onclick="downloadSample('json')" class="btn-primary flex-1 py-2.5 rounded-lg text-xs font-bold">Download .JSON</button>
       <button onclick="downloadSample('csv')" class="btn-ghost flex-1 py-2.5 rounded-lg text-xs font-bold">Download .CSV</button>
     </div>
   </div>
-</div>
-
-<!-- ============ MAIN APP ============ -->
+</div> 
 <!-- ============ MAIN APP ============ -->
 <div class="max-w-6xl mx-auto p-4 pb-28">
 

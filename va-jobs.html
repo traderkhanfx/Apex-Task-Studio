@@ -125,7 +125,7 @@
   // ---------- Data ----------
   async function loadJobs() {
     const { data, error } = await db.from('client_jobs')
-      .select('id,job_title,client_name,budget,description,category,created_at')
+      .select('id,job_title,client_name,budget,description,category,created_at,required_language')
       .eq('status', 'active')
       .order('created_at', { ascending: false });
     if (error) throw new Error(error.message);

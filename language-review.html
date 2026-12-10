@@ -138,10 +138,24 @@
     const id = Number(el.getAttribute('data-card'));
     const approve = b.getAttribute('data-act') === 'approve';
     const note = el.querySelector('textarea').value.trim();
+    
     if (!approve && note.length < 3) { alert('Please add a short note so the worker knows what to fix.'); return; }
-    if (!confirm(approve ? 'Approve this language? Only approve if you are sure it is natural, native writing.' : 'Reject this submission?')) return;
+    if (!confirm(approve ? 'Approve this language?' : 'Reject this submission?')) return;
+    
+    // GET THE SELECTED TIER
+    const tierInput = el.querySelector(`input[name="tier_${id}"]:checked`);
+    const tier = tierInput ? tierInput.value : 'silver';
+
     el.querySelectorAll('button').forEach(x => x.disabled = true);
-    const { error } = await db.rpc('review_language', { p_id: id, p_approve: approve, p_note: note });
+    
+    // PASS THE TIER TO THE RPC
+    const { error } = await db.rpc('review_language', { 
+      p_id: id, 
+      p_approve: approve, 
+      p_note: note,
+      p_tier: approve ? tier : null 
+    });
+    
     if (error) { alert(error.message); el.querySelectorAll('button').forEach(x => x.disabled = false); return; }
     loadQueue();
   });

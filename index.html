@@ -2997,7 +2997,10 @@ err.textContent = 'Could not submit: ' + (e && e.message ? e.message : e);
 
     const name = v('hireName'), phone = v('hirePhone'), email = v('hireEmail');
     const service = document.getElementById('hireService').value;
-    const details = v('hireDetails'), deadline = v('hireDeadline');
+       const typed = v('hireDetails'), deadline = v('hireDeadline');
+    const langs = Array.from(document.querySelectorAll('input[name="hireLang"]:checked')).map(c => c.value).join(', ');
+    const outFmt = document.getElementById('hireFormat') ? document.getElementById('hireFormat').value : '';
+    const details = 'Languages: ' + (langs || 'not specified') + '\nOutput format: ' + outFmt + '\nVolume: ' + deadline + '\n\n' + typed;
 
     if (name.length < 2) return showErr('Please enter your name or business name.');
     if (!phone && !email) return showErr('Please add a phone number or an email.');

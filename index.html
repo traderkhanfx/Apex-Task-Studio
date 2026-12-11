@@ -1269,6 +1269,13 @@
   let currentCurrency = 'USD';
   let currentCategory = 'All Work';
   let activeTaskForModal = null;
+   let myLangs = [];
+  async function loadMyLangs() {
+    try {
+      const { data } = await db.from('worker_languages').select('language').eq('status', 'verified');
+      myLangs = (data || []).map(r => r.language);
+    } catch (e) { myLangs = []; }
+  } 
 
   // ============================================================
   // HELPERS

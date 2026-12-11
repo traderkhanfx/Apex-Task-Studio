@@ -171,7 +171,7 @@
         </div>
         <label class="flex items-start gap-2 mb-4 cursor-pointer">
             <input type="checkbox" id="legalCheckbox" class="mt-1 w-4 h-4 accent-emerald-500" onchange="document.getElementById('legalBtn').removeAttribute('disabled'); document.getElementById('legalBtn').classList.remove('opacity-50', 'cursor-not-allowed');">
-            <span class="text-xs text-emerald-200">I have read and agree to the Terms & Conditions and Privacy Policy.</span>
+            <span class="text-xs text-emerald-200">I have read and agree to the <button onclick="window.open('/privacy.html', '_blank')" class="text-emerald-400 underline">Privacy Policy</button> and Terms.</span>
         </label>
         <button id="legalBtn" disabled onclick="acceptLegal()" class="btn-primary w-full py-3 rounded-lg opacity-50 cursor-not-allowed">Accept & Enter</button>
     </div>

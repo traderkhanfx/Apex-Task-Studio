@@ -1905,6 +1905,8 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       const hasImg1 = task.image_url_1 && task.image_url_1.length > 0;
       const hasImg2 = task.image_url_2 && task.image_url_2.length > 0;
       const hasImages = hasImg1 || hasImg2;
+           const needsLang = task.required_language && task.required_language !== 'None';
+      const langOk = !needsLang || myLangs.includes(task.required_language); 
 
       let assetButtons = '';
       if (hasAudio) {

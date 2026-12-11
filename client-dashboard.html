@@ -132,7 +132,13 @@
   async function loadApplicants(jobId) {
     const box = $('apps-' + jobId);
     box.innerHTML = '<p class="text-xs text-slate-400">Loading applicants...</p>';
-    const { data, error } = await db.rpc('get_job_applicants', { p_job_id: Number(jobId) });
+        const [res, lb] = await Promise.all([
+      db.rpc('get_job_applicants', { p_job_id: Number(jobId) }),
+      db.rpc('applicant_languages', { p_job_id: Number(jobId) })
+    ]);
+    const { data, error } = res;
+    langMap = {};
+    (lb.data || []).forEach(r => { (langMap[r.worker_id] = langMap[r.worker_id] || []).push(r); });
     if (error) { box.innerHTML = '<p class="text-xs text-red-400">' + esc(error.message) + '</p>'; return; }
     if (!data.length) { box.innerHTML = '<p class="text-xs text-slate-400">No one has applied yet.</p>'; return; }
     box.innerHTML = data.sort(rank).map(card).join('');

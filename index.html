@@ -2075,22 +2075,25 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     saveSubmissions();
     await clearReservation(activeTaskForModal.id);
 
-    try {
-      await db.from('submissions').insert([{
-        task_id: String(activeTaskForModal.id),
-        task_title: activeTaskForModal.title,
-        worker_name: userProfile.full_name || 'Anonymous',
-        worker_id: userProfile.email || '',
-        worker_email: userProfile.email || '',
-        worker_phone: userProfile.mpesa_phone || '',
-        proof: proof,
-        status: 'pending',
-        payout_usd: Number(activeTaskForModal.payout) || 0,
-        category: activeTaskForModal.category || '',
-        task_category: activeTaskForModal.category || ''
-      }]);
-    } catch (e) { console.warn('Supabase sync failed:', e); }
-
+      const subRes = await db.from('submissions').insert([{
+      task_id: String(activeTaskForModal.id),
+      task_title: activeTaskForModal.title,
+      worker_name: userProfile.full_name || 'Anonymous',
+      worker_id: userProfile.email || '',
+      worker_email: userProfile.email || '',
+      worker_phone: userProfile.mpesa_phone || '',
+      proof: proof,
+      status: 'pending',
+      payout_usd: Number(activeTaskForModal.payout) || 0,
+      category: activeTaskForModal.category || '',
+      task_category: activeTaskForModal.category || ''
+    }]);
+    if (subRes.error) {
+      submissions.pop(); saveSubmissions();
+      toast(subRes.error.message || 'Could not submit this task.', true);
+      renderTasks();
+      return;
+    } 
     closeModal('submissionModal');
     updateUIStats();
     renderTasks();

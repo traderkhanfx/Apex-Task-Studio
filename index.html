@@ -2580,42 +2580,7 @@ window.verifyMfa = verifyMfa;
   </div>
 </div>
 
-<div id="apxRefModal" class="hidden fixed inset-0 z-[999] flex items-end sm:items-center justify-center p-0 sm:p-4">
-  <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" data-apx-close></div>
-  <div class="relative w-full sm:max-w-md bg-slate-900 border border-emerald-500/30 rounded-t-2xl sm:rounded-2xl p-6 shadow-2xl">
-    <div class="flex items-start justify-between mb-4">
-      <div>
-        <h3 class="text-white font-bold text-lg">Activate Referrals</h3>
-        <p class="text-slate-400 text-xs mt-0.5">One-time fee · KSh 100</p>
-      </div>
-      <button data-apx-close class="text-slate-400 hover:text-white text-xl leading-none px-2">✕</button>
-    </div>
-        <button id="apxStkBtn" onclick="apxPayWithMpesa()" class="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 text-sm mb-2">Pay KSh 100 with M-Pesa (prompt on your phone)</button>
-    <p class="text-[11px] text-slate-400 text-center mb-4">We send a payment prompt to the M-Pesa number on your profile. Or pay by Paybill below.</p>
-    <div class="bg-slate-800/80 border border-slate-600 rounded-xl p-4 mb-5 space-y-2">
-  <div class="flex justify-between items-center pb-2 border-b border-slate-700">
-    <span class="text-xs text-slate-400 font-semibold">PAY VIA ABSA PAYBILL</span>
-    <span class="text-xs text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded">KSh 100</span>
-  </div>
-  <div class="flex justify-between items-center pt-1">
-    <span class="text-sm text-slate-300">Paybill Number:</span>
-    <strong class="text-white text-base tracking-wider">9188111</strong>
-  </div>
-  <div class="flex justify-between items-center">
-    <span class="text-sm text-slate-300">Account Number:</span>
-    <strong class="text-white text-base tracking-wider">0719131174</strong>
-  </div>
-  <p class="text-[11px] text-slate-500 leading-tight mt-2">After paying, copy the M-Pesa confirmation code from your SMS and paste it below.</p>
-    </div>
-    <input id="apxMpesaCode" type="text" maxlength="12" autocomplete="off" placeholder="e.g. SFJ4K2L9QX"
-      class="w-full rounded-xl bg-slate-800 border border-slate-600 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-white uppercase tracking-widest placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-500 px-4 py-3 text-sm mb-1" />
-    <p id="apxPayErr" class="hidden text-red-400 text-xs mb-2"></p>
-    <button id="apxPaySubmit" class="w-full mt-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] transition text-slate-950 font-bold py-3 text-sm">
-      Submit for Approval — KSh 100
-    </button>
-    <p class="text-slate-500 text-[11px] text-center mt-3">Activation is reviewed manually. Usually approved within a few hours.</p>
-  </div>
-</div>
+
 
 <div id="apxToast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[1000] px-4 py-3 rounded-xl text-sm font-semibold shadow-2xl border max-w-[92vw] text-center"></div>
 

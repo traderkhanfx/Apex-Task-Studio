@@ -2270,6 +2270,7 @@ async function loadAnnouncement() {
         reserved_until: t.reserved_until || null,
         reserved_by: t.reserved_by || null,
         submission_fields: t.submission_fields || '',
+              required_language: t.required_language || null,
         alreadyTaken: takenTaskIds.has(String(t.id))
       }));
     } catch (e) {

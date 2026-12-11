@@ -152,6 +152,9 @@
     const badges =
       (a.is_pro ? '<span class="badge b-gold">🏅 Apex Pro</span> ' : '') +
       (a.certified ? '<span class="badge b-active">✔ Certified</span>' : '');
+        const TC = { elite: 'badge" style="background:rgba(139,92,246,.2);color:#c4b5fd;border:1px solid rgba(139,92,246,.5)', trusted: 'badge" style="background:rgba(6,182,212,.15);color:#67e8f9;border:1px solid rgba(6,182,212,.4)', verified: 'badge b-active' };
+    const langChips = (langMap[a.worker_id] || []).map(l =>
+      '<span class="badge ' + (TC[l.tier] || TC.verified) + '">🗣️ ' + esc(l.language) + ' · ' + esc(l.tier) + '</span>').join(' ');
     const info = [
       a.specialty ? esc(a.specialty) : '',
       a.city ? esc(a.city) : '',

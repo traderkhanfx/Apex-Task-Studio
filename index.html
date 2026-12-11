@@ -1874,14 +1874,6 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     const grid = document.getElementById('taskGrid');
     if (!grid) return;
 
-    const banner = document.getElementById('comingSoonBanner');
-    const comingSoonCats = ['RLHF & AI Training', 'Microtasks'];
-    if (comingSoonCats.includes(currentCategory)) {
-      banner.classList.remove('hidden');
-      document.getElementById('comingSoonTitle').textContent = currentCategory + ' — Coming Soon';
-    } else {
-      banner.classList.add('hidden');
-    }
 
     let tasks = allTasks.filter(isTaskAvailable);
     if (currentCategory !== 'All Work') {

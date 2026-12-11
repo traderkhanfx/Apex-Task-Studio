@@ -139,9 +139,9 @@ let myLangs = [];
     } catch (e) {}
   }
 
-  async function loadMyLanguages() {
+   async function loadMyLanguages() {
     try {
-      const { data } = await db.from('worker_languages').select('language, tier').eq('user_id', session.user.id).eq('status', 'verified');
+      const { data } = await db.rpc('my_language_progress');
       myLangs = data || [];
       if (myLangs.length > 0) {
         const T = {
@@ -152,7 +152,10 @@ let myLangs = [];
         $('myLangsBox').classList.remove('hidden');
         $('myLangsList').innerHTML = myLangs.map(l => {
           const t = T[l.tier] || T.verified;
-          return `<span class="text-xs font-bold px-3 py-1 rounded-full border ${t[1]}">${esc(l.language)} · ${t[0]}</span>`;
+          let extra = '';
+          if (l.tier === 'verified') extra = ' · ' + Math.min(l.reviewed, 20) + '/20 tasks';
+          else if (l.tier === 'trusted' && l.reviewed > 0) extra = ' · ' + Math.round(100 * l.approved / l.reviewed) + '% approved';
+          return `<span class="text-xs font-bold px-3 py-1 rounded-full border ${t[1]}">${esc(l.language)} · ${t[0]}${extra}</span>`;
         }).join('');
       }
     } catch (e) {}

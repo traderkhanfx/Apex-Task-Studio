@@ -1949,10 +1949,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
               <p class="text-xs text-emerald-300/50">PAYOUT</p>
               <p class="text-2xl font-extrabold text-emerald-400">${fmtMoney(task.payout)}</p>
             </div>
-            <button onclick="${needsUnlock ? `promptUnlock('${task.id}')` : `acceptAndStart('${task.id}')`}"
-              class="${needsUnlock ? 'btn-ghost' : 'btn-primary'} px-4 py-2 rounded-lg text-xs font-semibold">
-              ${needsUnlock ? '🔒 Unlock ' + fmtMoney(task.lock_fee) : 'Start & Submit'}
-            </button>
+                       ${langOk
+              ? `<button onclick="acceptAndStart('${task.id}')" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Start &amp; Submit</button>`
+              : `<a href="/language-verify.html" class="btn-ghost px-3 py-2 rounded-lg text-xs font-semibold no-underline">🔒 ${esc(task.required_language)} required</a>`}
           </div>
         </div>
       `;

@@ -1991,6 +1991,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   async function acceptAndStart(taskId) {
     const task = allTasks.find(t => String(t.id) === String(taskId));
     if (!task) return;
+        if (task.required_language && task.required_language !== 'None' && !myLangs.includes(task.required_language)) {
+      toast('Verify ' + task.required_language + ' first to do this task.', true); return;
+    }
     await reserveTask(taskId);
     openSubmissionModal(task);
   }

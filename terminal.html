@@ -532,7 +532,8 @@ document.getElementById('createTaskForm').addEventListener('submit', async (e) =
       image_url_1: img1Url,
       image_url_2: img2Url,
             status: 'active',
-      submission_fields: document.getElementById('taskFields').value.trim() || null
+            submission_fields: document.getElementById('taskFields').value.trim() || null,
+      required_language: document.getElementById('taskLanguage').value || null
     };
 
     const { error } = await db.from('tasks').insert([payload]);

@@ -1353,8 +1353,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!b) return;
     if (b.getAttribute('data-act') === 'closed' && !confirm('Reject this job?')) return;
     b.disabled = true;
-    const { error } = await adb.from('client_jobs')
-      .update({ status: b.getAttribute('data-act') }).eq('id', b.getAttribute('data-id'));
+        const act = b.getAttribute('data-act'), jid = b.getAttribute('data-id');
+    const sel = list.querySelector('select[data-lang-for="' + jid + '"]');
+    const upd = { status: act };
+    if (act === 'active' && sel && sel.value) upd.required_language = sel.value;
+    const { error } = await adb.from('client_jobs').update(upd).eq('id', jid);
     if (error) { b.disabled = false; alert('Failed: ' + error.message); return; }
     loadPendingJobs();
   });

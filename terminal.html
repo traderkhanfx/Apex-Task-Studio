@@ -233,6 +233,15 @@
         <input type="number" step="0.01" id="taskLockFee" placeholder="Lock Fee ($)" class="input-field !p-1.5 text-xs w-32 ml-auto hidden" />
       </div>
 
+           <div class="md:col-span-3">
+        <label class="text-xs text-amber-200/70 block mb-1">🗣️ Language needed (only verified speakers can do it)</label>
+        <select id="taskLanguage" class="input-field">
+          <option value="">None (anyone can do it)</option>
+          <option>Kiswahili</option><option>Kikuyu</option><option>Dholuo</option><option>Kalenjin</option>
+          <option>Kamba</option><option>Luhya</option><option>Kisii</option><option>Meru</option>
+          <option>Somali</option><option>Sheng</option>
+        </select>
+           </div>
       <textarea id="taskDesc" placeholder="Full Task Instructions..." required class="input-field md:col-span-3" rows="3"></textarea>
            <textarea id="taskFields" placeholder="Answer boxes (optional): one name per line, e.g.&#10;Caption 1&#10;Caption 2&#10;Hashtags" class="input-field md:col-span-3" rows="3"></textarea>
 

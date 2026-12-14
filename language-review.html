@@ -47,6 +47,19 @@
     <p id="qMsg" class="hidden glass p-5 text-center text-sm text-emerald-200/70"></p>
     <div id="queue" class="space-y-4"></div>
 
+        <div id="calBox" class="hidden glass p-5 space-y-3">
+      <h2 class="text-base font-bold text-white">Add a reviewer-test example</h2>
+      <p class="text-xs text-slate-300">These examples test future reviewers. Add only ones you are sure about: some correct, natural translations and some clearly wrong ones. We need at least 5 of each per language.</p>
+      <select id="calLang" class="input-field"></select>
+      <input id="calEn" type="text" maxlength="300" class="input-field" placeholder="English sentence" />
+      <textarea id="calTr" rows="2" maxlength="400" class="input-field resize-none" placeholder="Translation in that language"></textarea>
+      <select id="calGood" class="input-field">
+        <option value="true">✔ This translation is correct and natural</option>
+        <option value="false">✕ This translation is wrong</option>
+      </select>
+      <p id="calMsg" class="hidden text-xs"></p>
+      <button id="calAdd" class="btn-primary w-full py-2.5 rounded-lg text-sm">Add example</button>
+    </div>
     <div id="adminBox" class="hidden glass p-5 space-y-3" style="border-color:rgba(251,191,36,.4)">
       <h2 class="text-base font-bold text-white">Sample dataset builder (admin)</h2>
       <p class="text-xs text-slate-300">Builds the sample JSON from verified translations whose authors agreed to show them, without names. Paste the result over <code class="text-amber-300">window.APEX_SAMPLE</code> in index.html.</p>

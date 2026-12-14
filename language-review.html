@@ -229,7 +229,8 @@
     if (!session) { show('stLogin'); return; }
     show('stMain');
     try { const r = await db.rpc('is_admin'); if (r.data === true) $('adminBox').classList.remove('hidden'); } catch (e) {}
-    await loadQueue();
+    await loadQueue();,
+    loadCal();
   })();
 </script>
 </body>

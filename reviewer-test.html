@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Become a Reviewer — Apex Task Studio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family:'Inter',system-ui,sans-serif; background:#0a0f1a; color:#f1f5f9; min-height:100vh;
+         background-image:radial-gradient(circle at 20% 0%,rgba(139,92,246,.14) 0%,transparent 50%); }
+  .glass { background:rgba(17,24,39,.7); backdrop-filter:blur(14px); border:1px solid rgba(139,92,246,.25); border-radius:1.25rem; }
+  .btn-primary { background:linear-gradient(135deg,#8b5cf6,#06b6d4); color:#fff; font-weight:600; }
+  .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-ghost { background:rgba(139,92,246,.08); border:1px solid rgba(139,92,246,.3); color:#c4b5fd; }
+  .pick { padding:.6rem; border-radius:.6rem; font-size:.8rem; font-weight:600; border:1.5px solid rgba(148,163,184,.3); color:#cbd5e1; background:rgba(15,23,42,.6); }
+  .pick.good.on { background:rgba(16,185,129,.2); border-color:#10b981; color:#6ee7b7; }
+  .pick.bad.on { background:rgba(239,68,68,.15); border-color:#ef4444; color:#fca5a5; }
+  .hidden { display:none !important; }
+  .spinner { border:3px solid rgba(139,92,246,.18); border-top-color:#8b5cf6; border-radius:50%; width:32px; height:32px; animation:spin .9s linear infinite; margin:0 auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="max-w-xl mx-auto p-4 pb-16">
+
+  <div class="flex items-center justify-between py-3">
+    <a href="/language-verify.html" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold no-underline">← Back</a>
+    <a href="/language-review.html" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold no-underline">Review tests →</a>
+  </div>
+
+  <div class="text-center mt-2 mb-5">
+    <p class="text-4xl">💎</p>
+    <h1 class="text-2xl font-extrabold text-white mt-1">Become a Reviewer</h1>
+    <p class="text-xs text-violet-200/70 mt-2">Elite speakers can review language tests for their own language.</p>
+  </div>
+
+  <div id="stLoading" class="glass p-8 text-center"><div class="spinner"></div><p class="text-sm text-violet-200/70 mt-4">Loading...</p></div>
+
+  <div id="stLogin" class="glass p-6 text-center hidden">
+    <p class="text-3xl mb-2">🔐</p>
+    <h2 class="text-lg font-bold text-white">Log in first</h2>
+    <a href="/index.html?login=true&next=/language-verify.html" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-4">Go to login</a>
+  </div>
+
+  <div id="stList" class="hidden space-y-3">
+    <div class="glass p-4"><p class="text-xs text-slate-300 leading-relaxed">To review, reach <b class="text-white">Elite</b> in your language (100 reviewed tasks at 97%+, or promotion by Apex), then pass a short test: 10 translations, mark each one Good or Bad. You need 9 right.</p></div>
+    <div id="langs" class="space-y-3"></div>
+  </div>
+
+  <div id="stTest" class="hidden">
+    <p id="testTitle" class="text-sm font-bold text-white mb-1"></p>
+    <p class="text-xs text-slate-400 mb-3">Is each translation correct and natural? Mark Good or Bad.</p>
+    <div id="testItems" class="space-y-3"></div>
+    <p id="testMsg" class="hidden text-xs mt-3"></p>
+    <button id="testSubmit" class="btn-primary w-full py-3 rounded-xl text-sm mt-3" disabled>Submit test</button>
+    <button id="testCancel" class="btn-ghost w-full py-2.5 rounded-xl text-xs mt-2">Cancel</button>
+  </div>
+
+  <div id="stResult" class="hidden glass p-6 text-center">
+    <p id="resIcon" class="text-4xl mb-2"></p>
+    <h2 id="resTitle" class="text-lg font-bold text-white"></h2>
+    <p id="resText" class="text-xs text-slate-300 mt-2"></p>
+    <button id="resBack" class="btn-primary w-full py-3 rounded-xl text-sm mt-4">Back</button>
+  </div>
+
+</div>
+
+<script>
+  function apxFail(msg) {
+    var l = document.getElementById('stLoading');
+    if (l && !l.classList.contains('hidden')) {
+      l.innerHTML = '<p class="text-sm text-red-300">The page could not start.</p><p class="text-xs text-slate-400 mt-2">' + msg + '</p>';
+    }
+  }
+  window.addEventListener('error', function (e) { apxFail(e.message || 'Script error'); });
+  window.addEventListener('unhandledrejection', function (e) { apxFail(String((e.reason && e.reason.message) || e.reason)); });
+  setTimeout(function () { apxFail('It took too long. Check your internet and refresh.'); }, 10000);
+</script>
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+  const db = createClient(
+    'https://dwdtvasykhorrvmwmnhb.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk',
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+  );
+
+  const $ = (id) => document.getElementById(id);
+  const STEPS = ['stLoading', 'stLogin', 'stList', 'stTest', 'stResult'];
+  function show(id) { STEPS.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  let progress = [], revLangs = new Set(), items = [], answers = {}, testLang = '';
+
+  async function loadAll() {
+    const [p, r] = await Promise.all([db.rpc('my_language_progress'), db.rpc('my_reviewer_languages')]);
+    progress = p.data || [];
+    revLangs = new Set((r.data || []).map(x => x.language));
+    renderList();
+  }
+
+  function renderList() {
+    if (!progress.length) {
+      $('langs').innerHTML = '<p class="glass p-5 text-center text-xs text-slate-300">You have no verified language yet. <a href="/language-verify.html" class="underline text-violet-300">Verify one first</a>.</p>';
+      return;
+    }
+    $('langs').innerHTML = progress.map(l => {
+      let body;
+      if (revLangs.has(l.language)) {
+        body = '<p class="text-xs text-emerald-300 mt-2">✔ You are a reviewer for this language.</p>' +
+               '<a href="/language-review.html" class="btn-primary block text-center py-2.5 rounded-lg text-xs mt-2 no-underline">Open review queue</a>';
+      } else if (l.tier === 'elite') {
+        body = '<button data-start="' + esc(l.language) + '" class="btn-primary w-full py-2.5 rounded-lg text-xs mt-2">Take the reviewer test</button>';
+      } else {
+        body = '<p class="text-xs text-slate-400 mt-2">Reach Elite first. You have ' + l.reviewed + ' reviewed task' + (l.reviewed === 1 ? '' : 's') + ' in this language (100 needed at 97%+).</p>';
+      }
+      return '<div class="glass p-4"><p class="text-sm font-bold text-white">' + esc(l.language) +
+             ' <span class="text-[11px] text-violet-300 font-normal">· ' + esc(l.tier) + '</span></p>' + body + '</div>';
+    }).join('');
+  }
+
+  $('langs').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-start]');
+    if (!b) return;
+    b.disabled = true;
+    const lang = b.getAttribute('data-start');
+    const { data, error } = await db.rpc('calibration_start', { p_lang: lang });
+    b.disabled = false;
+    if (error) { alert(error.message); return; }
+    testLang = lang; answers = {};
+    items = data.map(x => x).sort(() => Math.random() - 0.5);
+    renderTest();
+    show('stTest');
+  });
+
+  function renderTest() {
+    $('testTitle').textContent = testLang + ' reviewer test';
+    $('testMsg').classList.add('hidden');
+    $('testItems').innerHTML = items.map((it, i) => `
+      <div class="glass p-4">
+        <p class="text-[11px] text-slate-400">${i + 1} of ${items.length} · English</p>
+        <p class="text-sm text-slate-200 mt-0.5">${esc(it.english)}</p>
+        <p class="text-[11px] text-slate-400 mt-2">${esc(testLang)} translation</p>
+        <p class="text-sm font-semibold text-white mt-0.5">${esc(it.translation)}</p>
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button data-id="${it.id}" data-v="true" class="pick good">✔ Good</button>
+          <button data-id="${it.id}" data-v="false" class="pick bad">✕ Bad</button>
+        </div>
+      </div>`).join('');
+    $('testSubmit').disabled = true;
+  }
+
+  $('testItems').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-id]');
+    if (!b) return;
+    answers[b.getAttribute('data-id')] = b.getAttribute('data-v') === 'true';
+    b.parentElement.querySelectorAll('.pick').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    $('testSubmit').disabled = Object.keys(answers).length !== items.length;
+  });
+
+  $('testSubmit').addEventListener('click', async () => {
+    $('testSubmit').disabled = true;
+    const { data, error } = await db.rpc('calibration_submit', { p_lang: testLang, p_answers: answers });
+    if (error) {
+      $('testMsg').textContent = error.message;
+      $('testMsg').className = 'text-xs mt-3 text-red-400';
+      $('testSubmit').disabled = false;
+      return;
+    }
+    $('resIcon').textContent = data.passed ? '🎉' : '👂';
+    $('resTitle').textContent = data.score + ' / ' + data.total + (data.passed ? ' — you passed!' : ' — not this time');
+    $('resText').textContent = data.passed
+      ? 'You are now a reviewer for ' + testLang + '. Your approvals count, and every language needs two reviewers to agree.'
+      : 'You need 9 correct. You can try again after 24 hours.';
+    show('stResult');
+  });
+
+  $('testCancel').addEventListener('click', () => show('stList'));
+  $('resBack').addEventListener('click', async () => { await loadAll(); show('stList'); });
+
+  (async function init() {
+    let session = null;
+    try { session = (await db.auth.getSession()).data.session; } catch (e) {}
+    if (!session) { show('stLogin'); return; }
+    try { await loadAll(); } catch (e) {}
+    show('stList');
+  })();
+</script>
+</body>
+</html>

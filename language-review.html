@@ -150,14 +150,9 @@
     el.querySelectorAll('button').forEach(x => x.disabled = true);
     
     // PASS THE TIER TO THE RPC
-    const { error } = await db.rpc('review_language', { 
-      p_id: id, 
-      p_approve: approve, 
-      p_note: note,
-      p_tier: approve ? tier : null 
-    });
-    
+        const { data: res, error } = await db.rpc('review_language', { p_id: id, p_approve: approve, p_note: note });
     if (error) { alert(error.message); el.querySelectorAll('button').forEach(x => x.disabled = false); return; }
+    if (res === 'waiting') alert('Your approval is saved. One more reviewer (or the admin) must approve before this language is verified.');
     loadQueue();
   });
 

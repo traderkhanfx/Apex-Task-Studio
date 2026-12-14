@@ -102,6 +102,7 @@
           <p class="text-base font-bold text-white">${esc(w.language)}${w.dialect ? ' <span class="text-[11px] text-slate-400 font-normal">· ' + esc(w.dialect) + '</span>' : ''}</p>
           <span class="text-[10px] text-slate-500">${new Date(w.submitted_at).toLocaleDateString()}</span>
         </div>
+              <p class="text-[11px] text-amber-300 mt-2">Approvals so far: ${w.approvals}/2 · two reviewers (or the admin) must approve</p>  
         <div class="space-y-3 mt-3">${items}</div>
         
         <!-- NEW TIER SELECTOR -->

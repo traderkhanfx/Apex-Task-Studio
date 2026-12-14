@@ -207,7 +207,22 @@
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'apex_sample.json'; a.click();
   });
-
+  async function loadCal() {
+    const { data } = await db.rpc('my_reviewer_languages');
+    if (!data || !data.length) return;
+    $('calLang').innerHTML = data.map(r => `<option>${esc(r.language)}</option>`).join('');
+    $('calBox').classList.remove('hidden');
+  }
+  $('calAdd').addEventListener('click', async () => {
+    const m = $('calMsg'); m.className = 'hidden';
+    const en = $('calEn').value.trim(), tr = $('calTr').value.trim();
+    if (en.length < 3 || !tr) { m.textContent = 'Fill in both fields.'; m.className = 'text-xs text-red-400'; return; }
+    const { error } = await db.rpc('add_calibration_item', { p_language: $('calLang').value, p_english: en, p_translation: tr, p_good: $('calGood').value === 'true' });
+    if (error) { m.textContent = error.message; m.className = 'text-xs text-red-400'; return; }
+    $('calEn').value = ''; $('calTr').value = '';
+    m.textContent = '✅ Added.'; m.className = 'text-xs text-emerald-300';
+  });
+  
   (async function init() {
     let session = null;
     try { session = (await db.auth.getSession()).data.session; } catch (e) {}

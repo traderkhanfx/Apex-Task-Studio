@@ -3003,9 +3003,13 @@ err.textContent = 'Could not submit: ' + (e && e.message ? e.message : e);
   <script>
 window.goReferrals = function () {
   var card = document.getElementById('apxRefCard');
+  if (card) {
+    card.classList.remove('hidden');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   var banner = document.getElementById('apxPromoBanner');
-  var target = (card && !card.classList.contains('hidden')) ? card : banner;
-  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
   </script>
   

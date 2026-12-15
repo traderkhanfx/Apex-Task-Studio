@@ -1713,7 +1713,7 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
   const email = document.getElementById('signupEmail').value.trim();
   const mpesa_phone = document.getElementById('signupPhone').value.trim();
   const password = document.getElementById('signupPassword').value;
-    const referred_by = document.getElementById('signupReferral').value.trim();
+     const referred_by = (localStorage.getItem('apx_ref_pending') || document.getElementById('signupReferral').value.trim()).toUpperCase();  
 
   if (!full_name || !email || !mpesa_phone || !password) {
     toast('Please fill in all fields.', true);

@@ -2587,12 +2587,8 @@ window.verifyMfa = verifyMfa;
 <script>
 (function () {
   /* ── CHANGE THESE TWO VALUES ONLY ── */
-  const CFG = {
-    FEE: 100,
-    BONUS: 50,
-    REFEREE_BONUS: 0,            // set to 50 if the NEW user should also receive KSh 50
-    MPESA_NUMBER: '0719 131 174', // ← your real M-Pesa number
-    MPESA_NAME: 'ABSA NEXT'
+   const CFG = {
+    COMMISSION_RATE: 5
   };
 
   const $ = (id) => document.getElementById(id);

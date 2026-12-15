@@ -2625,27 +2625,30 @@ window.verifyMfa = verifyMfa;
   }
 
   /* Capture ?ref=CODE from the link and auto-fill */
+function lockPendingRef() {
+  const code = localStorage.getItem(LS_PENDING);
+  if (!code) return;
+  const refInput = document.getElementById('signupReferral');
+  if (refInput) {
+    refInput.value = code;
+    refInput.readOnly = true;
+    refInput.setAttribute('aria-readonly', 'true');
+    refInput.classList.add('opacity-70', 'cursor-not-allowed');
+    refInput.title = 'Locked: you joined through a friend\'s invite link';
+  }
+}
+
 try {
   const r = new URLSearchParams(location.search).get('ref');
   if (r) {
     const code = r.trim().toUpperCase();
     localStorage.setItem(LS_PENDING, code);
-    
-    // Auto-fill the box and open the Sign Up tab
-    document.addEventListener('DOMContentLoaded', () => {
-            const refInput = document.getElementById('signupReferral');
-      if (refInput) {
-        refInput.value = code;
-        refInput.readOnly = true;
-        refInput.classList.add('opacity-70', 'cursor-not-allowed');
-        refInput.title = 'Locked: you joined through a friend\'s invite link';
-      }
-      if (window.switchAuthTab) {
-        window.switchAuthTab('signup');
-      }
-    });
+    lockPendingRef();
+    if (window.switchAuthTab) window.switchAuthTab('signup');
   }
 } catch (e) {}
+
+document.addEventListener('DOMContentLoaded', lockPendingRef);
 
   /* Add optional referral field to the signup form */
   function injectSignupField() {

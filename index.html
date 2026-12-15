@@ -2746,16 +2746,11 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
     if (userProfile.referral_code && code === userProfile.referral_code) { localStorage.removeItem(LS_PENDING); return; }
         const { data, error } = await d.rpc('claim_referral', { ref_code: code, me_id: userProfile.id });
     if (error) return;
-    if (data && data.ok) {
-      localStorage.setItem(doneKey, '1');
-      localStorage.removeItem(LS_PENDING);
-      if (CFG.REFEREE_BONUS > 0) {
-        await d.from('profiles').update({ balance: (Number(fresh.balance) || 0) + CFG.REFEREE_BONUS }).eq('id', userProfile.id);
-        toast('🎉 Welcome bonus: KSh ' + CFG.REFEREE_BONUS + ' added!', true);
-      } else {
-        toast('🎉 Referral applied — ' + (data.referrer || 'your friend') + ' earned KSh ' + data.bonus, true);
-      }
-      sync();
+       if (data && data.ok) {
+        localStorage.setItem(doneKey, '1');
+        localStorage.removeItem(LS_PENDING);
+        toast('🎉 Referral applied — your friend is now linked to your account.', true);
+        sync();
     } else if (data && (data.msg === 'invalid_code' || data.msg === 'self_referral')) {
       localStorage.removeItem(LS_PENDING);
     }

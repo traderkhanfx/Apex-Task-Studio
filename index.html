@@ -2777,12 +2777,13 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
         const badge = $('proBadge');
         if (badge) badge.classList.toggle('hidden', !fresh.is_verified);
       }
-      const req = userProfile.referral_active ? null : await latestRequest();
-      card.classList.remove('hidden');
-      render(req);
-    } catch (e) {
-      card.classList.remove('hidden');
-      render(null);
+              await ensureCode();
+        await maybeClaim(fresh || {});
+        card.classList.remove('hidden');
+        await render();
+      } catch (e) {
+        card.classList.remove('hidden');
+        await render();
     } finally { busy = false; }
   }
 

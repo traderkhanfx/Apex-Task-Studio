@@ -2695,7 +2695,6 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
       .order('created_at', { ascending: false }).limit(1);
     return data && data[0] ? data[0] : null;
   }
-
   async function render() {
     const body = $('apxRefBody'), pill = $('apxRefStatus');
     const cardEl = $('apxRefCard'), promo = $('apxPromoBanner');
@@ -2709,23 +2708,30 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
     }
 
     const d = getDB();
-    let totalEarned = 0;
-
+    let st = null;
     try {
-      const { data: comms } = await d.from('referral_commissions')
-        .select('amount')
-        .eq('referrer_id', userProfile.id);
-      if (comms) totalEarned = comms.reduce((s, c) => s + Number(c.amount || 0), 0);
+      const r = await d.rpc('my_referral_stats');
+      if (!r.error) st = r.data;
     } catch (e) {}
+
+    const rates = ((st && st.rates) || []).filter(function (x) { return x.active; });
+    const levels = (st && st.levels) || [];
+    const total = st ? Number(st.total || 0) : 0;
+
+    const rows = rates.map(function (r) {
+      const lv = levels.find(function (l) { return l.level === r.level; }) || { friends: 0, earned: 0 };
+      return '<div class="flex items-center justify-between text-xs py-2 border-b border-slate-700/60">' +
+        '<span class="text-slate-300">Level ' + r.level + ' <span class="text-slate-500">(' + r.pct + '%)</span></span>' +
+        '<span class="text-slate-400">' + lv.friends + ' people</span>' +
+        '<span class="font-bold text-emerald-400">$' + Number(lv.earned).toFixed(2) + '</span></div>';
+    }).join('');
 
     const link = myLink(userProfile.referral_code || '');
     const msg = encodeURIComponent('Join Apex Task Studio and start earning! Register with my link: ' + link);
 
     body.innerHTML =
-      '<div class="grid grid-cols-2 gap-3 mb-4">' +
-        '<div class="rounded-xl bg-slate-800/80 border border-slate-700 p-3 text-center"><p class="text-2xl font-extrabold text-emerald-400">$' + totalEarned.toFixed(2) + '</p><p class="text-[11px] text-slate-400 mt-0.5">Commission earned</p></div>' +
-        '<div class="rounded-xl bg-slate-800/80 border border-slate-700 p-3 text-center"><p class="text-2xl font-extrabold text-white">5%</p><p class="text-[11px] text-slate-400 mt-0.5">Lifetime rate</p></div>' +
-      '</div>' +
+      '<div class="rounded-xl bg-slate-800/80 border border-slate-700 p-3 text-center mb-3"><p class="text-2xl font-extrabold text-emerald-400">$' + total.toFixed(2) + '</p><p class="text-[11px] text-slate-400 mt-0.5">Commission earned</p></div>' +
+      (rows ? '<div class="rounded-xl bg-slate-800/50 border border-slate-700 px-3 mb-4">' + rows + '</div>' : '') +
       '<label class="block text-xs font-semibold text-slate-400 mb-1.5">YOUR REFERRAL LINK</label>' +
       '<div class="flex gap-2 mb-3">' +
         '<input id="apxLinkBox" readonly value="' + link + '" class="flex-1 min-w-0 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 px-3 py-2.5 text-xs" />' +
@@ -2735,8 +2741,8 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
         '<a href="https://wa.me/?text=' + msg + '" target="_blank" rel="noopener" class="flex-1 text-center rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 text-[#25D366] hover:bg-[#25D366]/25 transition font-semibold py-2.5 text-sm">Share on WhatsApp</a>' +
         '<button data-apx-share class="flex-1 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 hover:border-emerald-500 transition font-semibold py-2.5 text-sm">More options</button>' +
       '</div>' +
-      '<p class="text-slate-500 text-[11px] mt-3">You earn <b class="text-emerald-400">5%</b> of every approved task payout your referred friends complete, forever. 100% free to join. Your code: <b class="text-slate-300">' + (userProfile.referral_code || '') + '</b></p>';
-  } 
+      '<p class="text-slate-500 text-[11px] mt-3">Level 1 is people who join with your link, level 2 is people they invite, level 3 is people those invite. Apex pays the commission when their work is approved. It is not taken from their pay, and it is not guaranteed. Free to join. Your code: <b class="text-slate-300">' + (userProfile.referral_code || '') + '</b></p>';
+  }
   async function maybeClaim(fresh) {
     const d = getDB();
     const code = localStorage.getItem(LS_PENDING);

@@ -1734,7 +1734,15 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
 
   const btn = document.getElementById('signupBtn');
   btn.disabled = true;
-  btn.textContent = 'Creating account...';
+ btn.textContent = 'Creating account...';
+  try {
+    const chk = await db.rpc('phone_available', { p_phone: mpesa_phone });
+    if (chk.data === false) {
+      toast('This M-Pesa number is already registered. One account per person.', true);
+      btn.disabled = false; btn.textContent = 'Create Account';
+      return;
+    }
+  } catch (e) {}
 
   try {
             const { data, error } = await db.auth.signUp({

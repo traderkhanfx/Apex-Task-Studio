@@ -1434,5 +1434,115 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 })();
 </script>
+ <!-- ===== JOB PAYMENTS (ESCROW) ===== -->
+<div id="apxEscAdmin" class="glass rounded-xl p-5 mb-8">
+  <div class="flex items-center justify-between gap-3 mb-2">
+    <h2 class="text-lg font-bold gold-text">💰 Job Payments</h2>
+    <button id="apxEsRefresh" class="btn-ghost-gold text-xs px-3 py-1.5 rounded-lg">↻ Refresh</button>
+  </div>
+  <p id="apxEsSummary" class="text-xs text-amber-300/70 mb-3"></p>
+  <div id="apxEsList" class="space-y-3"><p class="text-xs text-amber-300/50">Loading...</p></div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const getDB = () => (typeof db !== 'undefined' ? db : null);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const say = (m, err) => { if (typeof toast === 'function') toast(m, err); };
+  const kes = (n) => 'KSh ' + Number(n || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 });
+  let rows = [];
+
+  const BADGE = {
+    disputed: ['badge-rejected', 'DISPUTE'], funded: ['badge-pending', 'HELD'], delivered: ['badge-pending', 'DELIVERED'],
+    released: ['badge-accepted', 'RELEASED'], refunded: ['badge-accepted', 'REFUNDED']
+  };
+
+  async function load() {
+    const d = getDB(), list = $('apxEsList');
+    if (!d || !list) return;
+    const { data, error } = await d.rpc('admin_escrows');
+    if (error) { list.innerHTML = '<p class="text-xs text-red-400">' + esc(error.message) + '</p>'; return; }
+    rows = data || [];
+    const held = rows.filter(r => ['funded', 'delivered', 'disputed'].includes(r.status)).reduce((s, r) => s + Number(r.amount_kes), 0);
+    const fees = rows.filter(r => r.status === 'released').reduce((s, r) => s + Number(r.fee_kes), 0);
+    const refunds = rows.filter(r => Number(r.refund_kes) > 0 && !r.refund_paid).reduce((s, r) => s + Number(r.refund_kes), 0);
+    $('apxEsSummary').textContent = 'Held for clients: ' + kes(held) + ' · Apex fees earned: ' + kes(fees) + ' · Refunds still to send: ' + kes(refunds);
+    if (!rows.length) { list.innerHTML = '<p class="text-xs text-amber-300/50">No paid jobs yet.</p>'; return; }
+    list.innerHTML = rows.map(r => {
+      const b = BADGE[r.status] || ['badge-pending', esc(r.status).toUpperCase()];
+      const open = ['disputed', 'funded', 'delivered'].includes(r.status);
+      const refundDue = Number(r.refund_kes) > 0 && !r.refund_paid;
+      return '<div class="glass rounded-lg p-3">' +
+        '<div class="flex items-start justify-between gap-2"><div>' +
+          '<p class="text-sm font-bold text-white">' + esc(r.job_title) + '</p>' +
+          '<p class="text-xs text-amber-200/70">' + kes(r.amount_kes) + ' · worker gets ' + kes(r.worker_net_kes) + ' · Apex fee ' + kes(r.fee_kes) + '</p></div>' +
+          '<span class="badge ' + b[0] + '">' + b[1] + '</span></div>' +
+        '<p class="text-[11px] text-slate-300 mt-2">Client: ' + esc(r.client_name) + ' · ' + esc(r.client_email) + (r.client_phone ? ' · 📱 ' + esc(r.client_phone) : '') + '</p>' +
+        '<p class="text-[11px] text-slate-300">Worker: ' + esc(r.worker_name) + ' · ' + esc(r.worker_email) + '</p>' +
+        (r.status === 'delivered' && r.auto_release_at ? '<p class="text-[11px] text-amber-300/70">Auto-releases ' + new Date(r.auto_release_at).toLocaleString() + '</p>' : '') +
+        (r.dispute_reason ? '<p class="text-xs text-red-300 mt-2"><b>Dispute by ' + esc(r.dispute_by) + ':</b> ' + esc(r.dispute_reason) + '</p>' : '') +
+        (r.admin_note ? '<p class="text-xs text-amber-300 mt-1">Note: ' + esc(r.admin_note) + '</p>' : '') +
+        (refundDue ? '<p class="text-xs text-red-300 mt-2"><b>Refund due to client: ' + kes(r.refund_kes) + '</b></p>' : '') +
+        '<div class="flex flex-wrap gap-2 mt-3">' +
+          (open ? '<button data-es="release" data-id="' + r.id + '" class="btn-gold text-xs px-3 py-1.5 rounded-lg">Release to worker</button>' +
+                  '<button data-es="split" data-id="' + r.id + '" class="btn-ghost-gold text-xs px-3 py-1.5 rounded-lg">Split</button>' +
+                  '<button data-es="refund" data-id="' + r.id + '" class="bg-red-600/80 hover:bg-red-500 text-white text-xs px-3 py-1.5 rounded-lg font-bold">Refund client</button>' : '') +
+          (refundDue ? '<button data-es-paid="' + r.id + '" class="btn-gold text-xs px-3 py-1.5 rounded-lg">Mark refund sent</button>' : '') +
+          '<button data-es-chat="' + r.id + '" class="btn-ghost-gold text-xs px-3 py-1.5 rounded-lg">Show chat</button>' +
+        '</div><div id="apxEsChat' + r.id + '" class="hidden mt-3 space-y-1"></div></div>';
+    }).join('');
+  }
+
+  async function showChat(id) {
+    const r = rows.find(x => x.id === id), box = $('apxEsChat' + id);
+    if (!r || !box) return;
+    if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
+    const { data, error } = await getDB().from('messages').select('sender_id,body,created_at')
+      .eq('application_id', r.application_id).order('id');
+    box.classList.remove('hidden');
+    if (error) { box.innerHTML = '<p class="text-xs text-red-400">' + esc(error.message) + '</p>'; return; }
+    box.innerHTML = (data || []).length ? data.map(m =>
+      '<p class="text-xs text-slate-200"><b class="' + (m.sender_id === r.client_uid ? 'text-amber-300' : 'text-emerald-300') + '">' +
+      (m.sender_id === r.client_uid ? 'Client' : 'Worker') + ':</b> ' + esc(m.body) + ' <span class="text-slate-500">' + new Date(m.created_at).toLocaleString() + '</span></p>').join('')
+      : '<p class="text-xs text-slate-400">No messages.</p>';
+  }
+
+  document.addEventListener('click', async (e) => {
+    const d = getDB();
+    const c = e.target.closest('[data-es-chat]');
+    if (c) { showChat(Number(c.getAttribute('data-es-chat'))); return; }
+    const p = e.target.closest('[data-es-paid]');
+    if (p) {
+      if (!confirm('Have you sent the refund by M-Pesa?')) return;
+      const { error } = await d.rpc('admin_mark_refunded', { p_id: Number(p.getAttribute('data-es-paid')) });
+      say(error ? error.message : '✅ Marked.', !!error); load(); return;
+    }
+    if (e.target.closest('#apxEsRefresh')) { load(); return; }
+    const b = e.target.closest('[data-es]');
+    if (!b) return;
+    const act = b.getAttribute('data-es'), id = Number(b.getAttribute('data-id'));
+    let pct = null;
+    if (act === 'split') {
+      pct = Number(prompt('What percentage should the worker get? (1 to 99). The rest is refunded to the client.'));
+      if (!pct || pct < 1 || pct > 99) { say('Enter a number from 1 to 99.', true); return; }
+    }
+    const word = act === 'release' ? 'RELEASE the full payment to the worker' : act === 'refund' ? 'REFUND the client in full' : 'SPLIT: worker gets ' + pct + '%';
+    if (!confirm('Are you sure you want to ' + word + '? This cannot be undone.')) return;
+    const note = prompt('Short note for your records (optional):') || '';
+    const { error } = await d.rpc('admin_resolve_escrow', { p_id: id, p_action: act, p_worker_pct: pct, p_note: note });
+    say(error ? error.message : '✅ Done.', !!error);
+    load();
+  });
+
+  const panel = $('adminPanel'), box = $('apxEscAdmin');
+  if (panel && box) panel.appendChild(box);
+  if (typeof unlockPanel === 'function') {
+    const orig = window.unlockPanel;
+    window.unlockPanel = async function () { await orig(); load(); };
+  }
+  setInterval(load, 60000);
+})();
+</script>
 </body>
          </html>

@@ -181,6 +181,8 @@
     $('backLink').href = myRole === 'client' ? '/client-dashboard.html' : '/chat.html';
     show('stThread');
 
+    $('payLink').href = '/escrow.html?app=' + appId;
+    $('payLink').classList.toggle('hidden', !(appStatus === 'hired' || appStatus === 'completed'));
     const { data } = await db.from('messages').select('id,sender_id,body,created_at')
       .eq('application_id', appId).order('id');
     (data || []).forEach(addMessage);

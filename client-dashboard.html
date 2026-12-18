@@ -173,7 +173,8 @@
     } else if (a.status === 'hired') {
       actions = `
         <a href="/chat.html?app=${a.application_id}" class="btn-ghost block text-center w-full py-2 rounded-lg text-xs font-semibold mt-2 no-underline">💬 Message</a>
-        <button data-act="done" data-app="${a.application_id}" class="btn-primary w-full py-2 rounded-lg text-xs mt-2">Mark job as done</button>`;
+        <a href="/escrow.html?app=${a.application_id}" class="btn-primary block text-center w-full py-2 rounded-lg text-xs mt-2 no-underline">💰 Payment &amp; delivery</a>
+        <button data-act="done" data-app="${a.application_id}" class="btn-ghost w-full py-2 rounded-lg text-xs font-semibold mt-2">Mark as done without Apex payment</button>`;
     } else if (a.status === 'completed') {
       actions = a.rated
         ? '<p class="text-xs text-emerald-300 mt-3">You rated this worker ✓</p>'

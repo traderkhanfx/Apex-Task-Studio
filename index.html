@@ -3167,6 +3167,19 @@ s0.parentNode.insertBefore(s1,s0);
         });
       }
     } catch (e) {}
+    try {
+      var ea = await client.rpc('my_escrow_alerts');
+      (ea.data || []).forEach(function (x) {
+        var t = null, b = '';
+        if (x.status === 'funded' && x.my_role === 'worker') { t = '💰 Job paid'; b = 'The client has paid and Apex holds the money for "' + x.job_title + '". You can start.'; }
+        else if (x.status === 'delivered' && x.my_role === 'client') { t = '📦 Work delivered'; b = 'Check "' + x.job_title + '", then approve or open a dispute.'; }
+        else if (x.status === 'released' && x.my_role === 'worker') { t = '💸 Payment released'; b = 'You were paid for "' + x.job_title + '". It is in your balance.'; }
+        else if (x.status === 'released' && x.my_role === 'client') { t = '✅ Payment released'; b = 'The payment for "' + x.job_title + '" was released to the worker.'; }
+        else if (x.status === 'disputed') { t = '⚠️ Dispute open'; b = 'Apex is reviewing "' + x.job_title + '".'; }
+        else if (x.status === 'refunded') { t = '↩️ Payment refunded'; b = (x.my_role === 'client' ? 'Apex will send your refund by M-Pesa for "' : 'The client was refunded for "') + x.job_title + '".'; }
+        if (t) list.push({ id: 'esc-' + x.application_id + '-' + x.status, title: t, body: b, link: '/escrow.html?app=' + x.application_id, linkLabel: 'Open', created_at: x.at });
+      });
+    } catch (e) {}
     list.sort(function (x, y) { return new Date(y.created_at) - new Date(x.created_at); });
     items = list;
     renderBadge();

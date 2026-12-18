@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Payment &amp; Delivery — Apex Task Studio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family:'Inter',system-ui,sans-serif; background:#0a0f1a; color:#f1f5f9; min-height:100vh;
+         background-image:radial-gradient(circle at 20% 0%,rgba(16,185,129,.14) 0%,transparent 50%); }
+  .glass { background:rgba(17,24,39,.7); backdrop-filter:blur(14px); border:1px solid rgba(16,185,129,.2); border-radius:1.25rem; }
+  .input-field { width:100%; padding:.75rem .9rem; border-radius:.6rem; background:rgba(10,15,29,.8); border:1.5px solid rgba(16,185,129,.25); color:#fff; font-size:.9rem; outline:none; }
+  .input-field:focus { border-color:#10b981; }
+  .input-field::placeholder { color:rgba(110,231,183,.35); }
+  .btn-primary { background:linear-gradient(135deg,#10b981,#06b6d4); color:#fff; font-weight:600; }
+  .btn-ghost { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); color:#6ee7b7; }
+  .btn-red { background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.45); color:#fca5a5; font-weight:600; }
+  .btn-primary:disabled, .btn-ghost:disabled, .btn-red:disabled { opacity:.5; cursor:not-allowed; }
+  .badge { font-size:.65rem; padding:.25rem .65rem; border-radius:9999px; font-weight:600; display:inline-block; white-space:nowrap; }
+  .b-green { background:rgba(16,185,129,.15); color:#6ee7b7; border:1px solid rgba(16,185,129,.3); }
+  .b-amber { background:rgba(251,191,36,.15); color:#fbbf24; border:1px solid rgba(251,191,36,.3); }
+  .b-cyan { background:rgba(6,182,212,.15); color:#67e8f9; border:1px solid rgba(6,182,212,.3); }
+  .b-red { background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+  .b-slate { background:rgba(148,163,184,.12); color:#cbd5e1; border:1px solid rgba(148,163,184,.2); }
+  .hidden { display:none !important; }
+  .spinner { border:3px solid rgba(16,185,129,.18); border-top-color:#10b981; border-radius:50%; width:32px; height:32px; animation:spin .9s linear infinite; margin:0 auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="max-w-xl mx-auto p-4 pb-16">
+
+  <div class="flex items-center justify-between gap-2 py-3">
+    <a id="backLink" href="/index.html" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold no-underline">← Back</a>
+    <a id="chatLink" href="/chat.html" class="hidden btn-ghost px-4 py-2 rounded-full text-xs font-semibold no-underline">💬 Open chat</a>
+  </div>
+
+  <div class="text-center mt-2 mb-5">
+    <h1 class="text-2xl font-extrabold text-white">Payment &amp; Delivery</h1>
+    <p id="jobTitle" class="text-xs text-emerald-200/70 mt-2"></p>
+  </div>
+
+  <div id="stLoading" class="glass p-8 text-center"><div class="spinner"></div><p class="text-sm text-emerald-200/70 mt-4">Loading...</p></div>
+
+  <div id="stLogin" class="glass p-6 text-center hidden">
+    <p class="text-3xl mb-2">🔐</p>
+    <h2 class="text-lg font-bold text-white">Log in first</h2>
+    <p class="text-xs text-slate-300 mt-2">After you log in, open this job again from your Messages or My Jobs page.</p>
+    <a href="/index.html?login=true&next=/chat.html" class="btn-primary block w-full py-3 rounded-xl text-sm text-center no-underline mt-4">Go to login</a>
+  </div>
+
+  <div id="stMain" class="hidden space-y-3">
+    <div id="panel" class="glass p-5"></div>
+    <p id="err" class="hidden text-xs text-red-400"></p>
+    <div class="rounded-lg px-3 py-2" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3)">
+      <p class="text-[11px] text-amber-300/90">🔒 Pay only through this page. Never send money outside Apex. Apex holds the payment until the work is approved.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function apxFail(msg) {
+    var l = document.getElementById('stLoading');
+    if (l && !l.classList.contains('hidden')) {
+      l.innerHTML = '<p class="text-sm text-red-300">The page could not start.</p><p class="text-xs text-slate-400 mt-2">' + msg + '</p>';
+    }
+  }
+  window.addEventListener('error', function (e) { apxFail(e.message || 'Script error'); });
+  window.addEventListener('unhandledrejection', function (e) { apxFail(String((e.reason && e.reason.message) || e.reason)); });
+  setTimeout(function () { apxFail('It took too long. Check your internet and refresh.'); }, 10000);
+</script>
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+  const db = createClient(
+    'https://dwdtvasykhorrvmwmnhb.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk',
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+  );
+
+  const $ = (id) => document.getElementById(id);
+  const STEPS = ['stLoading', 'stLogin', 'stMain'];
+  function show(id) { STEPS.forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+  const kes = (n) => 'KSh ' + Number(n || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 });
+  const fmtDate = (t) => t ? new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
+
+  const appId = Number(new URLSearchParams(location.search).get('app')) || null;
+  let info = null, myPhone = '', busy = false, pollTimer = null;
+
+  const STATUS = {
+    none: ['Not priced yet', 'b-slate'], awaiting_payment: ['Waiting for payment', 'b-amber'],
+    funded: ['Paid and held by Apex', 'b-green'], delivered: ['Delivered', 'b-cyan'],
+    disputed: ['In dispute', 'b-red'], released: ['Released', 'b-green'],
+    refunded: ['Refunded', 'b-slate'], cancelled: ['Cancelled', 'b-slate']
+  };
+
+  function note(t) { return '<p class="text-sm text-slate-200 leading-relaxed">' + t + '</p>'; }
+  function warn(t) {
+    return '<div class="rounded-lg p-3 text-sm" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);color:#fde68a">' + t + '</div>';
+  }
+  function showErr(m) { $('err').textContent = m; $('err').classList.remove('hidden'); }
+  function clearErr() { $('err').classList.add('hidden'); }
+
+  function disputeUI() {
+    return '<button data-act="dispute-open" class="btn-red w-full py-2.5 rounded-xl text-xs mt-4">Open a dispute</button>' +
+      '<div id="disputeBox" class="hidden mt-3">' +
+      '<textarea id="disputeText" rows="3" maxlength="500" class="input-field resize-none" placeholder="Explain what went wrong (10 to 500 characters). Apex will read the chat and decide."></textarea>' +
+      '<button data-act="dispute-send" class="btn-red w-full py-2.5 rounded-xl text-xs mt-2">Send dispute to Apex</button></div>';
+  }
+  function reasonBox(e) {
+    return e.dispute_reason
+      ? '<div class="rounded-lg p-3 mt-3 text-xs text-slate-300" style="background:rgba(255,255,255,.04)"><b class="text-white">Reason given:</b><br>' + esc(e.dispute_reason) + '</div>'
+      : '';
+  }
+
+  function priceForm(label, val) {
+    return '<label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Agreed price (KSh)</label>' +
+      '<input id="amount" type="number" inputmode="numeric" min="50" max="150000" step="1" value="' + (val || '') + '" class="input-field" placeholder="e.g. 2000" />' +
+      '<p class="text-[11px] text-slate-400 mt-1">Between KSh 50 and KSh 150,000. Agree the price with the worker in the chat first.</p>' +
+      '<button data-act="price" class="btn-primary w-full py-3 rounded-xl text-sm mt-3">' + label + '</button>';
+  }
+
+  function clientView(e) {
+    const st = e.status;
+    if (st === 'none') {
+      if (e.app_status !== 'hired') return note('No payment was made through Apex for this job.');
+      return priceForm('Save price');
+    }
+    if (st === 'awaiting_payment') {
+      return note('Pay now and Apex holds the money. The worker starts after it is paid, and is paid only when you approve.') +
+        '<label class="text-xs text-emerald-200/70 font-medium block mb-1.5 mt-3">M-Pesa number to pay from</label>' +
+        '<input id="phone" type="tel" value="' + esc(myPhone) + '" class="input-field" />' +
+        '<button data-act="pay" class="btn-primary w-full py-3 rounded-xl text-sm mt-3">Pay ' + kes(e.amount_kes) + ' with M-Pesa</button>' +
+        '<p id="payNote" class="text-xs text-amber-300 mt-2"></p>' +
+        '<div class="border-t border-slate-700/60 mt-5 pt-4">' + priceForm('Change price', e.amount_kes) + '</div>';
+    }
+    if (st === 'funded') {
+      return note('The money is held by Apex and the worker can start now. When you are happy with the work, release the payment.') +
+        '<button data-act="release" class="btn-primary w-full py-3 rounded-xl text-sm mt-3">Approve &amp; release payment</button>' + disputeUI();
+    }
+    if (st === 'delivered') {
+      return note('The worker says the job is delivered. Please check it. If you do nothing, the payment is released automatically on <b class="text-white">' + fmtDate(e.auto_release_at) + '</b>.') +
+        '<button data-act="release" class="btn-primary w-full py-3 rounded-xl text-sm mt-3">Approve &amp; release payment</button>' + disputeUI();
+    }
+    if (st === 'disputed') return note('A dispute is open. Apex will read the chat and decide whether to release, refund or split the payment.') + reasonBox(e);
+    if (st === 'released') {
+      return note('The payment was released to the worker. Thank you!') +
+        '<a href="/client-dashboard.html" class="btn-ghost block text-center py-2.5 rounded-xl text-xs font-semibold mt-3 no-underline">Go to my jobs to rate the worker</a>';
+    }
+    if (st === 'refunded') return note('Apex decided to refund you. The refund will be sent to your registered M-Pesa number.');
+    return '';
+  }
+
+  function workerView(e) {
+    const st = e.status;
+    if (st === 'none') {
+      if (e.app_status !== 'hired') return note('No payment was made through Apex for this job.');
+      return warn('The client has not set a price yet. Please do not start work until this page says <b>Paid and held by Apex</b>.');
+    }
+    if (st === 'awaiting_payment') return warn('Waiting for the client to pay. Please do not start work until this page says <b>Paid and held by Apex</b>.');
+    if (st === 'funded') {
+      return note('The client has paid and Apex holds the money. You can start. When you finish, tap Mark as delivered.') +
+        '<button data-act="deliver" class="btn-primary w-full py-3 rounded-xl text-sm mt-3">Mark as delivered</button>' + disputeUI();
+    }
+    if (st === 'delivered') {
+      return note('Delivered. The client has until <b class="text-white">' + fmtDate(e.auto_release_at) + '</b> to approve. If they say nothing, you are paid automatically.') + disputeUI();
+    }
+    if (st === 'disputed') return note('A dispute is open. Apex will read the chat and decide. Please answer any questions in the chat.') + reasonBox(e);
+    if (st === 'released') return note('Paid! <b class="text-emerald-300">' + kes(e.worker_net_kes) + '</b> was added to your Available Balance. You can withdraw it from Home.');
+    if (st === 'refunded') return note('Apex refunded the client for this job.');
+    return '';
+  }
+
+  function render() {
+    const e = info, client = e.my_role === 'client';
+    $('jobTitle').textContent = e.job_title + ' · ' + (client ? 'Worker: ' : 'Client: ') + (e.other_name || '');
+    $('chatLink').href = '/chat.html?app=' + appId;
+    $('chatLink').classList.remove('hidden');
+    $('backLink').href = client ? '/client-dashboard.html' : '/chat.html?app=' + appId;
+
+    const s = STATUS[e.status] || [e.status, 'b-slate'];
+    const net = Number(e.worker_net_kes || 0), fee = Number(e.fee_kes || 0), pct = Number(e.fee_pct || 0);
+    let h = '<div class="flex items-center justify-between gap-2">' +
+      '<p class="text-xl font-extrabold text-white">' + (e.amount_kes ? kes(e.amount_kes) : 'No price yet') + '</p>' +
+      '<span class="badge ' + s[1] + '">' + s[0] + '</span></div>';
+    if (e.amount_kes) {
+      h += client
+        ? '<p class="text-[11px] text-slate-400 mt-1">The worker receives ' + kes(net) + ' after Apex\'s ' + pct + '% fee (' + kes(fee) + ').</p>'
+        : '<p class="text-[11px] text-slate-400 mt-1">You receive <b class="text-emerald-300">' + kes(net) + '</b> after Apex\'s ' + pct + '% fee (' + kes(fee) + ').</p>';
+    }
+    h += '<div class="mt-4">' + (client ? clientView(e) : workerView(e)) + '</div>';
+    $('panel').innerHTML = h;
+  }
+
+  async function load() {
+    const { data, error } = await db.rpc('escrow_info', { p_app: appId });
+    if (error || !data || !data.length) {
+      show('stMain');
+      $('panel').innerHTML = note('This job was not found, or it is not yours.');
+      return;
+    }
+    info = data[0];
+    render();
+  }
+
+  async function silentCheck() {
+    if (!info || busy) return;
+    const { data } = await db.rpc('escrow_info', { p_app: appId });
+    const n = data && data[0];
+    if (n && (n.status !== info.status || n.amount_kes !== info.amount_kes)) { info = n; render(); }
+  }
+
+  async function fnError(error) {
+    try {
+      if (error.context && typeof error.context.json === 'function') {
+        const j = await error.context.json();
+        if (j && j.error) return j.error;
+      }
+    } catch (e) {}
+    return 'Could not start the payment. Please try again.';
+  }
+
+  function waitForFunding() {
+    let tries = 0;
+    clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      tries++;
+      const { data } = await db.rpc('escrow_info', { p_app: appId });
+      const n = data && data[0];
+      if (n && n.status !== 'awaiting_payment') { clearInterval(pollTimer); info = n; render(); return; }
+      if (tries >= 36) {
+        clearInterval(pollTimer);
+        const p = $('payNote');
+        if (p) p.textContent = 'We have not received the payment yet. If you paid, wait a minute and refresh this page.';
+      }
+    }, 5000);
+  }
+
+  $('panel').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button[data-act]');
+    if (!b || busy) return;
+    const act = b.getAttribute('data-act');
+    clearErr();
+    if (act === 'dispute-open') { $('disputeBox').classList.toggle('hidden'); return; }
+    busy = true; b.disabled = true;
+    try {
+      if (act === 'price') {
+        const amt = Math.round(Number($('amount').value));
+        if (!amt || amt < 50 || amt > 150000) throw new Error('Enter an amount between KSh 50 and KSh 150,000.');
+        const { error } = await db.rpc('escrow_create', { p_app: appId, p_amount: amt });
+        if (error) throw error;
+        await load();
+      } else if (act === 'pay') {
+        const phone = $('phone').value.trim();
+        if (phone.replace(/\D/g, '').length < 9) throw new Error('Enter your M-Pesa number.');
+        const { data, error } = await db.functions.invoke('escrow-pay', { body: { escrow_id: info.escrow_id, phone } });
+        if (error) throw new Error(await fnError(error));
+        if (data && data.error) throw new Error(data.error);
+        $('payNote').textContent = 'Check your phone and enter your M-Pesa PIN to pay ' + kes(info.amount_kes) + '. This page updates by itself.';
+        waitForFunding();
+      } else if (act === 'release') {
+        if (!confirm('Release ' + kes(info.amount_kes) + ' to the worker? This cannot be undone.')) return;
+        const { error } = await db.rpc('escrow_release', { p_app: appId });
+        if (error) throw error;
+        await load();
+      } else if (act === 'deliver') {
+        if (!confirm('Mark this job as delivered? The client will then have 3 days to approve.')) return;
+        const { error } = await db.rpc('escrow_deliver', { p_app: appId });
+        if (error) throw error;
+        await load();
+      } else if (act === 'dispute-send') {
+        const reason = $('disputeText').value.trim();
+        if (reason.length < 10) throw new Error('Please explain the problem in at least 10 characters.');
+        if (!confirm('Send this dispute to Apex? Apex will read the chat and decide.')) return;
+        const { error } = await db.rpc('escrow_dispute', { p_app: appId, p_reason: reason });
+        if (error) throw error;
+        await load();
+      }
+    } catch (e) {
+      showErr(e.message || String(e));
+    } finally {
+      busy = false; b.disabled = false;
+    }
+  });
+
+  (async function init() {
+    let session = null;
+    try { session = (await db.auth.getSession()).data.session; } catch (e) {}
+    if (!session) { show('stLogin'); return; }
+    if (!appId) {
+      show('stMain');
+      $('panel').innerHTML = note('Open this page from your <a href="/chat.html" class="underline text-emerald-300">Messages</a> or your <a href="/client-dashboard.html" class="underline text-emerald-300">My Jobs</a> page.');
+      return;
+    }
+    try {
+      const { data } = await db.from('profiles').select('mpesa_phone').eq('email', session.user.email).maybeSingle();
+      myPhone = (data && data.mpesa_phone) || '';
+    } catch (e) {}
+    show('stMain');
+    await load();
+    setInterval(silentCheck, 20000);
+  })();
+</script>
+</body>
+</html>

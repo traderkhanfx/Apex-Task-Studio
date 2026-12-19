@@ -1502,10 +1502,40 @@
   // ============================================================
  async function loadProfile() {
   try {
+    // === Handle Google OAuth callback ===
+    const qp = new URLSearchParams(window.location.search);
+    const hp = new URLSearchParams(window.location.hash.substring(1));
+
+    const oauthErr = qp.get('error_description') || qp.get('error');
+    if (oauthErr) {
+      toast('Google sign-in failed: ' + oauthErr, true);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+
+    // PKCE flow (?code=...)
+    const code = qp.get('code');
+    if (code) {
+      try {
+        await db.auth.exchangeCodeForSession(code);
+        window.history.replaceState({}, '', window.location.pathname);
+      } catch (e) { console.warn('PKCE exchange failed:', e); }
+    }
+
+    // Implicit flow (#access_token=...&refresh_token=...)
+    const at = hp.get('access_token');
+    const rt = hp.get('refresh_token');
+    if (at && rt) {
+      try {
+        await db.auth.setSession({ access_token: at, refresh_token: rt });
+        window.history.replaceState({}, '', window.location.pathname);
+      } catch (e) { console.warn('Implicit setSession failed:', e); }
+    }
+
     const { data: { session } } = await db.auth.getSession();
 
     if (session && session.user) {
       const email = session.user.email;
+      const meta = session.user.user_metadata || {};
       let profile = lsGet(STORAGE_KEYS.PROFILE, null);
 
       if (!profile || profile.email !== email) {
@@ -1514,6 +1544,7 @@
           .select('*')
           .eq('email', email)
           .maybeSingle();
+
         if (data && data.full_name) {
           profile = {
             full_name: data.full_name,
@@ -1521,6 +1552,17 @@
             mpesa_phone: data.mpesa_phone || ''
           };
           lsSet(STORAGE_KEYS.PROFILE, profile);
+        } else if (meta.full_name || meta.name) {
+          // First Google sign-in — auto-create the profiles row
+          const googleName = meta.full_name || meta.name || email.split('@')[0];
+          const newProfile = { full_name: googleName, email: email, mpesa_phone: '' };
+          try {
+            await db.from('profiles').insert([newProfile]);
+            profile = newProfile;
+            lsSet(STORAGE_KEYS.PROFILE, profile);
+          } catch (e) {
+            console.warn('Auto profile creation failed:', e);
+          }
         }
       }
 

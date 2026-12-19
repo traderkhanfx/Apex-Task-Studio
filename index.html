@@ -1556,7 +1556,8 @@ window.apexCameBackFromGoogle = !!(qp.get('code') || hp.get('access_token'));
         } else if (meta.full_name || meta.name) {
           // First Google sign-in — auto-create the profiles row
           const googleName = meta.full_name || meta.name || email.split('@')[0];
-          const newProfile = { full_name: googleName, email: email, mpesa_phone: '' };
+          const refCode = (localStorage.getItem('apx_ref_pending') || '').toUpperCase();
+          const newProfile = { full_name: googleName, email: email, mpesa_phone: '', referred_by: refCode };
           try {
             await db.from('profiles').insert([newProfile]);
             profile = newProfile;

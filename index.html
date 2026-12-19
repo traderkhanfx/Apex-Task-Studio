@@ -2635,6 +2635,14 @@ window.verifyMfa = verifyMfa;
 
   // Show the landing screen to visitors who are not logged in
   document.addEventListener('DOMContentLoaded', async () => {
+    // Coming back from Google? Wait until that sign-in has finished before deciding.
+    const cameBackFromGoogle = /[?&#](code|access_token|error_description|error)=/.test(location.search + location.hash);
+    if (cameBackFromGoogle && !window.apexAuthDone) {
+      await new Promise(function (resolve) {
+        window.addEventListener('apex-auth-ready', resolve, { once: true });
+        setTimeout(resolve, 8000);
+      });
+    }
     await checkSession();
     if (!loggedIn) openLanding();
   });

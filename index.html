@@ -1505,7 +1505,8 @@
     // === Handle Google OAuth callback ===
     const qp = new URLSearchParams(window.location.search);
     const hp = new URLSearchParams(window.location.hash.substring(1));
-
+window.apexCameBackFromGoogle = !!(qp.get('code') || hp.get('access_token'));
+    
     const oauthErr = qp.get('error_description') || qp.get('error');
     if (oauthErr) {
       toast('Google sign-in failed: ' + oauthErr, true);

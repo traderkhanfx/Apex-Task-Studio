@@ -1802,6 +1802,19 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
   }
 });
 
+  // ---- GOOGLE SIGN IN ----
+async function signInWithGoogle() {
+  try {
+    const { error } = await db.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + '/' }
+    });
+    if (error) toast('Google sign-in failed: ' + error.message, true);
+  } catch (e) {
+    toast('Google sign-in failed: ' + (e.message || e), true);
+  }
+}
+window.signInWithGoogle = signInWithGoogle;
 // ---- LOGIN ----
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();

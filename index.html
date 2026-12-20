@@ -1644,6 +1644,30 @@ function applyProfileToUI() {
   if (!userProfile.mpesa_phone) openModal('phoneModal');
 }
 
+  async function savePhoneModal() {
+  const input = document.getElementById('phoneModalInput');
+  const err = document.getElementById('phoneModalErr');
+  const btn = document.getElementById('phoneModalBtn');
+  err.classList.add('hidden');
+  const v = input.value.trim();
+  if (v.replace(/\D/g, '').length < 9) { err.textContent = 'Enter a valid M-Pesa number.'; err.classList.remove('hidden'); return; }
+  btn.disabled = true;
+  try {
+    const { data, error } = await db.rpc('set_my_mpesa_phone', { p_phone: v });
+    if (error) throw error;
+    userProfile.mpesa_phone = data;
+    lsSet(STORAGE_KEYS.PROFILE, userProfile);
+    applyProfileToUI();
+    closeModal('phoneModal');
+    toast('✅ M-Pesa number saved.');
+  } catch (e) {
+    err.textContent = e.message || 'Could not save the number.';
+    err.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+  }
+}
+window.savePhoneModal = savePhoneModal;
 function switchAuthTab(tab) {
   const tabLogin = document.getElementById('tabLogin');
   const tabSignup = document.getElementById('tabSignup');

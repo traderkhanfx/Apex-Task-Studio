@@ -2884,7 +2884,7 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
         '<a href="https://wa.me/?text=' + msg + '" target="_blank" rel="noopener" class="flex-1 text-center rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 text-[#25D366] hover:bg-[#25D366]/25 transition font-semibold py-2.5 text-sm">Share on WhatsApp</a>' +
         '<button data-apx-share class="flex-1 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 hover:border-emerald-500 transition font-semibold py-2.5 text-sm">More options</button>' +
       '</div>' +
-      '<p class="text-slate-500 text-[11px] mt-3">Level 1 is people who join with your link, level 2 is people they invite, level 3 is people those invite. Apex pays the commission when their work is approved. It is not taken from their pay, and it is not guaranteed. Free to join. Your code: <b class="text-slate-300">' + (userProfile.referral_code || '') + '</b></p>';
+      '<p class="text-slate-500 text-[11px] mt-3">Level 1 is people who join with your link, level 2 is people they invite, level 3 is people those invite. Apex pays the commission when their work is approved, or when a job payment is released to them. On jobs, total commission is limited to half of Apex's fee, so the rates shown are maximums. It is not taken from their pay, and it is not guaranteed. Free to join. Your code: <b class="text-slate-300">' + (userProfile.referral_code || '') + '</b></p>';
   }
   async function maybeClaim(fresh) {
     const d = getDB();

@@ -1641,6 +1641,7 @@ function applyProfileToUI() {
         }
     }
     if (window.ApexReferral) window.ApexReferral.sync();
+  if (!userProfile.mpesa_phone) openModal('phoneModal');
 }
 
 function switchAuthTab(tab) {

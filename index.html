@@ -2459,7 +2459,7 @@ async function loadAnnouncement() {
 
     document.querySelectorAll('.modal-overlay').forEach(o => {
     o.addEventListener('click', e => {
-      if (e.target === o && o.id !== 'authModal') o.classList.add('hidden');
+      if (e.target === o && o.id !== 'authModal' && o.id !== 'phoneModal') o.classList.add('hidden');
     });
   });
   // Legal Gate Logic

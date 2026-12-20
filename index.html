@@ -1610,6 +1610,8 @@ window.apexCameBackFromGoogle = !!(qp.get('code') || hp.get('access_token'));
     document.getElementById('editName').value = userProfile.full_name || '';
     document.getElementById('editEmail').value = userProfile.email || '';
     document.getElementById('editPhone').value = userProfile.mpesa_phone || '';
+    document.getElementById('editPhone').readOnly = !!userProfile.mpesa_phone;
+    document.getElementById('editEmail').readOnly = true;
     openModal('editProfileModal');
   }
   window.openEditProfile = openEditProfile;
@@ -1966,14 +1968,20 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 
   document.getElementById('editProfileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const full_name = document.getElementById('editName').value.trim();
-    const email = document.getElementById('editEmail').value.trim();
-    const mpesa_phone = document.getElementById('editPhone').value.trim();
-    if (!full_name || !email || !mpesa_phone) { toast('Please fill in all fields', true); return; }
-    await saveProfile({ full_name, email, mpesa_phone });
+    const phone = document.getElementById('editPhone').value.trim();
+    if (!userProfile.mpesa_phone && phone) {
+      const { data, error } = await db.rpc('set_my_mpesa_phone', { p_phone: phone });
+      if (error) { toast(error.message, true); return; }
+      userProfile.mpesa_phone = data;
+      lsSet(STORAGE_KEYS.PROFILE, userProfile);
+      applyProfileToUI();
+      toast('✅ M-Pesa number saved.');
+    } else {
+      toast('To change your name, email or M-Pesa number, contact support.');
+    }
     closeModal('editProfileModal');
-    toast('Profile updated!');
   });
+    
 
   // ============================================================
   // TASK AVAILABILITY

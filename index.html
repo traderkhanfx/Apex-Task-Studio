@@ -2858,6 +2858,8 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
     const rates = ((st && st.rates) || []).filter(function (x) { return x.active; });
     const levels = (st && st.levels) || [];
     const total = st ? Number(st.total || 0) : 0;
+    let jobsTotal = 0;
+    try { const jr = await d.rpc('my_referral_job_total'); if (!jr.error) jobsTotal = Number(jr.data || 0); } catch (e) {}
 
     const rows = rates.map(function (r) {
       const lv = levels.find(function (l) { return l.level === r.level; }) || { friends: 0, earned: 0 };

@@ -373,6 +373,20 @@
   </div>
 </div>
 
+  <!-- ============ ADD M-PESA NUMBER MODAL ============ -->
+<div id="phoneModal" class="modal-overlay hidden" style="z-index:140;">
+  <div class="modal-content" style="max-width:420px;">
+    <div class="text-center mb-4">
+      <p class="text-3xl mb-2">📱</p>
+      <h2 class="text-lg font-bold text-white">Add your M-Pesa number</h2>
+      <p class="text-xs text-emerald-300/60 mt-1">We pay your earnings to this number. One account per person, and it can only be changed through support.</p>
+    </div>
+    <input type="tel" id="phoneModalInput" placeholder="e.g. 0712345678" class="input-field" />
+    <p id="phoneModalErr" class="hidden text-xs text-red-400 mt-2"></p>
+    <button id="phoneModalBtn" onclick="savePhoneModal()" class="btn-primary w-full py-3 rounded-lg text-sm mt-3">Save number</button>
+    <button onclick="authLogout()" class="w-full py-2.5 rounded-lg text-xs font-semibold text-red-400 border border-red-500/30 mt-3">🚪 Log out</button>
+  </div>
+</div>
 <!-- ============ HELP CENTER MODAL ============ -->
 <div id="helpModal" class="modal-overlay hidden">
   <div class="modal-content">

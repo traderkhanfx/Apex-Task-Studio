@@ -1392,7 +1392,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!d || !$('apxRfLevels')) return;
     const { data, error } = await d.rpc('admin_referral_overview');
     if (error) { $('apxRfLevels').innerHTML = '<p class="text-xs text-red-400">' + esc(error.message) + '</p>'; return; }
-    $('apxRfTotal').textContent = 'Total commission created so far: $' + Number(data.paid_total || 0).toFixed(2);
+    const bs = {}; (data.by_source || []).forEach(x => { bs[x.source] = Number(x.amount || 0); });
+    $('apxRfTotal').textContent = 'Total commission created so far: $' + Number(data.paid_total || 0).toFixed(2) +
+      ' (tasks $' + (bs.task || 0).toFixed(2) + ' · jobs $' + (bs.job || 0).toFixed(2) + ')';
     const byLevel = {};
     (data.by_level || []).forEach(x => { byLevel[x.level] = x; });
     $('apxRfLevels').innerHTML = (data.levels || []).map(l => {

@@ -63,19 +63,28 @@
 
     <div class="glass p-5">
       <h2 class="text-base font-bold text-white">Upgrade for KSh <span id="price">0</span> / <span id="days">30</span> days</h2>
-      <div class="rounded-xl p-3 mt-3 space-y-1.5" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3)">
-        <p class="text-xs text-amber-200">1. Open M-Pesa → <b>Lipa na M-Pesa → Paybill</b></p>
-        <p class="text-sm text-white">Paybill: <b id="paybill" class="tracking-wider"></b></p>
-        <p class="text-sm text-white">Account: <b id="account" class="tracking-wider"></b></p>
-        <p class="text-sm text-white">Amount: <b>KSh <span id="price2"></span></b></p>
-        <p class="text-xs text-amber-200 mt-1">2. Copy the confirmation code from the M-Pesa SMS and paste it below.</p>
-      </div>
-      <form id="payForm" class="mt-4 space-y-3" autocomplete="off">
-        <input id="mpesaCode" type="text" maxlength="12" placeholder="e.g. SFJ4K2L9QX" class="input-field" />
-        <p id="payMsg" class="hidden text-xs"></p>
-        <button id="payBtn" type="submit" class="btn-gold w-full py-3 rounded-xl text-sm">Submit for approval</button>
-        <p class="text-[11px] text-slate-400 text-center">We check your payment and activate Pro, usually within a few hours.</p>
-      </form>
+      <label class="text-xs text-amber-200/80 font-medium block mb-1.5 mt-3">M-Pesa number to pay from</label>
+      <input id="payPhone" type="tel" inputmode="tel" class="input-field" style="text-transform:none;letter-spacing:normal" placeholder="e.g. 0712345678" />
+      <button id="payNowBtn" type="button" class="btn-gold w-full py-3 rounded-xl text-sm mt-3">Pay KSh <span id="price3"></span> with M-Pesa</button>
+      <p id="payNowMsg" class="hidden text-xs mt-2"></p>
+      <p class="text-[11px] text-slate-400 mt-2 text-center">You get a prompt on your phone. Enter your M-Pesa PIN and Pro turns on by itself, usually within a minute.</p>
+
+      <details class="mt-4">
+        <summary class="text-xs text-amber-200/80 cursor-pointer">Prompt did not come? Pay by Paybill instead</summary>
+        <div class="rounded-xl p-3 mt-3 space-y-1.5" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3)">
+          <p class="text-xs text-amber-200">1. Open M-Pesa → <b>Lipa na M-Pesa → Paybill</b></p>
+          <p class="text-sm text-white">Paybill: <b id="paybill" class="tracking-wider"></b></p>
+          <p class="text-sm text-white">Account: <b id="account" class="tracking-wider"></b></p>
+          <p class="text-sm text-white">Amount: <b>KSh <span id="price2"></span></b></p>
+          <p class="text-xs text-amber-200 mt-1">2. Copy the confirmation code from the M-Pesa SMS and paste it below.</p>
+        </div>
+        <form id="payForm" class="mt-4 space-y-3" autocomplete="off">
+          <input id="mpesaCode" type="text" maxlength="12" placeholder="e.g. SFJ4K2L9QX" class="input-field" />
+          <p id="payMsg" class="hidden text-xs"></p>
+          <button id="payBtn" type="submit" class="btn-gold w-full py-3 rounded-xl text-sm">Submit for approval</button>
+          <p class="text-[11px] text-slate-400 text-center">We check your payment and activate Pro, usually within a few hours.</p>
+        </form>
+      </details>
     </div>
 
     <div id="histBox" class="hidden">

@@ -1524,6 +1524,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const d = getDB();
     const c = e.target.closest('[data-es-chat]');
     if (c) { showChat(Number(c.getAttribute('data-es-chat'))); return; }
+   const n = e.target.closest('[data-es-nudge]');
+    if (n) {
+      if (!confirm('Send a reminder to the client and the worker? They will see it in their notifications.')) return;
+      const { error } = await d.rpc('admin_nudge_escrow', { p_id: Number(n.getAttribute('data-es-nudge')) });
+      say(error ? error.message : '✅ Reminder sent.', !!error);
+      load();
+      return;
+    }
     const p = e.target.closest('[data-es-paid]');
     if (p) {
       if (!confirm('Have you sent the refund by M-Pesa?')) return;

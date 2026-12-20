@@ -109,8 +109,8 @@
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
   // ===== CHANGE THESE =====
-  const PLAN_PRICE = 500;          // KSh per plan (I set 500 as a placeholder, change it)
-  const PLAN_DAYS = 30;
+  let PLAN_PRICE = 500;         // KSh per plan (I set 500 as a placeholder, change it)
+  let PLAN_DAYS = 30;
   const PAYBILL = '9188111';
   const ACCOUNT = '0719131174';
   // ========================
@@ -184,11 +184,80 @@
     loadHistory();
   });
 
+  let payTimer = null;
+  function nmsg(text, ok) {
+    const m = $('payNowMsg');
+    m.textContent = text || '';
+    m.className = 'text-xs mt-2 ' + (ok ? 'text-emerald-300' : 'text-red-400') + (text ? '' : ' hidden');
+  }
+
+  async function loadPriceAndPhone() {
+    try {
+      const { data } = await db.rpc('pro_plan_info');
+      const r = data && data[0];
+      if (r) {
+        PLAN_PRICE = r.price; PLAN_DAYS = r.days;
+        $('price').textContent = r.price; $('price2').textContent = r.price;
+        $('price3').textContent = r.price; $('days').textContent = r.days;
+      }
+    } catch (e) {}
+    try {
+      const { data } = await db.from('profiles').select('mpesa_phone').eq('email', session.user.email).maybeSingle();
+      if (data && data.mpesa_phone) $('payPhone').value = data.mpesa_phone;
+    } catch (e) {}
+  }
+
+  async function currentUntil() {
+    const { data } = await db.rpc('my_plan_status');
+    const p = data && data[0];
+    return p && p.pro_until ? String(p.pro_until) : '';
+  }
+
+  async function fnError(error) {
+    try {
+      if (error.context && typeof error.context.json === 'function') {
+        const j = await error.context.json();
+        if (j && j.error) return j.error;
+      }
+    } catch (e) {}
+    return 'Could not start the payment. Please try again.';
+  }
+
+  $('payNowBtn').addEventListener('click', async () => {
+    nmsg('');
+    const phone = $('payPhone').value.trim();
+    if (phone.replace(/\D/g, '').length < 9) return nmsg('Enter your M-Pesa number.');
+    const btn = $('payNowBtn');
+    btn.disabled = true;
+    const before = await currentUntil();
+    const { data, error } = await db.functions.invoke('pro-pay', { body: { phone } });
+    if (error || (data && data.error)) {
+      btn.disabled = false;
+      return nmsg(error ? await fnError(error) : data.error);
+    }
+    nmsg('Check your phone and enter your M-Pesa PIN. This page updates by itself.', true);
+    let tries = 0;
+    clearInterval(payTimer);
+    payTimer = setInterval(async () => {
+      tries++;
+      const now = await currentUntil();
+      if (now && now !== before) {
+        clearInterval(payTimer);
+        btn.disabled = false;
+        nmsg('✅ Apex Pro is active. Thank you!', true);
+        loadStatus(); loadHistory();
+      } else if (tries >= 36) {
+        clearInterval(payTimer);
+        btn.disabled = false;
+        nmsg('We have not received the payment yet. If you paid, wait a minute and refresh. If the prompt never came, use the Paybill option below.');
+      }
+    }, 5000);
+  });
   (async function init() {
     try { session = (await db.auth.getSession()).data.session; } catch (e) {}
     if (!session) { show('stLogin'); return; }
     show('stMain');
-    await Promise.all([loadStatus(), loadHistory()]);
+    await Promise.all([loadStatus(), loadHistory(), loadPriceAndPhone()]);
   })();
 </script>
 </body>

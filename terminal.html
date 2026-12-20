@@ -1469,17 +1469,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     const held = rows.filter(r => ['funded', 'delivered', 'disputed'].includes(r.status)).reduce((s, r) => s + Number(r.amount_kes), 0);
     const fees = rows.filter(r => r.status === 'released').reduce((s, r) => s + Number(r.fee_kes), 0);
     const refunds = rows.filter(r => Number(r.refund_kes) > 0 && !r.refund_paid).reduce((s, r) => s + Number(r.refund_kes), 0);
-    $('apxEsSummary').textContent = 'Held for clients: ' + kes(held) + ' · Apex fees earned: ' + kes(fees) + ' · Refunds still to send: ' + kes(refunds);
+    const stale = rows.filter(r => r.stale).length;
+    const disputes = rows.filter(r => r.status === 'disputed').length;
+    $('apxEsSummary').innerHTML = 'Held for clients: ' + kes(held) + ' · Apex fees earned: ' + kes(fees) +
+      ' · Refunds still to send: ' + kes(refunds) +
+      (disputes ? ' · <span class="text-red-300 font-bold">' + disputes + ' dispute' + (disputes === 1 ? '' : 's') + '</span>' : '') +
+      (stale ? ' · <span class="text-amber-300 font-bold">⏰ ' + stale + ' with no activity for 14+ days</span>' : '');
     if (!rows.length) { list.innerHTML = '<p class="text-xs text-amber-300/50">No paid jobs yet.</p>'; return; }
     list.innerHTML = rows.map(r => {
       const b = BADGE[r.status] || ['badge-pending', esc(r.status).toUpperCase()];
       const open = ['disputed', 'funded', 'delivered'].includes(r.status);
       const refundDue = Number(r.refund_kes) > 0 && !r.refund_paid;
-      return '<div class="glass rounded-lg p-3">' +
+      const canNudge = r.status === 'funded' || r.status === 'disputed';
+      return '<div class="glass rounded-lg p-3"' + (r.stale ? ' style="border-color:rgba(251,191,36,.7)"' : '') + '>' +
         '<div class="flex items-start justify-between gap-2"><div>' +
           '<p class="text-sm font-bold text-white">' + esc(r.job_title) + '</p>' +
           '<p class="text-xs text-amber-200/70">' + kes(r.amount_kes) + ' · worker gets ' + kes(r.worker_net_kes) + ' · Apex fee ' + kes(r.fee_kes) + '</p></div>' +
           '<span class="badge ' + b[0] + '">' + b[1] + '</span></div>' +
+        (r.stale ? '<p class="text-xs text-amber-300 mt-2">⏰ <b>No activity for ' + r.idle_days + ' days.</b> Ask both sides for an update, then release, split or refund.</p>'
+                 : (open ? '<p class="text-[11px] text-slate-400 mt-1">Last activity ' + r.idle_days + ' day' + (r.idle_days === 1 ? '' : 's') + ' ago</p>' : '')) +
+        (r.nudged_at ? '<p class="text-[11px] text-slate-400">Reminder sent ' + new Date(r.nudged_at).toLocaleDateString() + '</p>' : '') +
         '<p class="text-[11px] text-slate-300 mt-2">Client: ' + esc(r.client_name) + ' · ' + esc(r.client_email) + (r.client_phone ? ' · 📱 ' + esc(r.client_phone) : '') + '</p>' +
         '<p class="text-[11px] text-slate-300">Worker: ' + esc(r.worker_name) + ' · ' + esc(r.worker_email) + '</p>' +
         (r.status === 'delivered' && r.auto_release_at ? '<p class="text-[11px] text-amber-300/70">Auto-releases ' + new Date(r.auto_release_at).toLocaleString() + '</p>' : '') +
@@ -1490,6 +1499,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           (open ? '<button data-es="release" data-id="' + r.id + '" class="btn-gold text-xs px-3 py-1.5 rounded-lg">Release to worker</button>' +
                   '<button data-es="split" data-id="' + r.id + '" class="btn-ghost-gold text-xs px-3 py-1.5 rounded-lg">Split</button>' +
                   '<button data-es="refund" data-id="' + r.id + '" class="bg-red-600/80 hover:bg-red-500 text-white text-xs px-3 py-1.5 rounded-lg font-bold">Refund client</button>' : '') +
+          (canNudge ? '<button data-es-nudge="' + r.id + '" class="btn-ghost-gold text-xs px-3 py-1.5 rounded-lg">⏰ Nudge both</button>' : '') +
           (refundDue ? '<button data-es-paid="' + r.id + '" class="btn-gold text-xs px-3 py-1.5 rounded-lg">Mark refund sent</button>' : '') +
           '<button data-es-chat="' + r.id + '" class="btn-ghost-gold text-xs px-3 py-1.5 rounded-lg">Show chat</button>' +
         '</div><div id="apxEsChat' + r.id + '" class="hidden mt-3 space-y-1"></div></div>';

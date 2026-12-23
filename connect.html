@@ -932,6 +932,7 @@ async function thread() {
   const p = peer, rows = await rpc('cn_thread', { p });
   const key = p + ':' + (rows.at(-1)?.id || 0);
   if (p !== peer || key === shown) return;
+  if (shown.startsWith(p + ':') && rows.some(m => !m.mine && m.id > Number(shown.split(':')[1]))) window.apxSound?.('in');
   shown = key;
   $('msgs').replaceChildren(...rows.map(m => {
     const d = document.createElement('div'); d.className = 'm' + (m.mine ? ' me' : ''); d.textContent = m.body; return d;
@@ -964,7 +965,7 @@ $('back').onclick = () => setTab('chats');
 $('form').onsubmit = async (e) => {
   e.preventDefault();
   const msg = $('text').value.trim(); if (!msg) return;
-  await rpc('cn_send', { p: peer, msg }); $('text').value = ''; thread();
+  await rpc('cn_send', { p: peer, msg }); window.apxSound?.('sent'); $('text').value = ''; thread();
 };
 $('block').onclick = async () => { if (confirm('Block this person?')) { await rpc('cn_block', { p: peer }); setTab('chats'); } };
 $('report').onclick = async () => {
@@ -1008,6 +1009,7 @@ if (!session) {
 }
 setInterval(thread, 5000);
 </script>
+<script src="/sounds.js"></script>
 <script type="module" src="/push.js"></script>
 </body>
 </html>

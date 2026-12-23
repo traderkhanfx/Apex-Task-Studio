@@ -18,6 +18,10 @@
   .m{background:#111c2b;border-radius:14px;padding:10px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
   #msgs{min-height:45vh;border-radius:16px;padding:6px}#people .card{cursor:default}
   .m.me{background:#064e3b}.m div button{padding:3px 8px;margin:6px 4px 0 0;font-size:12px}
+  #msgs{display:flex;flex-direction:column}
+  #msgs .m{align-self:flex-start;max-width:82%;min-width:110px;margin:5px 0;cursor:pointer;border-radius:16px 16px 16px 4px}
+  #msgs .m.me{align-self:flex-end;border-radius:16px 16px 4px 16px}
+  #msgs .m .got{display:block;font-size:12px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -48,7 +52,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
 const $ = (id) => document.getElementById(id);
-let room = null, user = null, last = '', seenId = null;
+let room = null, user = null, last = '', seenId = null, openMsg = null;
 const rpc = async (fn, args) => {
   const { data, error } = await db.rpc(fn, args);
   if (error) { alert(error.message); throw error; }
@@ -110,7 +114,7 @@ $('showPeople').onclick = () => { if (!$('people').classList.toggle('hide')) peo
 async function thread() {
   if (!room || document.hidden) return;
   const r = room, rows = await rpc('rm_thread', { r: r.id });
-  const key = r.id + JSON.stringify(rows);
+  const key = r.id + ':' + openMsg + JSON.stringify(rows);
   if (r !== room || key === last) return;
   last = key;
   if (seenId !== null && rows.some(m => m.id > seenId && !m.mine)) window.apxSound?.('in');
@@ -124,7 +128,17 @@ async function thread() {
     }
     if (m.mine || r.role === 'admin') { const d = el('button', 'Delete', 'alt'); d.onclick = () => confirm('Delete?') && act('delete'); bar.append(d); }
     if (!m.mine) { const f = el('button', 'Report', 'alt'); f.onclick = async () => { if (confirm('Report this message?')) { await act('report'); alert('Reported'); } }; bar.append(f); }
-    box.append(bar); return box;
+    const got = Object.entries(m.reactions || {}).map(([e, n]) => e + ' ' + n).join('  ');
+    if (got) box.append(el('span', got, 'got'));
+    bar.classList.toggle('hide', openMsg !== m.id);
+    box.append(bar);
+    box.onclick = (ev) => {
+      if (ev.target.closest('button')) { openMsg = null; bar.classList.add('hide'); return; }
+      openMsg = openMsg === m.id ? null : m.id;
+      $('msgs').querySelectorAll('.m > div').forEach(d => d.classList.add('hide'));
+      bar.classList.toggle('hide', openMsg !== m.id);
+    };
+    return box;
   }));
 }
 

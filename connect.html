@@ -33,6 +33,7 @@
   .rx-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .rx-btn{background:#1f2937;border:1px solid #334155;color:#f8fafc;border-radius:999px;padding:5px 10px;font-size:13px}
   .rx-btn.active{background:#065f46;border-color:#34d399}
+  .tap-who{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(52,211,153,.45);text-underline-offset:3px}
 
   /* Instagram-style floating bottom quick bar */
   .bottom-nav{
@@ -154,7 +155,7 @@
   <section id="chat" class="hide">
     <div class="card flex">
       <button class="alt" id="back">←</button>
-      <b class="grow" id="who"></b>
+      <b class="grow tap-who" id="who" title="Tap to view profile"></b>
       <button class="alt sm" id="block">Block</button>
       <button class="alt sm" id="report">Report</button>
     </div>
@@ -326,11 +327,42 @@ function isFollowing(targetUid) {
 async function toggleFollow(targetUid) {
   if (!sessionUser || targetUid === sessionUser.id) return;
   if (isFollowing(targetUid)) {
+    // Only removes YOUR follow edge; the other user keeps following you until they unfollow
     await db.from('cn_follows').delete().eq('follower_id', sessionUser.id).eq('following_id', targetUid);
   } else {
     await db.from('cn_follows').insert({ follower_id: sessionUser.id, following_id: targetUid });
   }
   await loadProfilesCache();
+}
+
+async function resolveUidByNickname(nick) {
+  const clean = (nick || '').replace(/^@/, '').trim().toLowerCase();
+  for (const [uid, p] of profilesMap.entries()) {
+    if ((p.nickname || '').toLowerCase() === clean) return uid;
+  }
+  const { data } = await db.rpc('cn_resolve_user_id', { p_nick: clean });
+  return data || null;
+}
+
+async function seedMutualFollowOnConnect(peerNick) {
+  if (!sessionUser) return;
+  const peerUid = await resolveUidByNickname(peerNick);
+  if (!peerUid || peerUid === sessionUser.id) return;
+  await db.from('cn_follows').upsert([
+    { follower_id: sessionUser.id, following_id: peerUid },
+    { follower_id: peerUid, following_id: sessionUser.id }
+  ], { onConflict: 'follower_id,following_id', ignoreDuplicates: true });
+  await loadProfilesCache();
+}
+
+async function openProfileByNickname(nick) {
+  await loadProfilesCache();
+  const uid = await resolveUidByNickname(nick);
+  if (!uid) {
+    alert(`@${nick} hasn't opened their Connect profile yet.`);
+    return;
+  }
+  openProfileModal(uid);
 }
 
 function openUserListModal(title, userIds) {
@@ -393,7 +425,7 @@ async function openProfileModal(uid, initialTab = 'posts') {
         <button id="saveProfileBtn" style="margin-top:6px">Save Profile</button>
       ` : `
         <div class="row" style="margin-top:6px">
-          <button id="followBtn" class="${isFollowing(uid) ? 'alt' : ''}">${isFollowing(uid) ? 'Following' : 'Follow'}</button>
+          <button id="followBtn" class="${isFollowing(uid) ? 'alt' : ''}">${isFollowing(uid) ? 'Unfollow' : 'Follow'}</button>
           <button class="alt" id="dmFromProfile">Message @${escapeHtml(p.nickname)}</button>
         </div>
       `}
@@ -847,11 +879,13 @@ $('publishSite').onclick = async () => {
   }
 };
 
-/* CHATS (existing cn_* RPCs) */
+/* CHATS (existing cn_* RPCs + mutual seed on connect + tappable header) */
 function row(name, label, buttons) {
   const d = document.createElement('div'); d.className = 'card flex';
-  const t = document.createElement('div'); t.className = 'grow';
-  t.textContent = '@' + name + (label ? ' · ' + label : ''); d.append(t);
+  const t = document.createElement('div'); t.className = 'grow tap-who';
+  t.textContent = '@' + name + (label ? ' · ' + label : '');
+  t.onclick = () => openProfileByNickname(name);
+  d.append(t);
   for (const [text, fn, cls] of buttons) {
     const b = document.createElement('button'); b.textContent = text; b.className = cls || ''; b.onclick = fn; d.append(b);
   }
@@ -863,7 +897,7 @@ async function loadChats() {
   $('list').replaceChildren(...rows.map(f => {
     if (f.status === 'accepted') return row(f.nickname, f.unread ? f.unread + ' new' : '', [['Chat', () => openChat(f.nickname)]]);
     if (f.incoming) return row(f.nickname, 'wants to connect', [
-      ['Accept', async () => { await rpc('cn_respond', { p: f.nickname, ok: true }); loadChats(); }],
+      ['Accept', async () => { await rpc('cn_respond', { p: f.nickname, ok: true }); await seedMutualFollowOnConnect(f.nickname); loadChats(); }],
       ['No', async () => { await rpc('cn_respond', { p: f.nickname, ok: false }); loadChats(); }, 'alt']
     ]);
     return row(f.nickname, 'request sent', []);
@@ -887,6 +921,7 @@ function openChat(name) {
   ['feed', 'devs', 'chats', 'ai'].forEach(t => $('tab-' + t).classList.add('hide'));
   $('chat').classList.remove('hide');
   $('who').textContent = '@' + name;
+  $('who').onclick = () => openProfileByNickname(name);
   $('msgs').replaceChildren();
   thread();
 }
@@ -918,7 +953,9 @@ $('search').oninput = async () => {
   const rows = q.length < 2 ? [] : await rpc('cn_search', { q });
   if (q !== $('search').value.trim()) return;
   $('found').replaceChildren(...rows.map(u => row(u.nickname, '', [['Add', async () => {
-    alert(await rpc('cn_request', { p: u.nickname })); $('search').value = ''; $('found').replaceChildren(); loadChats();
+    alert(await rpc('cn_request', { p: u.nickname }));
+    await seedMutualFollowOnConnect(u.nickname);
+    $('search').value = ''; $('found').replaceChildren(); loadChats();
   }]])));
 };
 

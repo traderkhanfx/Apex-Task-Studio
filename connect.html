@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connect — unfiltered.bro</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#0a0f1a;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
+  main{max-width:520px;margin:auto;padding:14px}h1{font-size:20px;margin:12px 0}
+  a{color:#6ee7b7;text-decoration:none}.hide{display:none}
+  .card{background:#111827;border:1px solid #14532d;border-radius:14px;padding:12px;margin:8px 0;display:flex;gap:8px;align-items:center}
+  .grow{flex:1;min-width:0}input{width:100%;padding:11px;border-radius:10px;border:1px solid #14532d;background:#0b1220;color:#fff;font-size:15px}
+  button{padding:9px 13px;border:0;border-radius:10px;background:#10b981;color:#fff;font-weight:700}
+  button.alt{background:#1f2937;color:#cbd5e1}
+  #msgs{height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:10px 0}
+  .m{max-width:80%;padding:9px 12px;border-radius:12px;background:#1f2937;white-space:pre-wrap;word-break:break-word;align-self:flex-start}
+  .me{align-self:flex-end;background:#065f46}
+</style>
+</head>
+<body>
+<main>
+  <a href="/index.html">← Apex</a>
+  <h1>Connect <small style="color:#64748b">by unfiltered.bro</small></h1>
+  <p id="note">Loading...</p>
+
+  <section id="setup" class="hide">
+    <p>Pick a nickname. Friends find you by it, and your real name stays private.</p>
+    <div class="card"><input id="nick" maxlength="20" placeholder="nickname"><button id="save">Save</button></div>
+  </section>
+
+  <section id="home" class="hide">
+    <input id="search" placeholder="Search nicknames">
+    <div id="found"></div>
+    <div id="list"></div>
+  </section>
+
+  <section id="chat" class="hide">
+    <div class="card"><button class="alt" id="back">←</button><b class="grow" id="who"></b>
+      <button class="alt" id="block">Block</button><button class="alt" id="report">Report</button></div>
+    <div id="msgs"></div>
+    <form id="form" class="card"><input id="text" maxlength="1000" placeholder="Message"><button>Send</button></form>
+  </section>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
+const $ = (id) => document.getElementById(id);
+let peer = null, shown = '';
+
+const rpc = async (fn, args) => {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) { alert(error.message); throw error; }
+  return data;
+};
+const view = (id) => ['setup', 'home', 'chat'].forEach(s => $(s).classList.toggle('hide', s !== id));
+
+function row(name, label, buttons) {
+  const d = document.createElement('div'); d.className = 'card';
+  const t = document.createElement('div'); t.className = 'grow';
+  t.textContent = '@' + name + (label ? ' · ' + label : ''); d.append(t);
+  for (const [text, fn, cls] of buttons) {
+    const b = document.createElement('button'); b.textContent = text; b.className = cls || ''; b.onclick = fn; d.append(b);
+  }
+  return d;
+}
+
+async function home() {
+  peer = null; view('home');
+  const rows = await rpc('cn_list');
+  $('list').replaceChildren(...rows.map(f => {
+    if (f.status === 'accepted') return row(f.nickname, f.unread ? f.unread + ' new' : '', [['Chat', () => open(f.nickname)]]);
+    if (f.incoming) return row(f.nickname, 'wants to connect', [
+      ['Accept', async () => { await rpc('cn_respond', { p: f.nickname, ok: true }); home(); }],
+      ['No', async () => { await rpc('cn_respond', { p: f.nickname, ok: false }); home(); }, 'alt']]);
+    return row(f.nickname, 'request sent', []);
+  }));
+  $('note').textContent = rows.length ? '' : 'Search a nickname to add your first friend.';
+}
+
+async function thread() {
+  if (!peer || document.hidden) return;
+  const p = peer, rows = await rpc('cn_thread', { p });
+  const key = p + ':' + (rows.at(-1)?.id || 0);
+  if (p !== peer || key === shown) return;
+  shown = key;
+  $('msgs').replaceChildren(...rows.map(m => {
+    const d = document.createElement('div'); d.className = 'm' + (m.mine ? ' me' : ''); d.textContent = m.body; return d;
+  }));
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+}
+
+function open(name) {
+  peer = name; shown = ''; view('chat'); $('note').textContent = '';
+  $('who').textContent = '@' + name; $('msgs').replaceChildren(); thread();
+}
+
+$('save').onclick = async () => { await rpc('cn_set_nickname', { p: $('nick').value.trim() }); home(); };
+$('back').onclick = home;
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = $('text').value.trim(); if (!msg) return;
+  await rpc('cn_send', { p: peer, msg }); $('text').value = ''; thread();
+};
+$('block').onclick = async () => { if (confirm('Block this person?')) { await rpc('cn_block', { p: peer }); home(); } };
+$('report').onclick = async () => {
+  const reason = prompt('What happened? This also blocks them.');
+  if (reason) { await rpc('cn_block', { p: peer, reason }); home(); }
+};
+$('search').oninput = async () => {
+  const q = $('search').value.trim();
+  const rows = q.length < 2 ? [] : await rpc('cn_search', { q });
+  if (q !== $('search').value.trim()) return;
+  $('found').replaceChildren(...rows.map(u => row(u.nickname, '', [['Add', async () => {
+    alert(await rpc('cn_request', { p: u.nickname })); $('search').value = ''; $('found').replaceChildren(); home();
+  }]])));
+};
+
+const { data: { session } } = await db.auth.getSession();
+if (!session) {
+  $('note').innerHTML = '<a href="/index.html?login=true&next=/connect.html">Log in to use Connect</a>';
+} else if (await rpc('cn_me')) {
+  await home();
+  const w = new URLSearchParams(location.search).get('with');
+  if (w) open(w);
+} else { $('note').textContent = ''; view('setup'); }
+setInterval(thread, 5000);
+</script>
+<script type="module" src="/push.js"></script>
+</body>
+</html>

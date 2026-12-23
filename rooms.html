@@ -22,6 +22,14 @@
   #msgs .m{align-self:flex-start;max-width:82%;min-width:110px;margin:5px 0;cursor:pointer;border-radius:16px 16px 16px 4px}
   #msgs .m.me{align-self:flex-end;border-radius:16px 16px 4px 16px}
   #msgs .m .got{display:block;font-size:12px;margin-top:4px}
+  body.in-room>main{height:100dvh;display:flex;flex-direction:column;padding:8px}
+  body.in-room>main>a,body.in-room>main>h2{display:none}
+  body.in-room #room{flex:1;min-height:0;display:flex;flex-direction:column}
+  #room>.card{margin:4px 0}
+  #panel{max-height:55vh;overflow-y:auto;flex:none}
+  body.in-room #msgs{flex:1;min-height:0;overflow-y:auto}
+  #msgs>.m{flex:none}
+  #info{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -38,11 +46,13 @@
     </details>
   </section>
   <section id="room" class="hide">
-    <div class="card"><button class="alt" id="back">←</button><img id="dp" alt=""><div class="grow"><b id="title"></b><small id="info"></small></div><button class="alt" id="join"></button></div>
+    <div class="card"><button class="alt" id="back">←</button><img id="dp" alt=""><div class="grow"><b id="title"></b><small id="info"></small></div><button class="alt" id="join"></button><button class="alt" id="more" aria-label="Room options">⋮</button></div>
+    <div id="panel" class="hide">
     <div id="admin" class="hide"><input id="newAbout" maxlength="300" placeholder="About"><input id="newDp" type="file" accept="image/*"><button id="edit">Save picture &amp; about</button></div>
     <div class="card"><button class="alt" id="showPeople">👥 Members</button>
       <select id="bg" aria-label="Chat background"><option value="">Default background</option><option value="emerald">Emerald</option><option value="gold">Gold dusk</option><option value="ocean">Ocean</option><option value="stars">Starry night</option></select></div>
     <div id="people" class="hide"></div>
+    </div>
     <div id="msgs"></div>
     <form id="form" class="card"><input id="text" maxlength="1000" placeholder="Message"><button>Send</button></form>
   </section>
@@ -71,6 +81,7 @@ async function list() {
 }
 
 function open(r) {
+  document.body.classList.add('in-room'); $('panel').classList.add('hide');
   room = r; last = ''; seenId = null;
   $('home').classList.add('hide'); $('room').classList.remove('hide');
   $('title').textContent = r.name; $('info').textContent = r.members + ' members · ' + r.about;
@@ -109,6 +120,7 @@ async function people() {
     return c;
   }));
 }
+$('more').onclick = () => $('panel').classList.toggle('hide');
 $('showPeople').onclick = () => { if (!$('people').classList.toggle('hide')) people(); };
 
 async function thread() {
@@ -119,6 +131,8 @@ async function thread() {
   last = key;
   if (seenId !== null && rows.some(m => m.id > seenId && !m.mine)) window.apxSound?.('in');
   seenId = Math.max(seenId || 0, rows.at(-1)?.id || 0);
+  const box0 = $('msgs'), atEnd = !box0.children.length || box0.scrollHeight - box0.scrollTop - box0.clientHeight < 80;
+  const keep = box0.scrollTop;
   $('msgs').replaceChildren(...rows.map(m => {
     const box = el('div', '', 'm' + (m.mine ? ' me' : '')), bar = el('div');
     box.append(el('small', '@' + m.nick), el('span', m.body));
@@ -140,9 +154,10 @@ async function thread() {
     };
     return box;
   }));
+  box0.scrollTop = atEnd ? box0.scrollHeight : keep;
 }
 
-const back = () => { room = null; $('room').classList.add('hide'); $('home').classList.remove('hide'); list(); };
+const back = () => { document.body.classList.remove('in-room'); room = null; $('room').classList.add('hide'); $('home').classList.remove('hide'); list(); };
 $('back').onclick = back;
 $('q').oninput = list;
 $('create').onclick = async () => {

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Squads &amp; Beacons — Apex</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#070b12;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
+  main{max-width:560px;margin:auto;padding:14px}a{color:#34d399;text-decoration:none}.hide{display:none!important}
+  .card{display:flex;gap:10px;align-items:center;background:#111c2b;border:1px solid #14532d;border-radius:20px 6px 20px 6px;padding:10px;margin:8px 0}
+  .grow{flex:1;min-width:0}small{color:#94a3b8;display:block}
+  img{width:44px;height:44px;border-radius:14px 4px 14px 4px;object-fit:cover;background:#1f2937}
+  input,select{width:100%;padding:10px;margin:4px 0;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px}
+  button{padding:8px 12px;border:0;border-radius:12px 4px 12px 4px;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800}
+  button.alt{background:#1f2937;color:#e2e8f0}
+  .m{background:#111c2b;border-radius:14px;padding:10px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+  .m.me{background:#064e3b}.m div button{padding:3px 8px;margin:6px 4px 0 0;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <a href="/connect.html">← Connect</a>
+  <h2>Squads &amp; Beacons</h2>
+  <section id="home">
+    <input id="q" placeholder="Search Squads and Beacons">
+    <div id="list"></div>
+    <details><summary>+ Create new</summary>
+      <select id="kind"><option value="squad">Squad (everyone chats)</option><option value="beacon">Beacon (only you post)</option></select>
+      <input id="name" maxlength="40" placeholder="Name"><input id="about" maxlength="300" placeholder="About">
+      <button id="create">Create</button>
+    </details>
+  </section>
+  <section id="room" class="hide">
+    <div class="card"><button class="alt" id="back">←</button><img id="dp" alt=""><div class="grow"><b id="title"></b><small id="info"></small></div><button class="alt" id="join"></button></div>
+    <div id="admin" class="hide"><input id="newAbout" maxlength="300" placeholder="About"><input id="newDp" type="file" accept="image/*"><button id="edit">Save picture &amp; about</button></div>
+    <div id="msgs"></div>
+    <form id="form" class="card"><input id="text" maxlength="1000" placeholder="Message"><button>Send</button></form>
+  </section>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
+const $ = (id) => document.getElementById(id);
+let room = null, user = null, last = '';
+const rpc = async (fn, args) => {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) { alert(error.message); throw error; }
+  return data;
+};
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+
+async function list() {
+  const rows = await rpc('rm_list', { q: $('q').value.trim() });
+  $('list').replaceChildren(...rows.map(r => {
+    const c = el('div', '', 'card'), pic = el('img'), t = el('div', '', 'grow');
+    pic.src = r.dp || '/icon-192.png';
+    t.append(el('b', (r.kind === 'beacon' ? '📡 ' : '🛡️ ') + r.name), el('small', r.members + ' members · ' + r.about));
+    c.append(pic, t); c.onclick = () => open(r); return c;
+  }));
+}
+
+function open(r) {
+  room = r; last = '';
+  $('home').classList.add('hide'); $('room').classList.remove('hide');
+  $('title').textContent = r.name; $('info').textContent = r.members + ' members · ' + r.about;
+  $('dp').src = r.dp || '/icon-192.png'; $('newAbout').value = r.about;
+  $('join').textContent = r.role ? 'Leave' : 'Join';
+  $('join').classList.toggle('hide', r.role === 'admin');
+  $('admin').classList.toggle('hide', r.role !== 'admin');
+  $('form').classList.toggle('hide', !r.role || (r.kind === 'beacon' && r.role !== 'admin'));
+  $('msgs').replaceChildren(); thread();
+}
+
+async function thread() {
+  if (!room || document.hidden) return;
+  const r = room, rows = await rpc('rm_thread', { r: r.id });
+  const key = r.id + JSON.stringify(rows);
+  if (r !== room || key === last) return;
+  last = key;
+  $('msgs').replaceChildren(...rows.map(m => {
+    const box = el('div', '', 'm' + (m.mine ? ' me' : '')), bar = el('div');
+    box.append(el('small', '@' + m.nick), el('span', m.body));
+    const act = async (a) => { await rpc('rm_act', { msg: m.id, act: a }); thread(); };
+    for (const e of ['🔥', '❤️', '😂', '💯', '👏']) {
+      const b = el('button', e + ' ' + (m.reactions?.[e] || ''), m.my === e ? '' : 'alt'); b.onclick = () => act(e); bar.append(b);
+    }
+    if (m.mine || r.role === 'admin') { const d = el('button', 'Delete', 'alt'); d.onclick = () => confirm('Delete?') && act('delete'); bar.append(d); }
+    if (!m.mine) { const f = el('button', 'Report', 'alt'); f.onclick = async () => { if (confirm('Report this message?')) { await act('report'); alert('Reported'); } }; bar.append(f); }
+    box.append(bar); return box;
+  }));
+}
+
+const back = () => { room = null; $('room').classList.add('hide'); $('home').classList.remove('hide'); list(); };
+$('back').onclick = back;
+$('q').oninput = list;
+$('create').onclick = async () => {
+  await rpc('rm_create', { k: $('kind').value, n: $('name').value, ab: $('about').value });
+  $('name').value = $('about').value = ''; list();
+};
+$('join').onclick = async () => { await rpc('rm_join', { r: room.id, joining: !room.role }); back(); };
+$('edit').onclick = async () => {
+  let pic = '';
+  const f = $('newDp').files[0];
+  if (f) {
+    const path = user.id + '/' + Date.now() + '.' + (f.type.split('/')[1] || 'jpg').replace(/[^a-z]/g, '');
+    const { error } = await db.storage.from('post-media').upload(path, f, { contentType: f.type });
+    if (error) return alert(error.message);
+    pic = db.storage.from('post-media').getPublicUrl(path).data.publicUrl;
+  }
+  await rpc('rm_edit', { r: room.id, ab: $('newAbout').value, pic });
+  alert('Saved'); back();
+};
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = $('text').value.trim(); if (!msg) return;
+  await rpc('rm_post', { r: room.id, msg }); $('text').value = ''; thread();
+};
+
+const { data: { session } } = await db.auth.getSession();
+if (!session) location.href = '/index.html?login=true&next=/connect.html';
+else {
+  user = session.user; await list();
+  const want = Number(new URLSearchParams(location.search).get('room'));
+  const hit = want && (await rpc('rm_list', { q: '' })).find(r => r.id === want);
+  if (hit) open(hit);
+}
+setInterval(thread, 6000);
+</script>
+<script type="module" src="/push.js"></script>
+</body>
+</html>

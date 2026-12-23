@@ -10,7 +10,7 @@
   :root{color-scheme:dark}
   *{box-sizing:border-box}
   body{margin:0;background:#0a0f1a;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
-  main{max-width:560px;margin:auto;padding:14px 14px 80px}
+  main{max-width:560px;margin:auto;padding:14px 14px 96px}
   h1{font-size:20px;margin:10px 0;color:#f8fafc}
   a{color:#34d399;text-decoration:none}
   .hide{display:none!important}
@@ -18,7 +18,6 @@
   .grow{flex:1;min-width:0}
   .muted{color:#94a3b8;font-size:13px}
   .err{color:#fca5a5;background:#450a0a;border:1px solid #991b1b;padding:8px 10px;border-radius:10px;font-size:13px;margin:8px 0}
-  .pill{display:inline-block;padding:3px 9px;border-radius:999px;background:#065f46;color:#a7f3d0;font-size:12px;font-weight:700}
   .card{background:#111827;border:1px solid #1e293b;border-radius:14px;padding:12px;margin:10px 0}
   .card.flex{display:flex;gap:8px;align-items:center}
   input,textarea,select{width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#f8fafc;font-size:14px;margin:4px 0}
@@ -27,15 +26,36 @@
   button{padding:9px 13px;border:0;border-radius:10px;background:#10b981;color:#052e16;font-weight:800;cursor:pointer;font-size:13px}
   button.alt{background:#1f2937;color:#e2e8f0;border:1px solid #334155}
   button.sm{padding:6px 10px;font-size:12px}
-  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
-  .tabs button{background:#1f2937;color:#e2e8f0;border:1px solid #334155}
-  .tabs button.active{background:#10b981;color:#052e16;border-color:#6ee7b7}
-  .post-img,.site-img{width:100%;max-height:320px;object-fit:cover;border-radius:10px;margin-top:8px;border:1px solid #334155;display:block}
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;background:#065f46;color:#a7f3d0;font-size:12px;font-weight:700}
+
+  /* Instagram-style floating bottom quick bar */
+  .bottom-nav{
+    position:fixed;left:50%;bottom:14px;transform:translateX(-50%);
+    width:min(440px,calc(100% - 24px));
+    background:rgba(17,24,39,0.92);backdrop-filter:blur(14px);
+    border:1px solid #1e293b;border-radius:999px;
+    padding:6px 10px;display:flex;align-items:center;justify-content:space-around;
+    box-shadow:0 10px 30px rgba(0,0,0,0.55);z-index:40;
+  }
+  .nav-btn{
+    background:transparent;border:0;color:#94a3b8;
+    width:52px;height:40px;border-radius:999px;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    transition:all .15s ease;
+  }
+  .nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nav-btn.active{background:#1f2937;color:#10b981}
+  .nav-avatar-wrap{position:relative;width:30px;height:30px}
+  .nav-avatar{width:30px;height:30px;border-radius:999px;object-fit:cover;border:1.5px solid #475569;display:block}
+  .nav-btn.active .nav-avatar{border-color:#10b981}
+  .nav-dot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:999px;background:#10b981;border:2px solid #111827}
+
+  .post-img,.site-img{width:100%;max-height:340px;object-fit:cover;border-radius:10px;margin-top:8px;border:1px solid #334155;display:block}
   .avatar{width:38px;height:38px;border-radius:999px;object-fit:cover;background:#1f2937;border:1px solid #334155;flex-shrink:0}
   .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .comments{margin-top:8px;padding-top:8px;border-top:1px solid #1f2937;display:flex;flex-direction:column;gap:6px}
   .cmt{background:#0b1220;border:1px solid #1e293b;padding:7px 10px;border-radius:9px;font-size:13px}
-  #msgs{height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:10px 0}
+  #msgs{height:54vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:10px 0}
   .m{max-width:82%;padding:9px 12px;border-radius:12px;background:#1f2937;color:#f1f5f9;white-space:pre-wrap;word-break:break-word;align-self:flex-start}
   .me{align-self:flex-end;background:#065f46;color:#ecfdf5}
   .modal{position:fixed;inset:0;background:rgba(2,6,23,.85);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
@@ -45,7 +65,7 @@
 <main>
   <div class="row" style="justify-content:space-between">
     <a href="/index.html">← Apex</a>
-    <button class="alt sm" id="myProfileBtn">My Profile</button>
+    <span class="muted" id="topHandle"></span>
   </div>
   <h1>Connect <small style="color:#64748b">by unfiltered.bro</small></h1>
   <div id="note" class="muted">Loading...</div>
@@ -54,13 +74,6 @@
     <p>Pick a nickname. Friends find you by it, and your real name stays private.</p>
     <div class="card flex"><input id="nick" maxlength="20" placeholder="nickname"><button id="save">Save</button></div>
   </section>
-
-  <nav id="nav" class="tabs hide">
-    <button data-tab="feed" class="active">Feed</button>
-    <button data-tab="devs">Devs</button>
-    <button data-tab="chats">Chats</button>
-    <button data-tab="ai">Apex AI</button>
-  </nav>
 
   <!-- FEED TAB -->
   <section id="tab-feed" class="hide">
@@ -114,16 +127,13 @@
   <!-- APEX AI TAB -->
   <section id="tab-ai" class="hide">
     <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <b>Apex AI</b>
-        <span class="pill">Meta-style Assistant</span>
-      </div>
-      <p class="muted" style="margin:6px 0 0">Ask coding questions, site feedback, or who owns this AI.</p>
+      <b>Apex AI</b>
+      <p class="muted" style="margin:4px 0 0">Ask anything, debug code, or get feedback on your builds.</p>
     </div>
     <div id="aiMsgs" class="card" style="min-height:220px;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
     <form id="aiForm" class="card flex">
-      <input id="aiInput" placeholder="Ask Apex AI anything...">
-      <button>Ask</button>
+      <input id="aiInput" placeholder="Message Apex AI...">
+      <button>Send</button>
     </form>
   </section>
 
@@ -132,6 +142,28 @@
     <div class="card" style="width:100%;max-width:440px;max-height:86vh;overflow-y:auto" id="profileBox"></div>
   </div>
 </main>
+
+<!-- INSTAGRAM-STYLE BOTTOM QUICK NAV -->
+<nav id="nav" class="bottom-nav hide" aria-label="Primary">
+  <button class="nav-btn active" data-tab="feed" title="Feed">
+    <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+  </button>
+  <button class="nav-btn" data-tab="devs" title="Developers Market">
+    <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+  </button>
+  <button class="nav-btn" data-tab="chats" title="Chats">
+    <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+  </button>
+  <button class="nav-btn" data-tab="ai" title="Apex AI">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg>
+  </button>
+  <button class="nav-btn" id="myProfileBtn" title="Profile">
+    <span class="nav-avatar-wrap">
+      <img id="navAvatar" class="nav-avatar" src="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 fill=%22%231f2937%22/></svg>">
+      <span class="nav-dot"></span>
+    </span>
+  </button>
+</nav>
 
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
@@ -207,7 +239,7 @@ function setTab(tab) {
   clearNote();
   $('chat').classList.add('hide');
   ['feed', 'devs', 'chats', 'ai'].forEach(t => $('tab-' + t).classList.toggle('hide', t !== tab));
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('#nav .nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   if (tab === 'feed') loadFeed();
   if (tab === 'devs') loadDevs();
   if (tab === 'chats') loadChats();
@@ -217,6 +249,10 @@ async function loadProfilesCache() {
   const { data, error } = await db.from('cn_profiles').select('*');
   if (error) throw error;
   profilesMap = new Map((data || []).map(p => [p.user_id, p]));
+  if (sessionUser) {
+    const meProf = profilesMap.get(sessionUser.id);
+    if (meProf?.avatar_url) $('navAvatar').src = meProf.avatar_url;
+  }
 }
 
 function profileOf(uid) {
@@ -265,6 +301,7 @@ async function openProfileModal(uid) {
             updated_at: new Date().toISOString()
           });
           if (error) throw error;
+          if (avatar_url) $('navAvatar').src = avatar_url;
           $('profileModal').classList.add('hide');
           loadFeed();
         } catch (e) { showErr(e.message || String(e)); }
@@ -543,6 +580,7 @@ $('save').onclick = async () => {
   if (!nick) return;
   await rpc('cn_set_nickname', { p: nick });
   myNick = nick;
+  $('topHandle').textContent = '@' + myNick;
   await db.from('cn_profiles').upsert({ user_id: sessionUser.id, nickname: nick });
   $('setup').classList.add('hide');
   $('nav').classList.remove('hide');
@@ -580,7 +618,7 @@ $('aiForm').onsubmit = async (e) => {
 };
 
 $('myProfileBtn').onclick = () => { if (sessionUser) openProfileModal(sessionUser.id); };
-document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+document.querySelectorAll('#nav .nav-btn[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
 const { data: { session } } = await db.auth.getSession();
 if (!session) {
@@ -591,6 +629,7 @@ if (!session) {
   if (me) {
     myNick = typeof me === 'string' ? me : (me.nickname || '');
     if (myNick) {
+      $('topHandle').textContent = '@' + myNick;
       await db.from('cn_profiles').upsert({ user_id: sessionUser.id, nickname: myNick }, { onConflict: 'user_id', ignoreDuplicates: true });
     }
     clearNote();

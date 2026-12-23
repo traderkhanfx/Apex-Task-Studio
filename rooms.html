@@ -48,7 +48,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
 const $ = (id) => document.getElementById(id);
-let room = null, user = null, last = '';
+let room = null, user = null, last = '', seenId = null;
 const rpc = async (fn, args) => {
   const { data, error } = await db.rpc(fn, args);
   if (error) { alert(error.message); throw error; }
@@ -67,7 +67,7 @@ async function list() {
 }
 
 function open(r) {
-  room = r; last = '';
+  room = r; last = ''; seenId = null;
   $('home').classList.add('hide'); $('room').classList.remove('hide');
   $('title').textContent = r.name; $('info').textContent = r.members + ' members · ' + r.about;
   $('dp').src = r.dp || '/icon-192.png'; $('newAbout').value = r.about;
@@ -113,6 +113,8 @@ async function thread() {
   const key = r.id + JSON.stringify(rows);
   if (r !== room || key === last) return;
   last = key;
+  if (seenId !== null && rows.some(m => m.id > seenId && !m.mine)) window.apxSound?.('in');
+  seenId = Math.max(seenId || 0, rows.at(-1)?.id || 0);
   $('msgs').replaceChildren(...rows.map(m => {
     const box = el('div', '', 'm' + (m.mine ? ' me' : '')), bar = el('div');
     box.append(el('small', '@' + m.nick), el('span', m.body));
@@ -149,7 +151,7 @@ $('edit').onclick = async () => {
 $('form').onsubmit = async (e) => {
   e.preventDefault();
   const msg = $('text').value.trim(); if (!msg) return;
-  await rpc('rm_post', { r: room.id, msg }); $('text').value = ''; thread();
+  await rpc('rm_post', { r: room.id, msg }); window.apxSound?.('sent'); $('text').value = ''; thread();
 };
 
 const { data: { session } } = await db.auth.getSession();
@@ -162,6 +164,7 @@ else {
 }
 setInterval(thread, 6000);
 </script>
+<script src="/sounds.js"></script>
 <script type="module" src="/push.js"></script>
 </body>
 </html>

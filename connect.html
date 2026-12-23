@@ -3,922 +3,80 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
 <title>Connect — unfiltered.bro</title>
 <style>
-  :root{color-scheme:dark}
-  *{box-sizing:border-box}
-  body{margin:0;background:#0a0f1a;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
-  main{max-width:560px;margin:auto;padding:14px 14px 96px}
-  h1{font-size:20px;margin:10px 0;color:#f8fafc}
-  a{color:#34d399;text-decoration:none}
-  .hide{display:none!important}
-  .row{display:flex;gap:8px;align-items:center}
-  .grow{flex:1;min-width:0}
-  .muted{color:#94a3b8;font-size:13px}
-  .err{color:#fca5a5;background:#450a0a;border:1px solid #991b1b;padding:8px 10px;border-radius:10px;font-size:13px;margin:8px 0}
-  .card{background:#111827;border:1px solid #1e293b;border-radius:14px;padding:12px;margin:10px 0}
-  .card.flex{display:flex;gap:8px;align-items:center}
-  input,textarea,select{width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#f8fafc;font-size:14px;margin:4px 0}
-  input::placeholder,textarea::placeholder{color:#64748b}
-  textarea{min-height:74px;resize:vertical}
-  button{padding:9px 13px;border:0;border-radius:10px;background:#10b981;color:#052e16;font-weight:800;cursor:pointer;font-size:13px}
-  button.alt{background:#1f2937;color:#e2e8f0;border:1px solid #334155}
-  button.sm{padding:6px 10px;font-size:12px}
-  .pill{display:inline-block;padding:3px 9px;border-radius:999px;background:#065f46;color:#a7f3d0;font-size:12px;font-weight:700}
-  .stats{display:flex;gap:14px;margin-top:8px;font-size:13px}
-  .stat-btn{background:none;border:0;padding:0;color:#e2e8f0;font-weight:700;cursor:pointer}
-  .stat-btn span{color:#94a3b8;font-weight:500}
-  .rx-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-  .rx-btn{background:#1f2937;border:1px solid #334155;color:#f8fafc;border-radius:999px;padding:5px 10px;font-size:13px}
-  .rx-btn.active{background:#065f46;border-color:#34d399}
-  .tap-who{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(52,211,153,.45);text-underline-offset:3px}
-
-  /* Instagram-style floating bottom quick bar */
-  .bottom-nav{
-    position:fixed;left:50%;bottom:14px;transform:translateX(-50%);
-    width:min(440px,calc(100% - 24px));
-    background:rgba(17,24,39,0.92);backdrop-filter:blur(14px);
-    border:1px solid #1e293b;border-radius:999px;
-    padding:6px 10px;display:flex;align-items:center;justify-content:space-around;
-    box-shadow:0 10px 30px rgba(0,0,0,0.55);z-index:40;
-  }
-  .nav-btn{
-    background:transparent;border:0;color:#94a3b8;
-    width:52px;height:40px;border-radius:999px;padding:0;
-    display:flex;align-items:center;justify-content:center;
-    transition:all .15s ease;
-  }
-  .nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .nav-btn.active{background:#1f2937;color:#10b981}
-  .nav-avatar-wrap{position:relative;width:30px;height:30px}
-  .nav-avatar{width:30px;height:30px;border-radius:999px;object-fit:cover;border:1.5px solid #475569;display:block}
-  .nav-btn.active .nav-avatar{border-color:#10b981}
-  .nav-dot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:999px;background:#10b981;border:2px solid #111827}
-
-  /* Stories */
-  .stories-bar{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px}
-  .story-item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;min-width:64px}
-  .story-ring{width:56px;height:56px;border-radius:999px;padding:2px;background:linear-gradient(135deg,#10b981,#34d399)}
-  .story-ring img{width:100%;height:100%;border-radius:999px;object-fit:cover;border:2px solid #0a0f1a}
-
-  /* Posts, overlays, tags, badges */
-  .photo-wrap{position:relative;margin-top:8px}
-  .photo-caption{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(2,6,23,.76);padding:8px 10px;border-radius:10px;font-weight:700;font-size:14px;border:1px solid rgba(255,255,255,.12)}
-  .tag{color:#34d399;cursor:pointer;font-weight:600}
-  .badge{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:999px;background:#10b981;color:#052e16;font-size:11px;font-weight:900;margin-left:4px;vertical-align:middle}
-  .chk{display:flex;gap:6px;align-items:center;font-size:13px;color:#cbd5e1;margin-top:6px;cursor:pointer}
-  .chk input{width:auto;margin:0}
-
-  .post-img,.site-img{width:100%;max-height:340px;object-fit:cover;border-radius:10px;margin-top:8px;border:1px solid #334155;display:block}
-  .photo-wrap .post-img{margin-top:0}
-  .avatar{width:38px;height:38px;border-radius:999px;object-fit:cover;background:#1f2937;border:1px solid #334155;flex-shrink:0}
-  .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-  .comments{margin-top:8px;padding-top:8px;border-top:1px solid #1f2937;display:flex;flex-direction:column;gap:6px}
-  .cmt{background:#0b1220;border:1px solid #1e293b;padding:7px 10px;border-radius:9px;font-size:13px}
-  #msgs{height:54vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:10px 0}
-  .m{max-width:82%;padding:9px 12px;border-radius:12px;background:#1f2937;color:#f1f5f9;white-space:pre-wrap;word-break:break-word;align-self:flex-start}
-  .me{align-self:flex-end;background:#065f46;color:#ecfdf5}
-  .modal{position:fixed;inset:0;background:rgba(2,6,23,.85);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
+  *{box-sizing:border-box}body{margin:0;background:#0a0f1a;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
+  main{max-width:520px;margin:auto;padding:14px}h1{font-size:20px;margin:12px 0}
+  a{color:#6ee7b7;text-decoration:none}.hide{display:none}
+  .card{background:#111827;border:1px solid #14532d;border-radius:14px;padding:12px;margin:8px 0;display:flex;gap:8px;align-items:center}
+  .grow{flex:1;min-width:0}input{width:100%;padding:11px;border-radius:10px;border:1px solid #14532d;background:#0b1220;color:#fff;font-size:15px}
+  button{padding:9px 13px;border:0;border-radius:10px;background:#10b981;color:#fff;font-weight:700}
+  button.alt{background:#1f2937;color:#cbd5e1}
+  #msgs{height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:10px 0}
+  .m{max-width:80%;padding:9px 12px;border-radius:12px;background:#1f2937;white-space:pre-wrap;word-break:break-word;align-self:flex-start}
+  .me{align-self:flex-end;background:#065f46}
 </style>
 </head>
 <body>
 <main>
-  <div class="row" style="justify-content:space-between">
-    <a href="/index.html">← Apex</a>
-    <span class="muted" id="topHandle"></span>
-  </div>
+  <a href="/index.html">← Apex</a>
   <h1>Connect <small style="color:#64748b">by unfiltered.bro</small></h1>
-  <div id="note" class="muted">Loading...</div>
+  <p id="note">Loading...</p>
 
   <section id="setup" class="hide">
     <p>Pick a nickname. Friends find you by it, and your real name stays private.</p>
-    <div class="card flex"><input id="nick" maxlength="20" placeholder="nickname"><button id="save">Save</button></div>
+    <div class="card"><input id="nick" maxlength="20" placeholder="nickname"><button id="save">Save</button></div>
   </section>
 
-  <!-- FEED TAB -->
-  <section id="tab-feed" class="hide">
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:6px">
-        <b>Stories (24h)</b>
-        <button class="alt sm" id="addStoryBtn">+ Add Story</button>
-      </div>
-      <div id="storiesBar" class="stories-bar"></div>
-    </div>
-
-    <div id="activeTagBar" class="hide card flex" style="justify-content:space-between">
-      <span id="activeTagLabel" class="pill"></span>
-      <button class="alt sm" id="clearTagBtn">Clear filter</button>
-    </div>
-
-    <div class="card">
-      <textarea id="postBody" maxlength="800" placeholder="Share an update, use #tags, drop a photo, or type @apex..."></textarea>
-      <label class="chk">
-        <input type="checkbox" id="photoOverlay">
-        <span>Overlay text on photo (text-on-photo post)</span>
-      </label>
-      <div class="row" style="justify-content:space-between;margin-top:6px">
-        <input type="file" id="postPhoto" accept="image/*" style="max-width:68%">
-        <button id="publishPost">Post</button>
-      </div>
-      <div id="postUploadStatus" class="muted"></div>
-    </div>
-    <div id="feedList"></div>
-  </section>
-
-  <!-- DEVELOPERS MARKETPLACE TAB -->
-  <section id="tab-devs" class="hide">
-    <div class="card">
-      <b>List a Site for Sale</b>
-      <input id="siteTitle" placeholder="Site title (e.g. Deriv Dashboard UI)">
-      <input id="siteStack" placeholder="Stack (HTML, Tailwind, Supabase)">
-      <input id="siteDemo" placeholder="Live demo URL (https://...)">
-      <input id="sitePrice" type="number" min="0" step="1" placeholder="Price (USD)">
-      <textarea id="siteSummary" placeholder="What's included, licensing, notes..."></textarea>
-      <div class="row" style="justify-content:space-between">
-        <input type="file" id="sitePhoto" accept="image/*" style="max-width:68%">
-        <button id="publishSite">Publish Listing</button>
-      </div>
-    </div>
-    <div id="devsList"></div>
-  </section>
-
-  <!-- CHATS TAB -->
-  <section id="tab-chats" class="hide">
+  <section id="home" class="hide">
     <input id="search" placeholder="Search nicknames">
     <div id="found"></div>
     <div id="list"></div>
   </section>
 
-  <!-- DM THREAD VIEW -->
   <section id="chat" class="hide">
-    <div class="card flex">
-      <button class="alt" id="back">←</button>
-      <b class="grow tap-who" id="who" title="Tap to view profile"></b>
-      <button class="alt sm" id="block">Block</button>
-      <button class="alt sm" id="report">Report</button>
-    </div>
+    <div class="card"><button class="alt" id="back">←</button><b class="grow" id="who"></b>
+      <button class="alt" id="block">Block</button><button class="alt" id="report">Report</button></div>
     <div id="msgs"></div>
-    <form id="form" class="card flex"><input id="text" maxlength="1000" placeholder="Message"><button>Send</button></form>
+    <form id="form" class="card"><input id="text" maxlength="1000" placeholder="Message"><button>Send</button></form>
   </section>
-
-  <!-- APEX AI TAB -->
-  <section id="tab-ai" class="hide">
-    <div class="card">
-      <b>Apex AI</b>
-      <p class="muted" style="margin:4px 0 0">Ask anything, debug code, or get feedback on your builds.</p>
-    </div>
-    <div id="aiMsgs" class="card" style="min-height:220px;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
-    <form id="aiForm" class="card flex">
-      <input id="aiInput" placeholder="Message Apex AI...">
-      <button>Send</button>
-    </form>
-  </section>
-
-  <!-- PROFILE / STORY / LIKES / FOLLOWS MODAL -->
-  <div id="profileModal" class="modal hide">
-    <div class="card" style="width:100%;max-width:440px;max-height:86vh;overflow-y:auto" id="profileBox"></div>
-  </div>
 </main>
-
-<!-- INSTAGRAM-STYLE BOTTOM QUICK NAV -->
-<nav id="nav" class="bottom-nav hide" aria-label="Primary">
-  <button class="nav-btn active" data-tab="feed" title="Feed">
-    <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
-  </button>
-  <button class="nav-btn" data-tab="devs" title="Developers Market">
-    <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-  </button>
-  <button class="nav-btn" data-tab="chats" title="Chats">
-    <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-  </button>
-  <button class="nav-btn" data-tab="ai" title="Apex AI">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg>
-  </button>
-  <button class="nav-btn" id="myProfileBtn" title="Profile">
-    <span class="nav-avatar-wrap">
-      <img id="navAvatar" class="nav-avatar" src="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 fill=%22%231f2937%22/></svg>">
-      <span class="nav-dot"></span>
-    </span>
-  </button>
-</nav>
-
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-
-const SUPABASE_URL = 'https://dwdtvasykhorrvmwmnhb.supabase.co';
-const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk';
-const APEX_FN_URL = `${SUPABASE_URL}/functions/v1/dynamic-action`;
-
-const BLANK_AVATAR = 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 fill=%22%231f2937%22/></svg>';
-const STORY_EMOJIS = ['🔥', '❤️', '😂', '💯', '👏'];
-
-const db = createClient(SUPABASE_URL, SUPABASE_ANON);
+const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
 const $ = (id) => document.getElementById(id);
-
-let sessionUser = null, myNick = '', peer = null, shown = '', activeTag = '';
-let profilesMap = new Map();
-let followsRows = [];
-let aiHistory = [];
-
-function escapeHtml(s = '') {
-  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-}
-function renderTags(text = '') {
-  return escapeHtml(text).replace(/(#[A-Za-z0-9_]+)/g, '<span class="tag" data-tag="$1">$1</span>');
-}
-function badgeHtml(profile) {
-  return profile?.is_verified ? '<span class="badge" title="Verified">✓</span>' : '';
-}
-function storagePathFromUrl(url, bucket) {
-  if (!url) return '';
-  const marker = `/object/public/${bucket}/`;
-  const i = url.indexOf(marker);
-  return i === -1 ? '' : decodeURIComponent(url.slice(i + marker.length));
-}
-
-function showErr(msg) {
-  const n = $('note');
-  n.className = 'err';
-  n.textContent = msg;
-}
-function clearNote() {
-  const n = $('note');
-  n.className = 'muted';
-  n.textContent = '';
-}
+let peer = null, shown = '';
 
 const rpc = async (fn, args) => {
   const { data, error } = await db.rpc(fn, args);
-  if (error) { showErr(error.message); throw error; }
+  if (error) { alert(error.message); throw error; }
   return data;
 };
+const view = (id) => ['setup', 'home', 'chat'].forEach(s => $(s).classList.toggle('hide', s !== id));
 
-async function compressImage(file, maxWidth = 1080, quality = 0.78) {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, maxWidth / bitmap.width);
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));
-    return blob || file;
-  } catch {
-    return file;
-  }
-}
-
-async function uploadMedia(bucket, file) {
-  const compressed = await compressImage(file);
-  const path = `${sessionUser.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
-  const { error } = await db.storage.from(bucket).upload(path, compressed, { contentType: 'image/jpeg', upsert: false });
-  if (error) throw error;
-  return db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
-}
-
-async function askApex(prompt) {
-  aiHistory.push({ role: 'user', text: prompt });
-  aiHistory = aiHistory.slice(-10);
-  const { data: { session } } = await db.auth.getSession();
-  const token = session?.access_token || SUPABASE_ANON;
-
-  const res = await fetch(APEX_FN_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'apikey': SUPABASE_ANON,
-      'Authorization': `Bearer ${token}`,
-    },
-    body: JSON.stringify({ messages: aiHistory }),
-  });
-
-  const text = await res.text();
-  let data = {};
-  try { data = JSON.parse(text); } catch {}
-  if (!res.ok) {
-    const errMsg = data.error || data.message || text || `HTTP ${res.status}`;
-    aiHistory.pop();
-    return `Error: ${errMsg}`;
-  }
-  const reply = data.reply || 'No reply returned.';
-  aiHistory.push({ role: 'assistant', text: reply });
-  return reply;
-}
-
-
-function setTab(tab) {
-  peer = null;
-  clearNote();
-  $('chat').classList.add('hide');
-  ['feed', 'devs', 'chats', 'ai'].forEach(t => $('tab-' + t).classList.toggle('hide', t !== tab));
-  document.querySelectorAll('#nav .nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  if (tab === 'feed') { loadStories(); loadFeed(); }
-  if (tab === 'devs') loadDevs();
-  if (tab === 'chats') loadChats();
-}
-
-async function loadProfilesCache() {
-  const [{ data, error }, { data: follows }] = await Promise.all([
-    db.from('cn_profiles').select('*'),
-    db.from('cn_follows').select('*')
-  ]);
-  if (error) throw error;
-  profilesMap = new Map((data || []).map(p => [p.user_id, p]));
-  followsRows = follows || [];
-  if (sessionUser) {
-    const meProf = profilesMap.get(sessionUser.id);
-    if (meProf?.avatar_url) $('navAvatar').src = meProf.avatar_url;
-  }
-}
-
-function profileOf(uid) {
-  return profilesMap.get(uid) || { nickname: 'builder', bio: '', avatar_url: '', skills: '', is_verified: false };
-}
-
-function isFollowing(targetUid) {
-  return followsRows.some(f => f.follower_id === sessionUser.id && f.following_id === targetUid);
-}
-
-async function toggleFollow(targetUid) {
-  if (!sessionUser || targetUid === sessionUser.id) return;
-  if (isFollowing(targetUid)) {
-    // Only removes YOUR follow edge; the other user keeps following you until they unfollow
-    await db.from('cn_follows').delete().eq('follower_id', sessionUser.id).eq('following_id', targetUid);
-  } else {
-    await db.from('cn_follows').insert({ follower_id: sessionUser.id, following_id: targetUid });
-  }
-  await loadProfilesCache();
-}
-
-async function resolveUidByNickname(nick) {
-  const clean = (nick || '').replace(/^@/, '').trim().toLowerCase();
-  for (const [uid, p] of profilesMap.entries()) {
-    if ((p.nickname || '').toLowerCase() === clean) return uid;
-  }
-  const { data } = await db.rpc('cn_resolve_user_id', { p_nick: clean });
-  return data || null;
-}
-
-async function seedMutualFollowOnConnect(peerNick) {
-  if (!sessionUser) return;
-  const peerUid = await resolveUidByNickname(peerNick);
-  if (!peerUid || peerUid === sessionUser.id) return;
-  await db.from('cn_follows').upsert([
-    { follower_id: sessionUser.id, following_id: peerUid },
-    { follower_id: peerUid, following_id: sessionUser.id }
-  ], { onConflict: 'follower_id,following_id', ignoreDuplicates: true });
-  await loadProfilesCache();
-}
-
-async function openProfileByNickname(nick) {
-  await loadProfilesCache();
-  const uid = await resolveUidByNickname(nick);
-  if (!uid) {
-    alert(`@${nick} hasn't opened their Connect profile yet.`);
-    return;
-  }
-  openProfileModal(uid);
-}
-
-function openUserListModal(title, userIds) {
-  const uniqueIds = [...new Set(userIds)];
-  $('profileBox').innerHTML = `
-    <div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <b>${escapeHtml(title)} (${uniqueIds.length})</b>
-      <button class="alt sm" id="closeModal">Close</button>
-    </div>
-    ${uniqueIds.length ? uniqueIds.map(uid => {
-      const p = profileOf(uid);
-      return `<div class="card flex" style="cursor:pointer" data-open-uid="${uid}">
-        <img class="avatar" src="${p.avatar_url || BLANK_AVATAR}">
-        <div class="grow"><b>@${escapeHtml(p.nickname)}</b>${badgeHtml(p)}<div class="muted">${escapeHtml(p.skills || 'Builder')}</div></div>
-      </div>`;
-    }).join('') : '<div class="muted">Nothing here yet.</div>'}
-  `;
-  $('profileModal').classList.remove('hide');
-  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
-  $('profileBox').querySelectorAll('[data-open-uid]').forEach(el => {
-    el.onclick = () => openProfileModal(el.dataset.openUid);
-  });
-}
-
-async function openProfileModal(uid, initialTab = 'posts') {
-  try {
-    await loadProfilesCache();
-    const p = profileOf(uid);
-    const isMe = uid === sessionUser.id;
-    const followers = followsRows.filter(f => f.following_id === uid).map(f => f.follower_id);
-    const following = followsRows.filter(f => f.follower_id === uid).map(f => f.following_id);
-
-    const [{ data: userPosts }, { data: myLikes }] = await Promise.all([
-      db.from('cn_posts').select('id,body,image_url,created_at').eq('author_id', uid).order('created_at', { ascending: false }).limit(20),
-      db.from('cn_post_likes').select('post_id').eq('user_id', uid)
-    ]);
-    const likedIds = (myLikes || []).map(l => l.post_id);
-    const { data: likedPosts } = likedIds.length
-      ? await db.from('cn_posts').select('id,author_id,body,image_url,created_at').in('id', likedIds).order('created_at', { ascending: false })
-      : { data: [] };
-
-    $('profileBox').innerHTML = `
-      <div class="row" style="justify-content:space-between">
-        <div class="row">
-          <img class="avatar" src="${p.avatar_url || BLANK_AVATAR}">
-          <div><b>@${escapeHtml(p.nickname)}</b>${badgeHtml(p)}<div class="muted">${escapeHtml(p.skills || 'Builder')}</div></div>
-        </div>
-        <button class="alt sm" id="closeModal">Close</button>
-      </div>
-      <div class="stats">
-        <button class="stat-btn" id="openFollowers">${followers.length} <span>Followers</span></button>
-        <button class="stat-btn" id="openFollowing">${following.length} <span>Following</span></button>
-        <button class="stat-btn" id="openLikesTab">${(likedPosts || []).length} <span>Likes</span></button>
-      </div>
-      <p style="margin:8px 0">${escapeHtml(p.bio || 'No bio yet.')}</p>
-      ${isMe ? `
-        <input id="editSkills" value="${escapeHtml(p.skills || '')}" placeholder="Skills (e.g. HTML, Supabase, Trading)">
-        <textarea id="editBio" placeholder="Your bio">${escapeHtml(p.bio || '')}</textarea>
-        <input type="file" id="editAvatar" accept="image/*">
-        <button id="saveProfileBtn" style="margin-top:6px">Save Profile</button>
-      ` : `
-        <div class="row" style="margin-top:6px">
-          <button id="followBtn" class="${isFollowing(uid) ? 'alt' : ''}">${isFollowing(uid) ? 'Unfollow' : 'Follow'}</button>
-          <button class="alt" id="dmFromProfile">Message @${escapeHtml(p.nickname)}</button>
-        </div>
-      `}
-      <div class="row" style="margin-top:12px">
-        <button class="alt sm ${initialTab === 'posts' ? 'active' : ''}" id="tabPostsBtn">Posts (${(userPosts || []).length})</button>
-        <button class="alt sm ${initialTab === 'likes' ? 'active' : ''}" id="tabLikesBtn">Liked (${(likedPosts || []).length})</button>
-      </div>
-      <div id="profileTabContent" style="margin-top:8px"></div>
-    `;
-
-    const renderProfileList = (mode) => {
-      const box = $('profileTabContent');
-      if (mode === 'posts') {
-        box.innerHTML = (userPosts || []).length
-          ? (userPosts || []).map(post => `<div class="cmt" style="margin-top:6px">${renderTags(post.body || '[Photo]')}${post.image_url ? `<img class="post-img" src="${post.image_url}">` : ''}</div>`).join('')
-          : '<div class="muted">No posts yet.</div>';
-      } else {
-        box.innerHTML = (likedPosts || []).length
-          ? (likedPosts || []).map(post => `<div class="cmt" style="margin-top:6px"><b>@${escapeHtml(profileOf(post.author_id).nickname)}:</b> ${renderTags(post.body || '[Photo]')}${post.image_url ? `<img class="post-img" src="${post.image_url}">` : ''}</div>`).join('')
-          : '<div class="muted">No liked posts yet.</div>';
-      }
-    };
-    renderProfileList(initialTab);
-
-    $('profileModal').classList.remove('hide');
-    $('closeModal').onclick = () => $('profileModal').classList.add('hide');
-    $('openFollowers').onclick = () => openUserListModal(`@${p.nickname} Followers`, followers);
-    $('openFollowing').onclick = () => openUserListModal(`@${p.nickname} Following`, following);
-    $('openLikesTab').onclick = () => renderProfileList('likes');
-    $('tabPostsBtn').onclick = () => renderProfileList('posts');
-    $('tabLikesBtn').onclick = () => renderProfileList('likes');
-
-    if (isMe) {
-      $('saveProfileBtn').onclick = async () => {
-        try {
-          let avatar_url = p.avatar_url || '';
-          const f = $('editAvatar').files[0];
-          if (f) avatar_url = await uploadMedia('post-media', f);
-          const { error } = await db.from('cn_profiles').upsert({
-            user_id: sessionUser.id,
-            nickname: myNick,
-            bio: $('editBio').value.trim(),
-            skills: $('editSkills').value.trim(),
-            avatar_url,
-            updated_at: new Date().toISOString()
-          });
-          if (error) throw error;
-          if (avatar_url) $('navAvatar').src = avatar_url;
-          $('profileModal').classList.add('hide');
-          loadFeed();
-        } catch (e) { showErr(e.message || String(e)); }
-      };
-    } else {
-      $('followBtn').onclick = async () => {
-        await toggleFollow(uid);
-        openProfileModal(uid, initialTab);
-        loadFeed();
-      };
-      $('dmFromProfile').onclick = () => {
-        $('profileModal').classList.add('hide');
-        openChat(p.nickname);
-      };
-    }
-  } catch (e) { showErr(e.message || String(e)); }
-}
-
-/* STORIES + REACTIONS */
-$('addStoryBtn').onclick = () => {
-  const picker = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
-  picker.onchange = async () => {
-    const f = picker.files?.[0];
-    if (!f) return;
-    try {
-      const caption = prompt('Story caption (optional):') || '';
-      const image_url = await uploadMedia('post-media', f);
-      const { error } = await db.from('cn_stories').insert({ author_id: sessionUser.id, image_url, caption });
-      if (error) throw error;
-      loadStories();
-    } catch (e) { showErr(e.message || String(e)); }
-  };
-  picker.click();
-};
-
-async function loadStories() {
-  try {
-    await loadProfilesCache();
-    const { data: stories, error } = await db
-      .from('cn_stories')
-      .select('*')
-      .gt('expires_at', new Date().toISOString())
-      .order('created_at', { ascending: false });
-    if (error) return;
-    const bar = $('storiesBar');
-    bar.innerHTML = '';
-    if (!stories?.length) {
-      bar.innerHTML = '<span class="muted">No active 24h stories yet.</span>';
-      return;
-    }
-    for (const st of stories) {
-      const author = profileOf(st.author_id);
-      const el = document.createElement('div');
-      el.className = 'story-item';
-      el.innerHTML = `<div class="story-ring"><img src="${st.image_url || BLANK_AVATAR}"></div><span class="muted">@${escapeHtml(author.nickname)}</span>`;
-      el.onclick = () => openStory(st);
-      bar.append(el);
-    }
-  } catch {}
-}
-
-async function openStory(st) {
-  await db.from('cn_story_views').upsert({ story_id: st.id, viewer_id: sessionUser.id }, { onConflict: 'story_id,viewer_id' });
-  const [{ data: reactions }, { data: views }] = await Promise.all([
-    db.from('cn_story_reactions').select('user_id,emoji').eq('story_id', st.id),
-    st.author_id === sessionUser.id
-      ? db.from('cn_story_views').select('viewer_id').eq('story_id', st.id)
-      : Promise.resolve({ data: [] })
-  ]);
-
-  const rxList = reactions || [];
-  const myRx = rxList.find(r => r.user_id === sessionUser.id)?.emoji || '';
-  const counts = {};
-  STORY_EMOJIS.forEach(e => counts[e] = rxList.filter(r => r.emoji === e).length);
-
-  const author = profileOf(st.author_id);
-  let extraHtml = '';
-  if (st.author_id === sessionUser.id) {
-    const viewNames = (views || []).map(v => `@${escapeHtml(profileOf(v.viewer_id).nickname)}`);
-    const rxNames = rxList.map(r => `@${escapeHtml(profileOf(r.user_id).nickname)} ${r.emoji}`);
-    extraHtml = `
-      <div class="muted" style="margin-top:8px">Seen by (${viewNames.length}): ${viewNames.join(', ') || 'No one yet'}</div>
-      <div class="muted" style="margin-top:4px">Reactions: ${rxNames.join(', ') || 'None yet'}</div>
-    `;
-  }
-
-  $('profileBox').innerHTML = `
-    <div class="row" style="justify-content:space-between">
-      <b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)}
-      <button class="alt sm" id="closeModal">Close</button>
-    </div>
-    <img class="post-img" src="${st.image_url}">
-    <p style="margin:8px 0">${escapeHtml(st.caption || '')}</p>
-    <div class="rx-bar">
-      ${STORY_EMOJIS.map(e => `<button class="rx-btn ${myRx === e ? 'active' : ''}" data-emoji="${e}">${e} ${counts[e] || ''}</button>`).join('')}
-    </div>
-    ${extraHtml}
-    ${st.author_id === sessionUser.id ? '<button class="alt sm" id="delStory" style="margin-top:8px">Delete Story</button>' : ''}
-  `;
-  $('profileModal').classList.remove('hide');
-  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
-
-  $('profileBox').querySelectorAll('[data-emoji]').forEach(btn => {
-    btn.onclick = async () => {
-      const emoji = btn.dataset.emoji;
-      if (myRx === emoji) {
-        await db.from('cn_story_reactions').delete().eq('story_id', st.id).eq('user_id', sessionUser.id);
-      } else {
-        await db.from('cn_story_reactions').upsert({ story_id: st.id, user_id: sessionUser.id, emoji }, { onConflict: 'story_id,user_id' });
-      }
-      openStory(st);
-    };
-  });
-
-  $('delStory')?.addEventListener('click', async () => {
-    const path = storagePathFromUrl(st.image_url, 'post-media');
-    if (path) await db.storage.from('post-media').remove([path]);
-    await db.from('cn_stories').delete().eq('id', st.id).eq('author_id', sessionUser.id);
-    $('profileModal').classList.add('hide');
-    loadStories();
-  });
-}
-
-/* TAG FILTER */
-function setTagFilter(tag) {
-  activeTag = tag.toLowerCase();
-  $('activeTagBar').classList.toggle('hide', !activeTag);
-  $('activeTagLabel').textContent = 'Filter: ' + tag;
-  loadFeed();
-}
-$('clearTagBtn').onclick = () => {
-  activeTag = '';
-  $('activeTagBar').classList.add('hide');
-  loadFeed();
-};
-
-/* FEED */
-async function deletePost(post) {
-  if (post.author_id !== sessionUser.id) return;
-  if (!confirm('Delete this post permanently from Connect and Supabase?')) return;
-  try {
-    if (post.image_url) {
-      const path = storagePathFromUrl(post.image_url, 'post-media');
-      if (path) await db.storage.from('post-media').remove([path]);
-    }
-    const { error } = await db.from('cn_posts').delete().eq('id', post.id).eq('author_id', sessionUser.id);
-    if (error) throw error;
-    loadFeed();
-  } catch (e) { showErr('Delete failed: ' + (e.message || String(e))); }
-}
-
-async function loadFeed() {
-  const wrap = $('feedList');
-  try {
-    await loadProfilesCache();
-    const [{ data: posts, error: pErr }, { data: likes }, { data: comments }] = await Promise.all([
-      db.from('cn_posts').select('*').order('created_at', { ascending: false }).limit(50),
-      db.from('cn_post_likes').select('*'),
-      db.from('cn_post_comments').select('*').order('created_at', { ascending: true })
-    ]);
-    if (pErr) throw pErr;
-
-    const filtered = activeTag
-      ? (posts || []).filter(p => (p.body || '').toLowerCase().includes(activeTag))
-      : (posts || []);
-
-    const likesByPost = new Map();
-    (likes || []).forEach(l => {
-      const arr = likesByPost.get(l.post_id) || [];
-      arr.push(l.user_id);
-      likesByPost.set(l.post_id, arr);
-    });
-
-    const cmtsByPost = new Map();
-    (comments || []).forEach(c => {
-      const arr = cmtsByPost.get(c.post_id) || [];
-      arr.push(c);
-      cmtsByPost.set(c.post_id, arr);
-    });
-
-    wrap.innerHTML = '';
-    if (!filtered.length) {
-      wrap.innerHTML = '<div class="card muted">No posts match this view.</div>';
-      return;
-    }
-
-    for (const post of filtered) {
-      const author = profileOf(post.author_id);
-      const isOwner = post.author_id === sessionUser.id;
-      const likers = likesByPost.get(post.id) || [];
-      const liked = likers.includes(sessionUser.id);
-      const hasOverlay = Boolean(post.image_url && (post.body || '').startsWith('[overlay] '));
-      const cleanBody = hasOverlay ? post.body.replace(/^\[overlay\]\s*/, '') : (post.body || '');
-
-      const card = document.createElement('div');
-      card.className = 'card';
-      const postCmts = cmtsByPost.get(post.id) || [];
-
-      const mediaHtml = post.image_url
-        ? (hasOverlay
-          ? `<div class="photo-wrap"><img class="post-img" src="${post.image_url}"><div class="photo-caption">${renderTags(cleanBody)}</div></div>`
-          : `<img class="post-img" src="${post.image_url}">`)
-        : '';
-
-      card.innerHTML = `
-        <div class="row" style="justify-content:space-between">
-          <div class="row" style="cursor:pointer" data-uid="${post.author_id}">
-            <img class="avatar" src="${author.avatar_url || BLANK_AVATAR}">
-            <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">${post.repost_of ? '· reposted' : ''}</span></div>
-          </div>
-          <div class="row">
-            ${!isOwner ? `<button class="alt sm followInlineBtn">${isFollowing(post.author_id) ? 'Following' : 'Follow'}</button>` : ''}
-            <span class="muted">${new Date(post.created_at).toLocaleDateString()}</span>
-          </div>
-        </div>
-        ${!hasOverlay && cleanBody ? `<div style="margin-top:8px;white-space:pre-wrap">${renderTags(cleanBody)}</div>` : ''}
-        ${mediaHtml}
-        <div class="actions">
-          <button class="alt sm likeBtn">${liked ? '♥' : '♡'} ${likers.length}</button>
-          <button class="alt sm likersBtn">Likes</button>
-          <button class="alt sm repostBtn">Repost (${post.reposts_count || 0})</button>
-          <button class="alt sm shareBtn">Share</button>
-          ${isOwner ? '<button class="alt sm delBtn">Delete</button>' : ''}
-        </div>
-        <div class="comments">
-          ${postCmts.map(c => `<div class="cmt"><b>@${escapeHtml(profileOf(c.author_id).nickname)}:</b> ${renderTags(c.body)}</div>`).join('')}
-          <div class="row">
-            <input class="cmtInput" placeholder="Comment (use @apex for AI)...">
-            <button class="sm cmtSend">Send</button>
-          </div>
-        </div>
-      `;
-
-      card.querySelectorAll('[data-tag]').forEach(el => {
-        el.onclick = () => setTagFilter(el.dataset.tag);
-      });
-      card.querySelector('[data-uid]').onclick = () => openProfileModal(post.author_id);
-      card.querySelector('.followInlineBtn')?.addEventListener('click', async () => {
-        await toggleFollow(post.author_id);
-        loadFeed();
-      });
-      card.querySelector('.delBtn')?.addEventListener('click', () => deletePost(post));
-      card.querySelector('.likersBtn').onclick = () => openUserListModal('Liked by', likers);
-
-      card.querySelector('.likeBtn').onclick = async () => {
-        if (liked) {
-          await db.from('cn_post_likes').delete().eq('post_id', post.id).eq('user_id', sessionUser.id);
-        } else {
-          await db.from('cn_post_likes').insert({ post_id: post.id, user_id: sessionUser.id });
-        }
-        loadFeed();
-      };
-
-      card.querySelector('.repostBtn').onclick = async () => {
-        await db.from('cn_posts').insert({
-          author_id: sessionUser.id,
-          body: post.body,
-          image_url: post.image_url,
-          repost_of: post.id
-        });
-        await db.from('cn_posts').update({ reposts_count: (post.reposts_count || 0) + 1 }).eq('id', post.id);
-        loadFeed();
-      };
-
-      card.querySelector('.shareBtn').onclick = async () => {
-        const url = `${location.origin}${location.pathname}?post=${post.id}`;
-        await navigator.clipboard?.writeText(url);
-        alert('Post link copied.');
-      };
-
-      card.querySelector('.cmtSend').onclick = async () => {
-        const inp = card.querySelector('.cmtInput');
-        const txt = inp.value.trim();
-        if (!txt) return;
-        await db.from('cn_post_comments').insert({ post_id: post.id, author_id: sessionUser.id, body: txt });
-        if (txt.toLowerCase().includes('@apex')) {
-          const aiReply = await askApex(txt);
-          await db.from('cn_post_comments').insert({ post_id: post.id, author_id: sessionUser.id, body: `[Apex AI] ${aiReply}` });
-        }
-        inp.value = '';
-        loadFeed();
-      };
-
-      wrap.append(card);
-    }
-  } catch (e) {
-    showErr('Feed error: ' + (e.message || String(e)));
-  }
-}
-
-$('publishPost').onclick = async () => {
-  try {
-    let body = $('postBody').value.trim();
-    const file = $('postPhoto').files[0];
-    const overlay = $('photoOverlay').checked;
-    if (!body && !file) return;
-    $('postUploadStatus').textContent = 'Uploading...';
-    let image_url = '';
-    if (file) image_url = await uploadMedia('post-media', file);
-    if (overlay && image_url && body) body = '[overlay] ' + body;
-    const { error } = await db.from('cn_posts').insert({ author_id: sessionUser.id, body, image_url });
-    if (error) throw error;
-    $('postBody').value = '';
-    $('postPhoto').value = '';
-    $('photoOverlay').checked = false;
-    $('postUploadStatus').textContent = '';
-    loadFeed();
-  } catch (e) {
-    $('postUploadStatus').textContent = '';
-    showErr('Post failed: ' + (e.message || String(e)));
-  }
-};
-
-/* DEVS MARKETPLACE */
-async function loadDevs() {
-  const wrap = $('devsList');
-  try {
-    await loadProfilesCache();
-    const [{ data: sites, error: sErr }, { data: reviews }] = await Promise.all([
-      db.from('dev_sites').select('*').order('created_at', { ascending: false }),
-      db.from('dev_site_reviews').select('*').order('created_at', { ascending: false })
-    ]);
-    if (sErr) throw sErr;
-
-    wrap.innerHTML = '';
-    if (!sites?.length) {
-      wrap.innerHTML = '<div class="card muted">No sites listed yet. Publish the first listing above.</div>';
-      return;
-    }
-
-    for (const s of sites) {
-      const seller = profileOf(s.seller_id);
-      const revs = (reviews || []).filter(r => r.site_id === s.id);
-      const avg = revs.length ? (revs.reduce((a, b) => a + b.rating, 0) / revs.length).toFixed(1) : 'New';
-      const recs = revs.filter(r => r.recommended).length;
-
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div class="row" style="justify-content:space-between">
-          <b>${escapeHtml(s.title)}</b>
-          <span class="pill">$${Number(s.price_usd).toFixed(0)}</span>
-        </div>
-        <div class="muted" style="cursor:pointer" data-uid="${s.seller_id}">Seller: @${escapeHtml(seller.nickname)}${badgeHtml(seller)} · ${escapeHtml(s.stack || 'Web')} · ★ ${avg} · 👍 ${recs} recommends</div>
-        ${s.preview_url ? `<img class="site-img" src="${s.preview_url}">` : ''}
-        <p style="margin:8px 0">${escapeHtml(s.summary || '')}</p>
-        <div class="actions">
-          ${s.demo_url ? `<a href="${escapeHtml(s.demo_url)}" target="_blank" rel="noopener"><button class="alt sm">Live Demo</button></a>` : ''}
-          <button class="sm buyBtn">Request Buy / Offer</button>
-        </div>
-        <div class="comments">
-          ${revs.map(r => `<div class="cmt"><b>@${escapeHtml(profileOf(r.reviewer_id).nickname)}</b> (${r.rating}★ ${r.recommended ? '· Recommends' : ''}): ${escapeHtml(r.comment)}</div>`).join('')}
-          <div class="row">
-            <select class="revRating" style="max-width:76px"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
-            <input class="revText" placeholder="Write a review...">
-            <button class="sm revBtn">Review</button>
-          </div>
-        </div>
-      `;
-
-      card.querySelector('[data-uid]').onclick = () => openProfileModal(s.seller_id);
-      card.querySelector('.buyBtn').onclick = async () => {
-        const note = prompt('Send a buy note or offer to the developer:');
-        if (!note) return;
-        await db.from('dev_site_inquiries').insert({ site_id: s.id, buyer_id: sessionUser.id, note });
-        alert('Inquiry logged. You can also DM @' + seller.nickname + ' in Chats.');
-      };
-      card.querySelector('.revBtn').onclick = async () => {
-        const comment = card.querySelector('.revText').value.trim();
-        const rating = Number(card.querySelector('.revRating').value);
-        if (!comment) return;
-        await db.from('dev_site_reviews').insert({ site_id: s.id, reviewer_id: sessionUser.id, rating, comment, recommended: rating >= 4 });
-        loadDevs();
-      };
-      wrap.append(card);
-    }
-  } catch (e) {
-    showErr('Devs error: ' + (e.message || String(e)));
-  }
-}
-
-$('publishSite').onclick = async () => {
-  try {
-    const title = $('siteTitle').value.trim();
-    if (!title) return;
-    let preview_url = '';
-    const f = $('sitePhoto').files[0];
-    if (f) preview_url = await uploadMedia('site-previews', f);
-    const { error } = await db.from('dev_sites').insert({
-      seller_id: sessionUser.id,
-      title,
-      stack: $('siteStack').value.trim(),
-      demo_url: $('siteDemo').value.trim(),
-      price_usd: Number($('sitePrice').value || 0),
-      summary: $('siteSummary').value.trim(),
-      preview_url
-    });
-    if (error) throw error;
-    $('siteTitle').value = ''; $('siteSummary').value = ''; $('sitePhoto').value = '';
-    loadDevs();
-  } catch (e) {
-    showErr('Listing failed: ' + (e.message || String(e)));
-  }
-};
-
-/* CHATS (existing cn_* RPCs + mutual seed on connect + tappable header) */
 function row(name, label, buttons) {
-  const d = document.createElement('div'); d.className = 'card flex';
-  const t = document.createElement('div'); t.className = 'grow tap-who';
-  t.textContent = '@' + name + (label ? ' · ' + label : '');
-  t.onclick = () => openProfileByNickname(name);
-  d.append(t);
+  const d = document.createElement('div'); d.className = 'card';
+  const t = document.createElement('div'); t.className = 'grow';
+  t.textContent = '@' + name + (label ? ' · ' + label : ''); d.append(t);
   for (const [text, fn, cls] of buttons) {
     const b = document.createElement('button'); b.textContent = text; b.className = cls || ''; b.onclick = fn; d.append(b);
   }
   return d;
 }
 
-async function loadChats() {
+async function home() {
+  peer = null; view('home');
   const rows = await rpc('cn_list');
   $('list').replaceChildren(...rows.map(f => {
-    if (f.status === 'accepted') return row(f.nickname, f.unread ? f.unread + ' new' : '', [['Chat', () => openChat(f.nickname)]]);
+    if (f.status === 'accepted') return row(f.nickname, f.unread ? f.unread + ' new' : '', [['Chat', () => open(f.nickname)]]);
     if (f.incoming) return row(f.nickname, 'wants to connect', [
-      ['Accept', async () => { await rpc('cn_respond', { p: f.nickname, ok: true }); await seedMutualFollowOnConnect(f.nickname); loadChats(); }],
-      ['No', async () => { await rpc('cn_respond', { p: f.nickname, ok: false }); loadChats(); }, 'alt']
-    ]);
+      ['Accept', async () => { await rpc('cn_respond', { p: f.nickname, ok: true }); home(); }],
+      ['No', async () => { await rpc('cn_respond', { p: f.nickname, ok: false }); home(); }, 'alt']]);
     return row(f.nickname, 'request sent', []);
   }));
+  $('note').textContent = rows.length ? '' : 'Search a nickname to add your first friend.';
 }
 
 async function thread() {
@@ -933,86 +91,40 @@ async function thread() {
   $('msgs').scrollTop = $('msgs').scrollHeight;
 }
 
-function openChat(name) {
-  peer = name; shown = '';
-  ['feed', 'devs', 'chats', 'ai'].forEach(t => $('tab-' + t).classList.add('hide'));
-  $('chat').classList.remove('hide');
-  $('who').textContent = '@' + name;
-  $('who').onclick = () => openProfileByNickname(name);
-  $('msgs').replaceChildren();
-  thread();
+function open(name) {
+  peer = name; shown = ''; view('chat'); $('note').textContent = '';
+  $('who').textContent = '@' + name; $('msgs').replaceChildren(); thread();
 }
 
-$('save').onclick = async () => {
-  const nick = $('nick').value.trim();
-  if (!nick) return;
-  await rpc('cn_set_nickname', { p: nick });
-  myNick = nick;
-  $('topHandle').textContent = '@' + myNick;
-  await db.from('cn_profiles').upsert({ user_id: sessionUser.id, nickname: nick });
-  $('setup').classList.add('hide');
-  $('nav').classList.remove('hide');
-  setTab('feed');
-};
-$('back').onclick = () => setTab('chats');
+$('save').onclick = async () => { await rpc('cn_set_nickname', { p: $('nick').value.trim() }); home(); };
+$('back').onclick = home;
 $('form').onsubmit = async (e) => {
   e.preventDefault();
   const msg = $('text').value.trim(); if (!msg) return;
   await rpc('cn_send', { p: peer, msg }); $('text').value = ''; thread();
 };
-$('block').onclick = async () => { if (confirm('Block this person?')) { await rpc('cn_block', { p: peer }); setTab('chats'); } };
+$('block').onclick = async () => { if (confirm('Block this person?')) { await rpc('cn_block', { p: peer }); home(); } };
 $('report').onclick = async () => {
   const reason = prompt('What happened? This also blocks them.');
-  if (reason) { await rpc('cn_block', { p: peer, reason }); setTab('chats'); }
+  if (reason) { await rpc('cn_block', { p: peer, reason }); home(); }
 };
 $('search').oninput = async () => {
   const q = $('search').value.trim();
   const rows = q.length < 2 ? [] : await rpc('cn_search', { q });
   if (q !== $('search').value.trim()) return;
   $('found').replaceChildren(...rows.map(u => row(u.nickname, '', [['Add', async () => {
-    alert(await rpc('cn_request', { p: u.nickname }));
-    await seedMutualFollowOnConnect(u.nickname);
-    $('search').value = ''; $('found').replaceChildren(); loadChats();
+    alert(await rpc('cn_request', { p: u.nickname })); $('search').value = ''; $('found').replaceChildren(); home();
   }]])));
 };
-
-/* APEX AI */
-$('aiForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const q = $('aiInput').value.trim();
-  if (!q) return;
-  $('aiInput').value = '';
-  $('aiMsgs').insertAdjacentHTML('beforeend', `<div class="m me">${escapeHtml(q)}</div>`);
-  const reply = await askApex(q);
-  $('aiMsgs').insertAdjacentHTML('beforeend', `<div class="m">${escapeHtml(reply)}</div>`);
-  $('aiMsgs').scrollTop = $('aiMsgs').scrollHeight;
-};
-
-$('myProfileBtn').onclick = () => { if (sessionUser) openProfileModal(sessionUser.id); };
-document.querySelectorAll('#nav .nav-btn[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
 const { data: { session } } = await db.auth.getSession();
 if (!session) {
   $('note').innerHTML = '<a href="/index.html?login=true&next=/connect.html">Log in to use Connect</a>';
-} else {
-  sessionUser = session.user;
-  const me = await rpc('cn_me');
-  if (me) {
-    myNick = typeof me === 'string' ? me : (me.nickname || '');
-    if (myNick) {
-      $('topHandle').textContent = '@' + myNick;
-      await db.from('cn_profiles').upsert({ user_id: sessionUser.id, nickname: myNick }, { onConflict: 'user_id', ignoreDuplicates: true });
-    }
-    clearNote();
-    $('nav').classList.remove('hide');
-    setTab('feed');
-    const w = new URLSearchParams(location.search).get('with');
-    if (w) openChat(w);
-  } else {
-    clearNote();
-    $('setup').classList.remove('hide');
-  }
-}
+} else if (await rpc('cn_me')) {
+  await home();
+  const w = new URLSearchParams(location.search).get('with');
+  if (w) open(w);
+} else { $('note').textContent = ''; view('setup'); }
 setInterval(thread, 5000);
 </script>
 <script type="module" src="/push.js"></script>

@@ -27,6 +27,12 @@
   button.alt{background:#1f2937;color:#e2e8f0;border:1px solid #334155}
   button.sm{padding:6px 10px;font-size:12px}
   .pill{display:inline-block;padding:3px 9px;border-radius:999px;background:#065f46;color:#a7f3d0;font-size:12px;font-weight:700}
+  .stats{display:flex;gap:14px;margin-top:8px;font-size:13px}
+  .stat-btn{background:none;border:0;padding:0;color:#e2e8f0;font-weight:700;cursor:pointer}
+  .stat-btn span{color:#94a3b8;font-weight:500}
+  .rx-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .rx-btn{background:#1f2937;border:1px solid #334155;color:#f8fafc;border-radius:999px;padding:5px 10px;font-size:13px}
+  .rx-btn.active{background:#065f46;border-color:#34d399}
 
   /* Instagram-style floating bottom quick bar */
   .bottom-nav{
@@ -169,7 +175,7 @@
     </form>
   </section>
 
-  <!-- PROFILE / STORY / EDIT MODAL -->
+  <!-- PROFILE / STORY / LIKES / FOLLOWS MODAL -->
   <div id="profileModal" class="modal hide">
     <div class="card" style="width:100%;max-width:440px;max-height:86vh;overflow-y:auto" id="profileBox"></div>
   </div>
@@ -204,12 +210,14 @@ const SUPABASE_URL = 'https://dwdtvasykhorrvmwmnhb.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk';
 const APEX_FN_URL = `${SUPABASE_URL}/functions/v1/apex-assistant`;
 const BLANK_AVATAR = 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 fill=%22%231f2937%22/></svg>';
+const STORY_EMOJIS = ['🔥', '❤️', '😂', '💯', '👏'];
 
 const db = createClient(SUPABASE_URL, SUPABASE_ANON);
 const $ = (id) => document.getElementById(id);
 
 let sessionUser = null, myNick = '', peer = null, shown = '', activeTag = '';
 let profilesMap = new Map();
+let followsRows = [];
 let aiHistory = [];
 
 function escapeHtml(s = '') {
@@ -294,9 +302,13 @@ function setTab(tab) {
 }
 
 async function loadProfilesCache() {
-  const { data, error } = await db.from('cn_profiles').select('*');
+  const [{ data, error }, { data: follows }] = await Promise.all([
+    db.from('cn_profiles').select('*'),
+    db.from('cn_follows').select('*')
+  ]);
   if (error) throw error;
   profilesMap = new Map((data || []).map(p => [p.user_id, p]));
+  followsRows = follows || [];
   if (sessionUser) {
     const meProf = profilesMap.get(sessionUser.id);
     if (meProf?.avatar_url) $('navAvatar').src = meProf.avatar_url;
@@ -307,12 +319,58 @@ function profileOf(uid) {
   return profilesMap.get(uid) || { nickname: 'builder', bio: '', avatar_url: '', skills: '', is_verified: false };
 }
 
-async function openProfileModal(uid) {
+function isFollowing(targetUid) {
+  return followsRows.some(f => f.follower_id === sessionUser.id && f.following_id === targetUid);
+}
+
+async function toggleFollow(targetUid) {
+  if (!sessionUser || targetUid === sessionUser.id) return;
+  if (isFollowing(targetUid)) {
+    await db.from('cn_follows').delete().eq('follower_id', sessionUser.id).eq('following_id', targetUid);
+  } else {
+    await db.from('cn_follows').insert({ follower_id: sessionUser.id, following_id: targetUid });
+  }
+  await loadProfilesCache();
+}
+
+function openUserListModal(title, userIds) {
+  const uniqueIds = [...new Set(userIds)];
+  $('profileBox').innerHTML = `
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <b>${escapeHtml(title)} (${uniqueIds.length})</b>
+      <button class="alt sm" id="closeModal">Close</button>
+    </div>
+    ${uniqueIds.length ? uniqueIds.map(uid => {
+      const p = profileOf(uid);
+      return `<div class="card flex" style="cursor:pointer" data-open-uid="${uid}">
+        <img class="avatar" src="${p.avatar_url || BLANK_AVATAR}">
+        <div class="grow"><b>@${escapeHtml(p.nickname)}</b>${badgeHtml(p)}<div class="muted">${escapeHtml(p.skills || 'Builder')}</div></div>
+      </div>`;
+    }).join('') : '<div class="muted">Nothing here yet.</div>'}
+  `;
+  $('profileModal').classList.remove('hide');
+  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+  $('profileBox').querySelectorAll('[data-open-uid]').forEach(el => {
+    el.onclick = () => openProfileModal(el.dataset.openUid);
+  });
+}
+
+async function openProfileModal(uid, initialTab = 'posts') {
   try {
     await loadProfilesCache();
     const p = profileOf(uid);
     const isMe = uid === sessionUser.id;
-    const { data: userPosts } = await db.from('cn_posts').select('id,body,image_url,created_at').eq('author_id', uid).order('created_at', { ascending: false }).limit(12);
+    const followers = followsRows.filter(f => f.following_id === uid).map(f => f.follower_id);
+    const following = followsRows.filter(f => f.follower_id === uid).map(f => f.following_id);
+
+    const [{ data: userPosts }, { data: myLikes }] = await Promise.all([
+      db.from('cn_posts').select('id,body,image_url,created_at').eq('author_id', uid).order('created_at', { ascending: false }).limit(20),
+      db.from('cn_post_likes').select('post_id').eq('user_id', uid)
+    ]);
+    const likedIds = (myLikes || []).map(l => l.post_id);
+    const { data: likedPosts } = likedIds.length
+      ? await db.from('cn_posts').select('id,author_id,body,image_url,created_at').in('id', likedIds).order('created_at', { ascending: false })
+      : { data: [] };
 
     $('profileBox').innerHTML = `
       <div class="row" style="justify-content:space-between">
@@ -322,18 +380,52 @@ async function openProfileModal(uid) {
         </div>
         <button class="alt sm" id="closeModal">Close</button>
       </div>
+      <div class="stats">
+        <button class="stat-btn" id="openFollowers">${followers.length} <span>Followers</span></button>
+        <button class="stat-btn" id="openFollowing">${following.length} <span>Following</span></button>
+        <button class="stat-btn" id="openLikesTab">${(likedPosts || []).length} <span>Likes</span></button>
+      </div>
       <p style="margin:8px 0">${escapeHtml(p.bio || 'No bio yet.')}</p>
       ${isMe ? `
         <input id="editSkills" value="${escapeHtml(p.skills || '')}" placeholder="Skills (e.g. HTML, Supabase, Trading)">
         <textarea id="editBio" placeholder="Your bio">${escapeHtml(p.bio || '')}</textarea>
         <input type="file" id="editAvatar" accept="image/*">
         <button id="saveProfileBtn" style="margin-top:6px">Save Profile</button>
-      ` : `<button id="dmFromProfile" style="margin-top:6px">Message @${escapeHtml(p.nickname)}</button>`}
-      <div class="muted" style="margin-top:12px">Recent Posts (${(userPosts || []).length})</div>
-      ${(userPosts || []).map(post => `<div class="cmt" style="margin-top:6px">${renderTags(post.body || '[Photo]')}${post.image_url ? `<img class="post-img" src="${post.image_url}">` : ''}</div>`).join('')}
+      ` : `
+        <div class="row" style="margin-top:6px">
+          <button id="followBtn" class="${isFollowing(uid) ? 'alt' : ''}">${isFollowing(uid) ? 'Following' : 'Follow'}</button>
+          <button class="alt" id="dmFromProfile">Message @${escapeHtml(p.nickname)}</button>
+        </div>
+      `}
+      <div class="row" style="margin-top:12px">
+        <button class="alt sm ${initialTab === 'posts' ? 'active' : ''}" id="tabPostsBtn">Posts (${(userPosts || []).length})</button>
+        <button class="alt sm ${initialTab === 'likes' ? 'active' : ''}" id="tabLikesBtn">Liked (${(likedPosts || []).length})</button>
+      </div>
+      <div id="profileTabContent" style="margin-top:8px"></div>
     `;
+
+    const renderProfileList = (mode) => {
+      const box = $('profileTabContent');
+      if (mode === 'posts') {
+        box.innerHTML = (userPosts || []).length
+          ? (userPosts || []).map(post => `<div class="cmt" style="margin-top:6px">${renderTags(post.body || '[Photo]')}${post.image_url ? `<img class="post-img" src="${post.image_url}">` : ''}</div>`).join('')
+          : '<div class="muted">No posts yet.</div>';
+      } else {
+        box.innerHTML = (likedPosts || []).length
+          ? (likedPosts || []).map(post => `<div class="cmt" style="margin-top:6px"><b>@${escapeHtml(profileOf(post.author_id).nickname)}:</b> ${renderTags(post.body || '[Photo]')}${post.image_url ? `<img class="post-img" src="${post.image_url}">` : ''}</div>`).join('')
+          : '<div class="muted">No liked posts yet.</div>';
+      }
+    };
+    renderProfileList(initialTab);
+
     $('profileModal').classList.remove('hide');
     $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+    $('openFollowers').onclick = () => openUserListModal(`@${p.nickname} Followers`, followers);
+    $('openFollowing').onclick = () => openUserListModal(`@${p.nickname} Following`, following);
+    $('openLikesTab').onclick = () => renderProfileList('likes');
+    $('tabPostsBtn').onclick = () => renderProfileList('posts');
+    $('tabLikesBtn').onclick = () => renderProfileList('likes');
+
     if (isMe) {
       $('saveProfileBtn').onclick = async () => {
         try {
@@ -355,6 +447,11 @@ async function openProfileModal(uid) {
         } catch (e) { showErr(e.message || String(e)); }
       };
     } else {
+      $('followBtn').onclick = async () => {
+        await toggleFollow(uid);
+        openProfileModal(uid, initialTab);
+        loadFeed();
+      };
       $('dmFromProfile').onclick = () => {
         $('profileModal').classList.add('hide');
         openChat(p.nickname);
@@ -363,7 +460,7 @@ async function openProfileModal(uid) {
   } catch (e) { showErr(e.message || String(e)); }
 }
 
-/* STORIES */
+/* STORIES + REACTIONS */
 $('addStoryBtn').onclick = () => {
   const picker = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
   picker.onchange = async () => {
@@ -408,13 +505,29 @@ async function loadStories() {
 
 async function openStory(st) {
   await db.from('cn_story_views').upsert({ story_id: st.id, viewer_id: sessionUser.id }, { onConflict: 'story_id,viewer_id' });
+  const [{ data: reactions }, { data: views }] = await Promise.all([
+    db.from('cn_story_reactions').select('user_id,emoji').eq('story_id', st.id),
+    st.author_id === sessionUser.id
+      ? db.from('cn_story_views').select('viewer_id').eq('story_id', st.id)
+      : Promise.resolve({ data: [] })
+  ]);
+
+  const rxList = reactions || [];
+  const myRx = rxList.find(r => r.user_id === sessionUser.id)?.emoji || '';
+  const counts = {};
+  STORY_EMOJIS.forEach(e => counts[e] = rxList.filter(r => r.emoji === e).length);
+
   const author = profileOf(st.author_id);
-  let viewersHtml = '';
+  let extraHtml = '';
   if (st.author_id === sessionUser.id) {
-    const { data: views } = await db.from('cn_story_views').select('viewer_id').eq('story_id', st.id);
-    const names = (views || []).map(v => `@${escapeHtml(profileOf(v.viewer_id).nickname)}`);
-    viewersHtml = `<div class="muted" style="margin-top:8px">Seen by (${names.length}): ${names.join(', ') || 'No one yet'}</div>`;
+    const viewNames = (views || []).map(v => `@${escapeHtml(profileOf(v.viewer_id).nickname)}`);
+    const rxNames = rxList.map(r => `@${escapeHtml(profileOf(r.user_id).nickname)} ${r.emoji}`);
+    extraHtml = `
+      <div class="muted" style="margin-top:8px">Seen by (${viewNames.length}): ${viewNames.join(', ') || 'No one yet'}</div>
+      <div class="muted" style="margin-top:4px">Reactions: ${rxNames.join(', ') || 'None yet'}</div>
+    `;
   }
+
   $('profileBox').innerHTML = `
     <div class="row" style="justify-content:space-between">
       <b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)}
@@ -422,11 +535,27 @@ async function openStory(st) {
     </div>
     <img class="post-img" src="${st.image_url}">
     <p style="margin:8px 0">${escapeHtml(st.caption || '')}</p>
-    ${viewersHtml}
+    <div class="rx-bar">
+      ${STORY_EMOJIS.map(e => `<button class="rx-btn ${myRx === e ? 'active' : ''}" data-emoji="${e}">${e} ${counts[e] || ''}</button>`).join('')}
+    </div>
+    ${extraHtml}
     ${st.author_id === sessionUser.id ? '<button class="alt sm" id="delStory" style="margin-top:8px">Delete Story</button>' : ''}
   `;
   $('profileModal').classList.remove('hide');
   $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+
+  $('profileBox').querySelectorAll('[data-emoji]').forEach(btn => {
+    btn.onclick = async () => {
+      const emoji = btn.dataset.emoji;
+      if (myRx === emoji) {
+        await db.from('cn_story_reactions').delete().eq('story_id', st.id).eq('user_id', sessionUser.id);
+      } else {
+        await db.from('cn_story_reactions').upsert({ story_id: st.id, user_id: sessionUser.id, emoji }, { onConflict: 'story_id,user_id' });
+      }
+      openStory(st);
+    };
+  });
+
   $('delStory')?.addEventListener('click', async () => {
     const path = storagePathFromUrl(st.image_url, 'post-media');
     if (path) await db.storage.from('post-media').remove([path]);
@@ -479,9 +608,12 @@ async function loadFeed() {
       ? (posts || []).filter(p => (p.body || '').toLowerCase().includes(activeTag))
       : (posts || []);
 
-    const likedSet = new Set((likes || []).filter(l => l.user_id === sessionUser.id).map(l => l.post_id));
-    const likeCounts = new Map();
-    (likes || []).forEach(l => likeCounts.set(l.post_id, (likeCounts.get(l.post_id) || 0) + 1));
+    const likesByPost = new Map();
+    (likes || []).forEach(l => {
+      const arr = likesByPost.get(l.post_id) || [];
+      arr.push(l.user_id);
+      likesByPost.set(l.post_id, arr);
+    });
 
     const cmtsByPost = new Map();
     (comments || []).forEach(c => {
@@ -499,6 +631,8 @@ async function loadFeed() {
     for (const post of filtered) {
       const author = profileOf(post.author_id);
       const isOwner = post.author_id === sessionUser.id;
+      const likers = likesByPost.get(post.id) || [];
+      const liked = likers.includes(sessionUser.id);
       const hasOverlay = Boolean(post.image_url && (post.body || '').startsWith('[overlay] '));
       const cleanBody = hasOverlay ? post.body.replace(/^\[overlay\]\s*/, '') : (post.body || '');
 
@@ -518,12 +652,16 @@ async function loadFeed() {
             <img class="avatar" src="${author.avatar_url || BLANK_AVATAR}">
             <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">${post.repost_of ? '· reposted' : ''}</span></div>
           </div>
-          <span class="muted">${new Date(post.created_at).toLocaleDateString()}</span>
+          <div class="row">
+            ${!isOwner ? `<button class="alt sm followInlineBtn">${isFollowing(post.author_id) ? 'Following' : 'Follow'}</button>` : ''}
+            <span class="muted">${new Date(post.created_at).toLocaleDateString()}</span>
+          </div>
         </div>
         ${!hasOverlay && cleanBody ? `<div style="margin-top:8px;white-space:pre-wrap">${renderTags(cleanBody)}</div>` : ''}
         ${mediaHtml}
         <div class="actions">
-          <button class="alt sm likeBtn">${likedSet.has(post.id) ? '♥' : '♡'} ${likeCounts.get(post.id) || 0}</button>
+          <button class="alt sm likeBtn">${liked ? '♥' : '♡'} ${likers.length}</button>
+          <button class="alt sm likersBtn">Likes</button>
           <button class="alt sm repostBtn">Repost (${post.reposts_count || 0})</button>
           <button class="alt sm shareBtn">Share</button>
           ${isOwner ? '<button class="alt sm delBtn">Delete</button>' : ''}
@@ -541,10 +679,15 @@ async function loadFeed() {
         el.onclick = () => setTagFilter(el.dataset.tag);
       });
       card.querySelector('[data-uid]').onclick = () => openProfileModal(post.author_id);
+      card.querySelector('.followInlineBtn')?.addEventListener('click', async () => {
+        await toggleFollow(post.author_id);
+        loadFeed();
+      });
       card.querySelector('.delBtn')?.addEventListener('click', () => deletePost(post));
+      card.querySelector('.likersBtn').onclick = () => openUserListModal('Liked by', likers);
 
       card.querySelector('.likeBtn').onclick = async () => {
-        if (likedSet.has(post.id)) {
+        if (liked) {
           await db.from('cn_post_likes').delete().eq('post_id', post.id).eq('user_id', sessionUser.id);
         } else {
           await db.from('cn_post_likes').insert({ post_id: post.id, user_id: sessionUser.id });

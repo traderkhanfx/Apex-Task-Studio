@@ -16,6 +16,7 @@
   button{padding:8px 12px;border:0;border-radius:12px 4px 12px 4px;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800}
   button.alt{background:#1f2937;color:#e2e8f0}
   .m{background:#111c2b;border-radius:14px;padding:10px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+  #msgs{min-height:45vh;border-radius:16px;padding:6px}#people .card{cursor:default}
   .m.me{background:#064e3b}.m div button{padding:3px 8px;margin:6px 4px 0 0;font-size:12px}
 </style>
 </head>
@@ -35,6 +36,9 @@
   <section id="room" class="hide">
     <div class="card"><button class="alt" id="back">←</button><img id="dp" alt=""><div class="grow"><b id="title"></b><small id="info"></small></div><button class="alt" id="join"></button></div>
     <div id="admin" class="hide"><input id="newAbout" maxlength="300" placeholder="About"><input id="newDp" type="file" accept="image/*"><button id="edit">Save picture &amp; about</button></div>
+    <div class="card"><button class="alt" id="showPeople">👥 Members</button>
+      <select id="bg" aria-label="Chat background"><option value="">Default background</option><option value="emerald">Emerald</option><option value="gold">Gold dusk</option><option value="ocean">Ocean</option><option value="stars">Starry night</option></select></div>
+    <div id="people" class="hide"></div>
     <div id="msgs"></div>
     <form id="form" class="card"><input id="text" maxlength="1000" placeholder="Message"><button>Send</button></form>
   </section>
@@ -71,8 +75,37 @@ function open(r) {
   $('join').classList.toggle('hide', r.role === 'admin');
   $('admin').classList.toggle('hide', r.role !== 'admin');
   $('form').classList.toggle('hide', !r.role || (r.kind === 'beacon' && r.role !== 'admin'));
+  $('showPeople').classList.toggle('hide', !r.role);
+  $('people').classList.add('hide');
+  try { $('bg').value = localStorage.getItem('apxBg' + r.id) || ''; } catch {}
+  paint();
   $('msgs').replaceChildren(); thread();
 }
+
+const BG = {
+  emerald: 'linear-gradient(160deg,#064e3b,#022c22)',
+  gold: 'linear-gradient(160deg,#713f12,#1c1917)',
+  ocean: 'linear-gradient(160deg,#0c4a6e,#082f49)',
+  stars: 'radial-gradient(#fff 1px,transparent 1.5px) 0 0/38px 38px,radial-gradient(#fbbf24 1px,transparent 1.5px) 19px 23px/57px 57px,#0b1026'
+};
+const paint = () => { $('msgs').style.background = BG[$('bg').value] || ''; };
+$('bg').onchange = () => { try { localStorage.setItem('apxBg' + room.id, $('bg').value); } catch {} paint(); };
+
+async function people() {
+  const rows = await rpc('rm_members', { r: room.id });
+  $('people').replaceChildren(...rows.map(p => {
+    const c = el('div', '', 'card'), t = el('div', '', 'grow');
+    t.append(el('b', '@' + p.nick + (p.me ? ' (you)' : '')), el('small', p.role === 'admin' ? '👑 Admin' : 'Member'));
+    c.append(t);
+    if (!p.me) {
+      const b = el('button', p.backing ? 'Backing' : 'Back', p.backing ? 'alt' : '');
+      b.onclick = async () => { await rpc('rm_follow', { r: room.id, nick: p.nick, backing: !p.backing }); people(); };
+      c.append(b);
+    }
+    return c;
+  }));
+}
+$('showPeople').onclick = () => { if (!$('people').classList.toggle('hide')) people(); };
 
 async function thread() {
   if (!room || document.hidden) return;

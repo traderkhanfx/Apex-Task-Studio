@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Apex Assistant</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#0a0f1a;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
+  main{max-width:520px;margin:auto;padding:14px;height:100dvh;display:flex;flex-direction:column}
+  a{color:#6ee7b7;text-decoration:none}
+  #msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0}
+  .m{max-width:85%;padding:10px 12px;border-radius:12px;background:#1f2937;white-space:pre-wrap;word-break:break-word;align-self:flex-start}
+  .me{align-self:flex-end;background:#065f46}
+  form{display:flex;gap:8px}input{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid #14532d;background:#0b1220;color:#fff;font-size:15px}
+  button{padding:10px 16px;border:0;border-radius:10px;background:#10b981;color:#fff;font-weight:700}button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<main>
+  <a href="/connect.html">← Connect</a>
+  <h2 style="margin:10px 0 0">🤖 Apex Assistant</h2>
+  <small style="color:#64748b">AI can make mistakes. Don’t share passwords or PINs.</small>
+  <div id="msgs"></div>
+  <form id="form"><input id="text" maxlength="2000" placeholder="Ask me anything"><button id="send">Send</button></form>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
+const $ = (id) => document.getElementById(id);
+const chat = [];
+function bubble(text, mine) {
+  const d = document.createElement('div'); d.className = 'm' + (mine ? ' me' : ''); d.textContent = text;
+  $('msgs').append(d); $('msgs').scrollTop = $('msgs').scrollHeight; return d;
+}
+const { data: { session } } = await db.auth.getSession();
+if (!session) { bubble('Please log in on the home page first.'); $('send').disabled = true; }
+else bubble('Hi! How can I help you today?');
+
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  if (!text || $('send').disabled) return;
+  $('text').value = ''; $('send').disabled = true;
+  bubble(text, true); chat.push({ role: 'user', text });
+  const wait = bubble('…');
+  const { data, error } = await db.functions.invoke('apex-ai', { body: { conversation: chat } });
+  const answer = data?.text;
+  wait.textContent = answer || data?.error || (error && 'Could not reach the assistant.');
+  if (answer) chat.push({ role: 'model', text: answer }); else chat.pop();
+  $('send').disabled = false;
+};
+</script>
+</body>
+</html>

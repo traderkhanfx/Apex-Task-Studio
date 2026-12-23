@@ -50,7 +50,22 @@
   .nav-btn.active .nav-avatar{border-color:#10b981}
   .nav-dot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:999px;background:#10b981;border:2px solid #111827}
 
+  /* Stories */
+  .stories-bar{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px}
+  .story-item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;min-width:64px}
+  .story-ring{width:56px;height:56px;border-radius:999px;padding:2px;background:linear-gradient(135deg,#10b981,#34d399)}
+  .story-ring img{width:100%;height:100%;border-radius:999px;object-fit:cover;border:2px solid #0a0f1a}
+
+  /* Posts, overlays, tags, badges */
+  .photo-wrap{position:relative;margin-top:8px}
+  .photo-caption{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(2,6,23,.76);padding:8px 10px;border-radius:10px;font-weight:700;font-size:14px;border:1px solid rgba(255,255,255,.12)}
+  .tag{color:#34d399;cursor:pointer;font-weight:600}
+  .badge{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:999px;background:#10b981;color:#052e16;font-size:11px;font-weight:900;margin-left:4px;vertical-align:middle}
+  .chk{display:flex;gap:6px;align-items:center;font-size:13px;color:#cbd5e1;margin-top:6px;cursor:pointer}
+  .chk input{width:auto;margin:0}
+
   .post-img,.site-img{width:100%;max-height:340px;object-fit:cover;border-radius:10px;margin-top:8px;border:1px solid #334155;display:block}
+  .photo-wrap .post-img{margin-top:0}
   .avatar{width:38px;height:38px;border-radius:999px;object-fit:cover;background:#1f2937;border:1px solid #334155;flex-shrink:0}
   .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .comments{margin-top:8px;padding-top:8px;border-top:1px solid #1f2937;display:flex;flex-direction:column;gap:6px}
@@ -78,7 +93,24 @@
   <!-- FEED TAB -->
   <section id="tab-feed" class="hide">
     <div class="card">
-      <textarea id="postBody" maxlength="800" placeholder="Share an update, drop a screenshot, or type @apex..."></textarea>
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <b>Stories (24h)</b>
+        <button class="alt sm" id="addStoryBtn">+ Add Story</button>
+      </div>
+      <div id="storiesBar" class="stories-bar"></div>
+    </div>
+
+    <div id="activeTagBar" class="hide card flex" style="justify-content:space-between">
+      <span id="activeTagLabel" class="pill"></span>
+      <button class="alt sm" id="clearTagBtn">Clear filter</button>
+    </div>
+
+    <div class="card">
+      <textarea id="postBody" maxlength="800" placeholder="Share an update, use #tags, drop a photo, or type @apex..."></textarea>
+      <label class="chk">
+        <input type="checkbox" id="photoOverlay">
+        <span>Overlay text on photo (text-on-photo post)</span>
+      </label>
       <div class="row" style="justify-content:space-between;margin-top:6px">
         <input type="file" id="postPhoto" accept="image/*" style="max-width:68%">
         <button id="publishPost">Post</button>
@@ -137,7 +169,7 @@
     </form>
   </section>
 
-  <!-- PROFILE / EDIT MODAL -->
+  <!-- PROFILE / STORY / EDIT MODAL -->
   <div id="profileModal" class="modal hide">
     <div class="card" style="width:100%;max-width:440px;max-height:86vh;overflow-y:auto" id="profileBox"></div>
   </div>
@@ -176,9 +208,25 @@ const BLANK_AVATAR = 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/sv
 const db = createClient(SUPABASE_URL, SUPABASE_ANON);
 const $ = (id) => document.getElementById(id);
 
-let sessionUser = null, myNick = '', peer = null, shown = '';
+let sessionUser = null, myNick = '', peer = null, shown = '', activeTag = '';
 let profilesMap = new Map();
 let aiHistory = [];
+
+function escapeHtml(s = '') {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function renderTags(text = '') {
+  return escapeHtml(text).replace(/(#[A-Za-z0-9_]+)/g, '<span class="tag" data-tag="$1">$1</span>');
+}
+function badgeHtml(profile) {
+  return profile?.is_verified ? '<span class="badge" title="Verified">✓</span>' : '';
+}
+function storagePathFromUrl(url, bucket) {
+  if (!url) return '';
+  const marker = `/object/public/${bucket}/`;
+  const i = url.indexOf(marker);
+  return i === -1 ? '' : decodeURIComponent(url.slice(i + marker.length));
+}
 
 function showErr(msg) {
   const n = $('note');
@@ -240,7 +288,7 @@ function setTab(tab) {
   $('chat').classList.add('hide');
   ['feed', 'devs', 'chats', 'ai'].forEach(t => $('tab-' + t).classList.toggle('hide', t !== tab));
   document.querySelectorAll('#nav .nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  if (tab === 'feed') loadFeed();
+  if (tab === 'feed') { loadStories(); loadFeed(); }
   if (tab === 'devs') loadDevs();
   if (tab === 'chats') loadChats();
 }
@@ -256,7 +304,7 @@ async function loadProfilesCache() {
 }
 
 function profileOf(uid) {
-  return profilesMap.get(uid) || { nickname: 'builder', bio: '', avatar_url: '', skills: '' };
+  return profilesMap.get(uid) || { nickname: 'builder', bio: '', avatar_url: '', skills: '', is_verified: false };
 }
 
 async function openProfileModal(uid) {
@@ -270,19 +318,19 @@ async function openProfileModal(uid) {
       <div class="row" style="justify-content:space-between">
         <div class="row">
           <img class="avatar" src="${p.avatar_url || BLANK_AVATAR}">
-          <div><b>@${p.nickname}</b><div class="muted">${p.skills || 'Builder'}</div></div>
+          <div><b>@${escapeHtml(p.nickname)}</b>${badgeHtml(p)}<div class="muted">${escapeHtml(p.skills || 'Builder')}</div></div>
         </div>
         <button class="alt sm" id="closeModal">Close</button>
       </div>
-      <p style="margin:8px 0">${p.bio || 'No bio yet.'}</p>
+      <p style="margin:8px 0">${escapeHtml(p.bio || 'No bio yet.')}</p>
       ${isMe ? `
-        <input id="editSkills" value="${p.skills || ''}" placeholder="Skills (e.g. HTML, Supabase, Trading)">
-        <textarea id="editBio" placeholder="Your bio">${p.bio || ''}</textarea>
+        <input id="editSkills" value="${escapeHtml(p.skills || '')}" placeholder="Skills (e.g. HTML, Supabase, Trading)">
+        <textarea id="editBio" placeholder="Your bio">${escapeHtml(p.bio || '')}</textarea>
         <input type="file" id="editAvatar" accept="image/*">
         <button id="saveProfileBtn" style="margin-top:6px">Save Profile</button>
-      ` : `<button id="dmFromProfile" style="margin-top:6px">Message @${p.nickname}</button>`}
+      ` : `<button id="dmFromProfile" style="margin-top:6px">Message @${escapeHtml(p.nickname)}</button>`}
       <div class="muted" style="margin-top:12px">Recent Posts (${(userPosts || []).length})</div>
-      ${(userPosts || []).map(post => `<div class="cmt" style="margin-top:6px">${post.body || '[Photo]'}${post.image_url ? `<img class="post-img" src="${post.image_url}">` : ''}</div>`).join('')}
+      ${(userPosts || []).map(post => `<div class="cmt" style="margin-top:6px">${renderTags(post.body || '[Photo]')}${post.image_url ? `<img class="post-img" src="${post.image_url}">` : ''}</div>`).join('')}
     `;
     $('profileModal').classList.remove('hide');
     $('closeModal').onclick = () => $('profileModal').classList.add('hide');
@@ -315,16 +363,121 @@ async function openProfileModal(uid) {
   } catch (e) { showErr(e.message || String(e)); }
 }
 
+/* STORIES */
+$('addStoryBtn').onclick = () => {
+  const picker = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+  picker.onchange = async () => {
+    const f = picker.files?.[0];
+    if (!f) return;
+    try {
+      const caption = prompt('Story caption (optional):') || '';
+      const image_url = await uploadMedia('post-media', f);
+      const { error } = await db.from('cn_stories').insert({ author_id: sessionUser.id, image_url, caption });
+      if (error) throw error;
+      loadStories();
+    } catch (e) { showErr(e.message || String(e)); }
+  };
+  picker.click();
+};
+
+async function loadStories() {
+  try {
+    await loadProfilesCache();
+    const { data: stories, error } = await db
+      .from('cn_stories')
+      .select('*')
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false });
+    if (error) return;
+    const bar = $('storiesBar');
+    bar.innerHTML = '';
+    if (!stories?.length) {
+      bar.innerHTML = '<span class="muted">No active 24h stories yet.</span>';
+      return;
+    }
+    for (const st of stories) {
+      const author = profileOf(st.author_id);
+      const el = document.createElement('div');
+      el.className = 'story-item';
+      el.innerHTML = `<div class="story-ring"><img src="${st.image_url || BLANK_AVATAR}"></div><span class="muted">@${escapeHtml(author.nickname)}</span>`;
+      el.onclick = () => openStory(st);
+      bar.append(el);
+    }
+  } catch {}
+}
+
+async function openStory(st) {
+  await db.from('cn_story_views').upsert({ story_id: st.id, viewer_id: sessionUser.id }, { onConflict: 'story_id,viewer_id' });
+  const author = profileOf(st.author_id);
+  let viewersHtml = '';
+  if (st.author_id === sessionUser.id) {
+    const { data: views } = await db.from('cn_story_views').select('viewer_id').eq('story_id', st.id);
+    const names = (views || []).map(v => `@${escapeHtml(profileOf(v.viewer_id).nickname)}`);
+    viewersHtml = `<div class="muted" style="margin-top:8px">Seen by (${names.length}): ${names.join(', ') || 'No one yet'}</div>`;
+  }
+  $('profileBox').innerHTML = `
+    <div class="row" style="justify-content:space-between">
+      <b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)}
+      <button class="alt sm" id="closeModal">Close</button>
+    </div>
+    <img class="post-img" src="${st.image_url}">
+    <p style="margin:8px 0">${escapeHtml(st.caption || '')}</p>
+    ${viewersHtml}
+    ${st.author_id === sessionUser.id ? '<button class="alt sm" id="delStory" style="margin-top:8px">Delete Story</button>' : ''}
+  `;
+  $('profileModal').classList.remove('hide');
+  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+  $('delStory')?.addEventListener('click', async () => {
+    const path = storagePathFromUrl(st.image_url, 'post-media');
+    if (path) await db.storage.from('post-media').remove([path]);
+    await db.from('cn_stories').delete().eq('id', st.id).eq('author_id', sessionUser.id);
+    $('profileModal').classList.add('hide');
+    loadStories();
+  });
+}
+
+/* TAG FILTER */
+function setTagFilter(tag) {
+  activeTag = tag.toLowerCase();
+  $('activeTagBar').classList.toggle('hide', !activeTag);
+  $('activeTagLabel').textContent = 'Filter: ' + tag;
+  loadFeed();
+}
+$('clearTagBtn').onclick = () => {
+  activeTag = '';
+  $('activeTagBar').classList.add('hide');
+  loadFeed();
+};
+
+/* FEED */
+async function deletePost(post) {
+  if (post.author_id !== sessionUser.id) return;
+  if (!confirm('Delete this post permanently from Connect and Supabase?')) return;
+  try {
+    if (post.image_url) {
+      const path = storagePathFromUrl(post.image_url, 'post-media');
+      if (path) await db.storage.from('post-media').remove([path]);
+    }
+    const { error } = await db.from('cn_posts').delete().eq('id', post.id).eq('author_id', sessionUser.id);
+    if (error) throw error;
+    loadFeed();
+  } catch (e) { showErr('Delete failed: ' + (e.message || String(e))); }
+}
+
 async function loadFeed() {
   const wrap = $('feedList');
   try {
     await loadProfilesCache();
     const [{ data: posts, error: pErr }, { data: likes }, { data: comments }] = await Promise.all([
-      db.from('cn_posts').select('*').order('created_at', { ascending: false }).limit(40),
+      db.from('cn_posts').select('*').order('created_at', { ascending: false }).limit(50),
       db.from('cn_post_likes').select('*'),
       db.from('cn_post_comments').select('*').order('created_at', { ascending: true })
     ]);
     if (pErr) throw pErr;
+
+    const filtered = activeTag
+      ? (posts || []).filter(p => (p.body || '').toLowerCase().includes(activeTag))
+      : (posts || []);
 
     const likedSet = new Set((likes || []).filter(l => l.user_id === sessionUser.id).map(l => l.post_id));
     const likeCounts = new Map();
@@ -338,34 +491,45 @@ async function loadFeed() {
     });
 
     wrap.innerHTML = '';
-    if (!posts || !posts.length) {
-      wrap.innerHTML = '<div class="card muted">No posts yet. Be the first to post above.</div>';
+    if (!filtered.length) {
+      wrap.innerHTML = '<div class="card muted">No posts match this view.</div>';
       return;
     }
 
-    for (const post of posts) {
+    for (const post of filtered) {
       const author = profileOf(post.author_id);
+      const isOwner = post.author_id === sessionUser.id;
+      const hasOverlay = Boolean(post.image_url && (post.body || '').startsWith('[overlay] '));
+      const cleanBody = hasOverlay ? post.body.replace(/^\[overlay\]\s*/, '') : (post.body || '');
+
       const card = document.createElement('div');
       card.className = 'card';
       const postCmts = cmtsByPost.get(post.id) || [];
+
+      const mediaHtml = post.image_url
+        ? (hasOverlay
+          ? `<div class="photo-wrap"><img class="post-img" src="${post.image_url}"><div class="photo-caption">${renderTags(cleanBody)}</div></div>`
+          : `<img class="post-img" src="${post.image_url}">`)
+        : '';
 
       card.innerHTML = `
         <div class="row" style="justify-content:space-between">
           <div class="row" style="cursor:pointer" data-uid="${post.author_id}">
             <img class="avatar" src="${author.avatar_url || BLANK_AVATAR}">
-            <div><b>@${author.nickname}</b> <span class="muted">${post.repost_of ? '· reposted' : ''}</span></div>
+            <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">${post.repost_of ? '· reposted' : ''}</span></div>
           </div>
           <span class="muted">${new Date(post.created_at).toLocaleDateString()}</span>
         </div>
-        <div style="margin-top:8px;white-space:pre-wrap">${post.body || ''}</div>
-        ${post.image_url ? `<img class="post-img" src="${post.image_url}">` : ''}
+        ${!hasOverlay && cleanBody ? `<div style="margin-top:8px;white-space:pre-wrap">${renderTags(cleanBody)}</div>` : ''}
+        ${mediaHtml}
         <div class="actions">
           <button class="alt sm likeBtn">${likedSet.has(post.id) ? '♥' : '♡'} ${likeCounts.get(post.id) || 0}</button>
           <button class="alt sm repostBtn">Repost (${post.reposts_count || 0})</button>
           <button class="alt sm shareBtn">Share</button>
+          ${isOwner ? '<button class="alt sm delBtn">Delete</button>' : ''}
         </div>
         <div class="comments">
-          ${postCmts.map(c => `<div class="cmt"><b>@${profileOf(c.author_id).nickname}:</b> ${c.body}</div>`).join('')}
+          ${postCmts.map(c => `<div class="cmt"><b>@${escapeHtml(profileOf(c.author_id).nickname)}:</b> ${renderTags(c.body)}</div>`).join('')}
           <div class="row">
             <input class="cmtInput" placeholder="Comment (use @apex for AI)...">
             <button class="sm cmtSend">Send</button>
@@ -373,7 +537,11 @@ async function loadFeed() {
         </div>
       `;
 
+      card.querySelectorAll('[data-tag]').forEach(el => {
+        el.onclick = () => setTagFilter(el.dataset.tag);
+      });
       card.querySelector('[data-uid]').onclick = () => openProfileModal(post.author_id);
+      card.querySelector('.delBtn')?.addEventListener('click', () => deletePost(post));
 
       card.querySelector('.likeBtn').onclick = async () => {
         if (likedSet.has(post.id)) {
@@ -423,16 +591,19 @@ async function loadFeed() {
 
 $('publishPost').onclick = async () => {
   try {
-    const body = $('postBody').value.trim();
+    let body = $('postBody').value.trim();
     const file = $('postPhoto').files[0];
+    const overlay = $('photoOverlay').checked;
     if (!body && !file) return;
     $('postUploadStatus').textContent = 'Uploading...';
     let image_url = '';
     if (file) image_url = await uploadMedia('post-media', file);
+    if (overlay && image_url && body) body = '[overlay] ' + body;
     const { error } = await db.from('cn_posts').insert({ author_id: sessionUser.id, body, image_url });
     if (error) throw error;
     $('postBody').value = '';
     $('postPhoto').value = '';
+    $('photoOverlay').checked = false;
     $('postUploadStatus').textContent = '';
     loadFeed();
   } catch (e) {
@@ -441,6 +612,7 @@ $('publishPost').onclick = async () => {
   }
 };
 
+/* DEVS MARKETPLACE */
 async function loadDevs() {
   const wrap = $('devsList');
   try {
@@ -452,7 +624,7 @@ async function loadDevs() {
     if (sErr) throw sErr;
 
     wrap.innerHTML = '';
-    if (!sites || !sites.length) {
+    if (!sites?.length) {
       wrap.innerHTML = '<div class="card muted">No sites listed yet. Publish the first listing above.</div>';
       return;
     }
@@ -467,18 +639,18 @@ async function loadDevs() {
       card.className = 'card';
       card.innerHTML = `
         <div class="row" style="justify-content:space-between">
-          <b>${s.title}</b>
+          <b>${escapeHtml(s.title)}</b>
           <span class="pill">$${Number(s.price_usd).toFixed(0)}</span>
         </div>
-        <div class="muted" style="cursor:pointer" data-uid="${s.seller_id}">Seller: @${seller.nickname} · ${s.stack || 'Web'} · ★ ${avg} · 👍 ${recs} recommends</div>
+        <div class="muted" style="cursor:pointer" data-uid="${s.seller_id}">Seller: @${escapeHtml(seller.nickname)}${badgeHtml(seller)} · ${escapeHtml(s.stack || 'Web')} · ★ ${avg} · 👍 ${recs} recommends</div>
         ${s.preview_url ? `<img class="site-img" src="${s.preview_url}">` : ''}
-        <p style="margin:8px 0">${s.summary || ''}</p>
+        <p style="margin:8px 0">${escapeHtml(s.summary || '')}</p>
         <div class="actions">
-          ${s.demo_url ? `<a href="${s.demo_url}" target="_blank" rel="noopener"><button class="alt sm">Live Demo</button></a>` : ''}
+          ${s.demo_url ? `<a href="${escapeHtml(s.demo_url)}" target="_blank" rel="noopener"><button class="alt sm">Live Demo</button></a>` : ''}
           <button class="sm buyBtn">Request Buy / Offer</button>
         </div>
         <div class="comments">
-          ${revs.map(r => `<div class="cmt"><b>@${profileOf(r.reviewer_id).nickname}</b> (${r.rating}★ ${r.recommended ? '· Recommends' : ''}): ${r.comment}</div>`).join('')}
+          ${revs.map(r => `<div class="cmt"><b>@${escapeHtml(profileOf(r.reviewer_id).nickname)}</b> (${r.rating}★ ${r.recommended ? '· Recommends' : ''}): ${escapeHtml(r.comment)}</div>`).join('')}
           <div class="row">
             <select class="revRating" style="max-width:76px"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
             <input class="revText" placeholder="Write a review...">
@@ -532,6 +704,7 @@ $('publishSite').onclick = async () => {
   }
 };
 
+/* CHATS (existing cn_* RPCs) */
 function row(name, label, buttons) {
   const d = document.createElement('div'); d.className = 'card flex';
   const t = document.createElement('div'); t.className = 'grow';
@@ -606,14 +779,15 @@ $('search').oninput = async () => {
   }]])));
 };
 
+/* APEX AI */
 $('aiForm').onsubmit = async (e) => {
   e.preventDefault();
   const q = $('aiInput').value.trim();
   if (!q) return;
   $('aiInput').value = '';
-  $('aiMsgs').insertAdjacentHTML('beforeend', `<div class="m me">${q}</div>`);
+  $('aiMsgs').insertAdjacentHTML('beforeend', `<div class="m me">${escapeHtml(q)}</div>`);
   const reply = await askApex(q);
-  $('aiMsgs').insertAdjacentHTML('beforeend', `<div class="m">${reply}</div>`);
+  $('aiMsgs').insertAdjacentHTML('beforeend', `<div class="m">${escapeHtml(reply)}</div>`);
   $('aiMsgs').scrollTop = $('aiMsgs').scrollHeight;
 };
 

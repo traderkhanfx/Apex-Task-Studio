@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Apex Verified</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#070b12;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
+  main{max-width:560px;margin:auto;padding:14px}a{color:#34d399;text-decoration:none}.hide{display:none}
+  .card{background:#111c2b;border:1px solid #14532d;border-radius:20px 6px 20px 6px;padding:14px;margin:12px 0;word-break:break-word;white-space:pre-wrap}
+  input,textarea{width:100%;padding:11px;margin:5px 0;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;font-family:inherit}
+  button{padding:10px 14px;margin:8px 6px 0 0;border:0;border-radius:12px 4px 12px 4px;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800}
+  button.alt{background:#1f2937;color:#e2e8f0}small{color:#94a3b8}
+  .vb{display:inline-block;width:1.15em;height:1.15em;margin-left:4px;vertical-align:-.22em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fbbf24%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%2310b981%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%27M21.60%2012.00A2.9%202.9%200%200%201%2020.31%2016.80A2.9%202.9%200%200%201%2016.80%2020.31A2.9%202.9%200%200%201%2012.00%2021.60A2.9%202.9%200%200%201%207.20%2020.31A2.9%202.9%200%200%201%203.69%2016.80A2.9%202.9%200%200%201%202.40%2012.00A2.9%202.9%200%200%201%203.69%207.20A2.9%202.9%200%200%201%207.20%203.69A2.9%202.9%200%200%201%2012.00%202.40A2.9%202.9%200%200%201%2016.80%203.69A2.9%202.9%200%200%201%2020.31%207.20A2.9%202.9%200%200%201%2021.60%2012.00Z%27%20fill%3D%27url%28%23g%29%27/%3E%3Cpath%20d%3D%27M7.2%2012.4l3.2%203.2%206.4-6.6%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") center/contain no-repeat}
+</style>
+</head>
+<body>
+<main>
+  <a href="/connect.html">← Connect</a>
+  <h1>Apex Verified <span class="vb"></span></h1>
+  <p>A badge next to your name so people know it is really you. KSh 150 for 30 days, paid only after approval.</p>
+  <form id="form" class="card hide">
+    <input id="name" maxlength="80" placeholder="Your real name" required>
+    <textarea id="proof" rows="4" maxlength="600" placeholder="Proof it is you: your public page or website, business name, how people know you" required></textarea>
+    <small>Do not send ID numbers, passwords or PINs.</small><br><button>Apply</button>
+  </form>
+  <div id="list"></div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const rpc = async (fn, args) => {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) { alert(error.message); throw error; }
+  return data;
+};
+const btn = (text, fn, cls) => { const b = el('button', text, cls); b.onclick = fn; return b; };
+let admin = false;
+
+async function load() {
+  const rows = await rpc('vf_list');
+  const mine = rows.find(r => r.mine);
+  $('form').classList.toggle('hide', admin || (!!mine && mine.status !== 'rejected'));
+  $('list').replaceChildren(...rows.map(r => {
+    const active = r.paid_until && new Date(r.paid_until) > new Date();
+    const state = r.status === 'pending' ? 'Waiting for review' : r.status === 'rejected' ? 'Not approved' + (r.note ? ': ' + r.note : '')
+      : active ? 'Verified until ' + new Date(r.paid_until).toLocaleDateString() : 'Approved, not paid';
+    const c = el('div', '', 'card');
+    c.append(el('b', (r.nick ? '@' + r.nick + ' · ' : '') + r.real_name), el('div', state));
+    if (admin) {
+      c.append(el('small', r.proof), el('br'));
+      if (r.status !== 'approved') c.append(btn('Approve', async () => { await rpc('vf_review', { p_user: r.uid, ok: true }); load(); }));
+      if (r.status !== 'rejected') c.append(btn(r.status === 'approved' ? 'Remove badge' : 'Reject', async () => {
+        const why = prompt('Reason:'); if (why) { await rpc('vf_review', { p_user: r.uid, ok: false, why }); load(); }
+      }, 'alt'));
+    } else if (r.status === 'approved') {
+      c.append(btn(active ? 'Add 30 days (KSh 150)' : 'Pay KSh 150', async () => {
+        const phone = prompt('Your M-Pesa number:'); if (!phone) return;
+        const { data, error } = await db.functions.invoke('verify-pay', { body: { phone } });
+        alert(data?.ok ? 'Enter your M-Pesa PIN on your phone, then refresh this page after a minute.' : data?.error || error?.message);
+      }));
+    }
+    return c;
+  }));
+}
+
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  await rpc('vf_apply', { p_name: $('name').value, p_proof: $('proof').value });
+  alert('Sent. We will review it.'); load();
+};
+
+const { data: { session } } = await db.auth.getSession();
+if (!session) location.href = '/index.html?login=true&next=/connect.html';
+else { admin = session.user.email === 'admin@internal.local'; load(); }
+</script>
+<script type="module" src="/push.js"></script>
+</body>
+</html>

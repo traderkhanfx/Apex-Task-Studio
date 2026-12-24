@@ -23,7 +23,7 @@
 </head>
 <body>
 <main>
-  <header><a href="/connect.html">←</a><b>🤖 Apex Assistant</b><button class="alt" id="showHistory">History</button><button class="alt" id="newChat">New</button></header>
+  <header><a href="/connect.html">←</a><b>✨ Apex Assistant</b><button class="alt" id="showHistory">History</button><button class="alt" id="newChat">New</button><button id="plus">Plus</button></header>
   <small style="color:#64748b">AI can make mistakes. Don’t send passwords, PINs, IDs or other private documents.</small>
   <div id="history" class="hide"></div>
   <div id="msgs"></div>
@@ -147,6 +147,17 @@ $('form').onsubmit = async (e) => {
     $('text').value = text; if (sent) attach(sent, label.trim()); mine.remove();
   }
   busy = false; $('send').disabled = false;
+};
+
+$('plus').onclick = async () => {
+  const { data: plan } = await db.from('ai_plans').select('until').gt('until', new Date().toISOString()).limit(1);
+  const active = plan?.[0] ? 'Your Plus is active until ' + new Date(plan[0].until).toLocaleDateString() + '. Paying again adds 60 days.\n\n' : '';
+  const phone = prompt(active + 'Apex AI Plus: 50 messages a day for 60 days, KSh 550.\nEnter your M-Pesa number:');
+  if (!phone) return;
+  $('plus').disabled = true;
+  const { data, error } = await db.functions.invoke('ai-pay', { body: { phone } });
+  $('plus').disabled = false;
+  alert(data?.ok ? 'Check your phone and enter your M-Pesa PIN. Plus starts once the payment is confirmed.' : data?.error || error?.message || 'Payment failed.');
 };
 
 const { data: { session } } = await db.auth.getSession();

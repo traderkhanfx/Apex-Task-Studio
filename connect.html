@@ -312,7 +312,7 @@ function setTab(tab) {
   ['feed', 'devs', 'chats'].forEach(t => $('tab-' + t).classList.toggle('hide', t !== tab));
   document.querySelectorAll('#nav .nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   if (tab === 'feed') { loadStories(); loadFeed(); }
-  if (tab === 'devs') loadDevs();
+  if (tab === 'devs') location.href = '/market.html';
   if (tab === 'chats') loadChats();
 }
 

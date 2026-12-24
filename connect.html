@@ -99,6 +99,7 @@
   a.nav-btn svg{transform:rotate(-45deg)}
   .x{float:right;background:none;color:#fca5a5;padding:0 4px;font-size:12px}
   body{min-height:100vh;background-attachment:fixed}
+  .vb{display:inline-block;width:1.15em;height:1.15em;margin-left:4px;vertical-align:-.22em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fbbf24%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%2310b981%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%27M21.60%2012.00A2.9%202.9%200%200%201%2020.31%2016.80A2.9%202.9%200%200%201%2016.80%2020.31A2.9%202.9%200%200%201%2012.00%2021.60A2.9%202.9%200%200%201%207.20%2020.31A2.9%202.9%200%200%201%203.69%2016.80A2.9%202.9%200%200%201%202.40%2012.00A2.9%202.9%200%200%201%203.69%207.20A2.9%202.9%200%200%201%207.20%203.69A2.9%202.9%200%200%201%2012.00%202.40A2.9%202.9%200%200%201%2016.80%203.69A2.9%202.9%200%200%201%2020.31%207.20A2.9%202.9%200%200%201%2021.60%2012.00Z%27%20fill%3D%27url%28%23g%29%27/%3E%3Cpath%20d%3D%27M7.2%2012.4l3.2%203.2%206.4-6.6%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") center/contain no-repeat}
 </style>
 </head>
 <body>
@@ -241,7 +242,7 @@ const $ = (id) => document.getElementById(id);
 
 let sessionUser = null, myNick = '', peer = null, shown = '', activeTag = '';
 let profilesMap = new Map();
-let followsRows = [];
+let followsRows = [], verified = [];
 
 function escapeHtml(s = '') {
   return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -250,7 +251,7 @@ function renderTags(text = '') {
   return escapeHtml(text).replace(/(#[A-Za-z0-9_]+)/g, '<span class="tag" data-tag="$1">$1</span>');
 }
 function badgeHtml(profile) {
-  return profile?.is_verified ? '<span class="badge" title="Verified">✓</span>' : '';
+  return profile?.is_verified ? '<span class="vb" title="Apex Verified"></span>' : '';
 }
 function storagePathFromUrl(url, bucket) {
   if (!url) return '';
@@ -426,6 +427,7 @@ async function openProfileModal(uid, initialTab = 'posts') {
         <textarea id="editBio" placeholder="Your bio">${escapeHtml(p.bio || '')}</textarea>
         <input type="file" id="editAvatar" accept="image/*">
         <button id="saveProfileBtn" style="margin-top:6px">Save Profile</button>
+        <a href="/verify.html" style="display:block;margin-top:10px"><span class="vb"></span> Get Apex Verified</a>
       ` : `
         <div class="row" style="margin-top:6px">
           <button id="followBtn" class="${isFollowing(uid) ? 'alt' : ''}">${isFollowing(uid) ? 'Stop backing' : 'Back'}</button>
@@ -906,7 +908,9 @@ $('publishSite').onclick = async () => {
 function row(name, label, buttons) {
   const d = document.createElement('div'); d.className = 'card flex';
   const t = document.createElement('div'); t.className = 'grow tap-who';
-  t.textContent = '@' + name + (label ? ' · ' + label : '');
+  t.append('@' + name);
+  if (verified.includes(name)) t.append(Object.assign(document.createElement('span'), { className: 'vb', title: 'Apex Verified' }));
+  if (label) t.append(' · ' + label);
   t.onclick = () => openProfileByNickname(name);
   d.append(t);
   for (const [text, fn, cls] of buttons) {
@@ -916,6 +920,7 @@ function row(name, label, buttons) {
 }
 
 async function loadChats() {
+  verified = (await db.rpc('vf_nicks')).data || [];
   const rows = await rpc('cn_list');
   $('list').replaceChildren(...rows.map(f => {
     if (f.status === 'accepted') return row(f.nickname, f.unread ? f.unread + ' new' : '', [['Chat', () => openChat(f.nickname)]]);

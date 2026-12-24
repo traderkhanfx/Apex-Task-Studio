@@ -14,6 +14,7 @@
   button.alt{background:#1f2937;color:#e2e8f0}small{color:#94a3b8;display:block;margin:4px 0}
   .card img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}p{white-space:pre-wrap;word-break:break-word}
   .tag{font-size:11px;padding:3px 8px;border-radius:99px;background:#065f46;color:#a7f3d0;font-weight:700;margin-right:4px}
+  .vb{display:inline-block;width:1.15em;height:1.15em;margin-left:4px;vertical-align:-.22em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fbbf24%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%2310b981%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%27M21.60%2012.00A2.9%202.9%200%200%201%2020.31%2016.80A2.9%202.9%200%200%201%2016.80%2020.31A2.9%202.9%200%200%201%2012.00%2021.60A2.9%202.9%200%200%201%207.20%2020.31A2.9%202.9%200%200%201%203.69%2016.80A2.9%202.9%200%200%201%202.40%2012.00A2.9%202.9%200%200%201%203.69%207.20A2.9%202.9%200%200%201%207.20%203.69A2.9%202.9%200%200%201%2012.00%202.40A2.9%202.9%200%200%201%2016.80%203.69A2.9%202.9%200%200%201%2020.31%207.20A2.9%202.9%200%200%201%2021.60%2012.00Z%27%20fill%3D%27url%28%23g%29%27/%3E%3Cpath%20d%3D%27M7.2%2012.4l3.2%203.2%206.4-6.6%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") center/contain no-repeat}
 </style>
 </head>
 <body>
@@ -53,7 +54,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
 const $ = (id) => document.getElementById(id);
-let user, me = {}, rows = [], editing = null;
+let user, me = {}, rows = [], editing = null, verified = [];
 const rpc = async (fn, args) => {
   const { data, error } = await db.rpc(fn, args);
   if (error) { alert(error.message); throw error; }
@@ -62,6 +63,15 @@ const rpc = async (fn, args) => {
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 [...$('cat').options].forEach(o => $('filter').add(new Option(o.text)));
 
+function sellerLine(r) {
+  const e = el('small');
+  if (r.seller) {
+    e.append('@' + r.seller);
+    if (verified.includes(r.seller)) e.append(Object.assign(document.createElement('span'), { className: 'vb', title: 'Apex Verified' }));
+    e.append(' · ');
+  }
+  e.append(r.price); return e;
+}
 function btn(text, fn, cls) { const b = el('button', text, cls); b.onclick = fn; return b; }
 const act = async (r, a, txt = '') => { await rpc('mk_act', { p_id: r.id, act: a, txt }); load(); };
 
@@ -73,7 +83,7 @@ function render() {
     c.append(el('span', r.category, 'tag'));
     if (r.team) c.append(el('span', '✔ Team', 'tag'));
     if (r.status !== 'live') c.append(el('span', r.status === 'pending' ? 'Waiting for review' : 'Not approved', 'tag'));
-    c.append(el('h3', r.title), el('small', (r.seller ? '@' + r.seller + ' · ' : '') + r.price), el('p', r.summary));
+    c.append(el('h3', r.title), sellerLine(r), el('p', r.summary));
     if (r.note && r.status === 'rejected') c.append(el('small', 'Reason: ' + r.note));
     if (me.admin && r.credentials) c.append(el('small', '🔒 ' + r.credentials));
     if (me.admin && r.reports) c.append(el('small', '⚠️ ' + r.reports + ' report(s)'));
@@ -133,6 +143,7 @@ if (!session) location.href = '/index.html?login=true&next=/market.html';
 else {
   user = session.user;
   me = await rpc('mk_me');
+  verified = (await db.rpc('vf_nicks')).data || [];
   $('team').classList.toggle('hide', !me.admin);
   load();
 }

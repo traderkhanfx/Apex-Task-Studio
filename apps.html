@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>unfiltered.bro Apps</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#070b12;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
+  main{max-width:600px;margin:auto;padding:14px}a{color:#34d399;text-decoration:none}.hide{display:none!important}
+  #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0}
+  .tile{text-align:center;cursor:pointer;min-width:0;word-break:break-word;font-size:13px}
+  .icon{width:72px;height:72px;border-radius:22px 8px 22px 8px;object-fit:cover;background:linear-gradient(135deg,#fbbf24,#10b981);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-size:30px;font-weight:900;color:#052e16}
+  .card{background:#111c2b;border:1px solid #14532d;border-radius:20px 6px 20px 6px;padding:14px;margin:12px 0}
+  p{white-space:pre-wrap;word-break:break-word}small{color:#94a3b8;display:block;margin:4px 0}
+  .shots{display:flex;gap:8px;overflow-x:auto}.shots img{height:260px;border-radius:12px}
+  input,textarea{width:100%;padding:11px;margin:5px 0;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;font-family:inherit}
+  button,.go{display:inline-block;padding:10px 14px;margin:8px 6px 0 0;border:0;border-radius:12px 4px 12px 4px;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800;font-size:13px}
+  button.alt{background:#1f2937;color:#e2e8f0}
+  .vb{display:inline-block;width:1.15em;height:1.15em;margin-left:4px;vertical-align:-.22em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20xmlns%3Ac2pa%3D%22http%3A//c2pa.org/manifest%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fbbf24%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%2310b981%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%27M21.60%2012.00A2.9%202.9%200%200%201%2020.31%2016.80A2.9%202.9%200%200%201%2016.80%2020.31A2.9%202.9%200%200%201%2012.00%2021.60A2.9%202.9%200%200%201%207.20%2020.31A2.9%202.9%200%200%201%203.69%2016.80A2.9%202.9%200%200%201%202.40%2012.00A2.9%202.9%200%200%201%203.69%207.20A2.9%202.9%200%200%201%207.20%203.69A2.9%202.9%200%200%201%2012.00%202.40A2.9%202.9%200%200%201%2016.80%203.69A2.9%202.9%200%200%201%2020.31%207.20A2.9%202.9%200%200%201%2021.60%2012.00Z%27%20fill%3D%27url%28%23g%29%27/%3E%3Cpath%20d%3D%27M7.2%2012.4l3.2%203.2%206.4-6.6%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3Cmetadata%3E%3Cc2pa%3Amanifest%3EAAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4MGZlYTZjYy1jOTg4LTRjZTMtOTI3Ny0wZTFmM2NlNGJiZTAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaMIaMCzlazX5xufsxnaX63QAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo2M2I0MTI0MS1lY2U1LTRlYzQtODU0MS1jNzdlZWUzZjY4N2FscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoJCKp0pMrScu7qMZJgQOHowAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggOinbLEBC0m3CqulRX8cmm58ztfWHWbyo788A8W3Pv8CkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaIjC994WvAVnAkjIERz%2BLgMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIHtKBQhfPOIcO5WWwVAMabhe5KzKLagJ33jo/sz56u1pZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQLxZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjgwZmVhNmNjLWM5ODgtNGNlMy05Mjc3LTBlMWYzY2U0YmJlMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjQ4ODRkNDE1LWM2YmUtNDM3ZS04MmM1LTRiOGYzNmQwNjJiYXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA6KdssQELSbcKq6VFfxyabnzO19YdZvKjvzwDxbc%2B/wKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggcURLgyWzNbhYG84%2BHj9OMyB1EOOaOdFaeXn9tVCGXtiiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggLt4dJcEpbsFnT5bIpE/D%2BwdZcs77LYLmV38Vj1z1bat0Y2xhaW1fZ2VuZXJhdG9yX2luZm%2BjZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj%2BOPEz5o%2BnMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1%2BUCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9%2B1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQAQrbo8LrfHUvtgfAmFKdOUMjcRCWolflgvNLRDRNEH/eVPrp0KU3q0UCXeZpqJT/88s1tUYiUcn/NJMmfQHSTI%3D%3C/c2pa%3Amanifest%3E%3C/metadata%3E%3C/svg%3E") center/contain no-repeat}
+</style>
+</head>
+<body>
+<main>
+  <a href="/index.html">← Apex</a>
+  <h1><a href="/apps.html" style="color:inherit">unfiltered.bro Apps</a></h1>
+  <small>Built by our developers.</small>
+  <button id="new" class="hide">+ Publish an app</button>
+  <form id="form" class="card hide">
+    <input id="name" maxlength="40" placeholder="App name" required>
+    <input id="tag" maxlength="80" placeholder="One line about it">
+    <textarea id="info" rows="4" maxlength="2000" placeholder="What does it do?" required></textarea>
+    <input id="url" type="url" placeholder="https://your-app.com" required>
+    <input id="price" maxlength="40" placeholder="Price (leave empty for Free)">
+    <small>Icon (square)</small><input id="icon" type="file" accept="image/*">
+    <small>Screenshots (up to 3)</small><input id="shots" type="file" accept="image/*" multiple>
+    <button id="submit">Submit</button><button type="button" class="alt" id="cancel">Cancel</button>
+  </form>
+  <div id="view"></div>
+  <div id="grid"></div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const btn = (text, fn, cls) => { const b = el('button', text, cls); b.onclick = fn; return b; };
+const rpc = async (fn, args) => {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) { alert(error.message); throw error; }
+  return data;
+};
+const q = new URLSearchParams(location.search);
+let user = null, admin = false, rows = [], editing = null;
+
+function icon(a) {
+  if (a.icon) { const i = el('img', '', 'icon'); i.src = a.icon; i.alt = ''; return i; }
+  return el('div', a.name.charAt(0).toUpperCase(), 'icon');
+}
+function devName(a, tag) {
+  const e = el(tag, a.dev ? '@' + a.dev : 'unfiltered.bro');
+  if (a.verified) { const s = el('span', '', 'vb'); s.title = 'Apex Verified'; e.append(s); }
+  return e;
+}
+function tile(a) {
+  const t = el('div', '', 'tile');
+  t.append(icon(a), el('b', a.name), el('small', a.status === 'live' ? a.price : a.status === 'pending' ? 'In review' : 'Not approved'));
+  t.onclick = () => location.search = '?app=' + a.id;
+  return t;
+}
+
+function detail(a) {
+  const c = el('div', '', 'card');
+  c.append(icon(a), el('h2', a.name), el('small', a.tagline), el('b', a.price));
+  if (a.status !== 'live') c.append(el('small', a.status === 'pending' ? 'Waiting for review' : 'Not approved: ' + a.note));
+  const shots = el('div', '', 'shots');
+  a.shots.forEach(s => { const i = el('img'); i.src = s; i.alt = 'Screenshot'; shots.append(i); });
+  c.append(shots, el('p', a.info));
+  if (/^https:\/\//.test(a.url)) { const go = el('a', 'Open app ↗', 'go'); go.href = a.url; go.target = '_blank'; go.rel = 'noopener nofollow'; c.append(go); }
+  const link = location.origin + '/apps.html?app=' + a.id;
+  c.append(btn('Share link', async () => {
+    try { if (navigator.share) await navigator.share({ title: a.name, url: link }); else { await navigator.clipboard.writeText(link); alert('Link copied'); } } catch {}
+  }, 'alt'));
+  const by = devName(a, 'a'); by.href = '/apps.html?dev=' + encodeURIComponent(a.dev || '');
+  const line = el('p', 'Built by '); line.append(by); c.append(line);
+  if (!a.mine && a.dev && a.status === 'live') c.append(btn('Message developer', async () => {
+    if (!user) return location.href = '/index.html?login=true&next=/connect.html';
+    const nick = await rpc('ap_contact', { p_id: a.id });
+    location.href = '/connect.html?with=' + encodeURIComponent(nick);
+  }));
+  const act = async (x, why = '') => { await rpc('ap_act', { p_id: a.id, act: x, why }); if (x === 'delete') location.href = '/apps.html'; else load(); };
+  if (admin && a.status !== 'live') c.append(btn('Approve', () => act('live')));
+  if (admin && a.status !== 'rejected') c.append(btn('Reject', () => { const why = prompt('Reason:'); if (why) act('rejected', why); }, 'alt'));
+  if (admin || a.mine) c.append(btn('Edit', () => openForm(a), 'alt'), btn('Delete', () => confirm('Delete this app?') && act('delete'), 'alt'));
+  return c;
+}
+
+async function load() {
+  rows = await rpc('ap_list');
+  const one = rows.find(a => a.id === Number(q.get('app'))), dev = q.get('dev');
+  $('view').replaceChildren();
+  let shown = rows;
+  if (q.get('app')) { $('view').append(one ? detail(one) : el('div', 'This app is not available.', 'card')); shown = []; }
+  else if (dev) {
+    shown = rows.filter(a => a.dev === dev);
+    if (shown[0]) {
+      const c = el('div', '', 'card'); c.append(devName(shown[0], 'h2'), el('small', shown[0].skills), el('p', shown[0].bio)); $('view').append(c);
+    }
+  }
+  $('grid').replaceChildren(...shown.map(tile));
+  if (!q.get('app') && !shown.length) $('view').append(el('div', 'No apps yet.', 'card'));
+}
+
+function openForm(a) {
+  editing = a || null; $('form').reset(); $('form').classList.remove('hide');
+  if (a) { $('name').value = a.name; $('tag').value = a.tagline; $('info').value = a.info; $('url').value = a.url; $('price').value = a.price; }
+  $('form').scrollIntoView({ behavior: 'smooth' });
+}
+async function upload(f) {
+  const path = user.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + (f.type.split('/')[1] || 'jpg').replace(/[^a-z]/g, '');
+  const { error } = await db.storage.from('post-media').upload(path, f, { contentType: f.type });
+  if (error) throw error;
+  return db.storage.from('post-media').getPublicUrl(path).data.publicUrl;
+}
+$('new').onclick = () => openForm();
+$('cancel').onclick = () => $('form').classList.add('hide');
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  $('submit').disabled = true;
+  try {
+    const icon = $('icon').files[0] ? await upload($('icon').files[0]) : '';
+    const shots = [];
+    for (const f of [...$('shots').files].slice(0, 3)) shots.push(await upload(f));
+    const st = await rpc('ap_save', { p_id: editing?.id ?? null, p_name: $('name').value, p_tag: $('tag').value,
+      p_info: $('info').value, p_url: $('url').value.trim(), p_price: $('price').value, p_icon: icon, p_shots: shots });
+    $('form').classList.add('hide');
+    alert(st === 'live' ? 'Saved.' : 'Sent for review.');
+    load();
+  } catch (err) { alert(err.message); }
+  $('submit').disabled = false;
+};
+
+const { data: { session } } = await db.auth.getSession();
+if (session) {
+  user = session.user;
+  const me = (await db.rpc('mk_me')).data || {};
+  admin = !!me.admin;
+  $('new').classList.toggle('hide', !(me.admin || me.team));
+}
+load();
+</script>
+<script type="module" src="/push.js"></script>
+</body>
+</html>

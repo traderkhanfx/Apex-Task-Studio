@@ -30,6 +30,7 @@
   body.in-room #msgs{flex:1;min-height:0;overflow-y:auto}
   #msgs>.m{flex:none}
   #info{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vb{display:inline-block;width:1.15em;height:1.15em;margin-left:4px;vertical-align:-.22em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fbbf24%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%2310b981%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%27M21.60%2012.00A2.9%202.9%200%200%201%2020.31%2016.80A2.9%202.9%200%200%201%2016.80%2020.31A2.9%202.9%200%200%201%2012.00%2021.60A2.9%202.9%200%200%201%207.20%2020.31A2.9%202.9%200%200%201%203.69%2016.80A2.9%202.9%200%200%201%202.40%2012.00A2.9%202.9%200%200%201%203.69%207.20A2.9%202.9%200%200%201%207.20%203.69A2.9%202.9%200%200%201%2012.00%202.40A2.9%202.9%200%200%201%2016.80%203.69A2.9%202.9%200%200%201%2020.31%207.20A2.9%202.9%200%200%201%2021.60%2012.00Z%27%20fill%3D%27url%28%23g%29%27/%3E%3Cpath%20d%3D%27M7.2%2012.4l3.2%203.2%206.4-6.6%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") center/contain no-repeat}
 </style>
 </head>
 <body>
@@ -62,7 +63,9 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
 const $ = (id) => document.getElementById(id);
-let room = null, user = null, last = '', seenId = null, openMsg = null;
+let room = null, user = null, last = '', seenId = null, openMsg = null, verified = [];
+const seal = () => { const s = document.createElement('span'); s.className = 'vb'; s.title = 'Apex Verified'; return s; };
+const named = (e, n) => { if (verified.includes(n)) e.append(seal()); return e; };
 const rpc = async (fn, args) => {
   const { data, error } = await db.rpc(fn, args);
   if (error) { alert(error.message); throw error; }
@@ -110,7 +113,7 @@ async function people() {
   const rows = await rpc('rm_members', { r: room.id });
   $('people').replaceChildren(...rows.map(p => {
     const c = el('div', '', 'card'), t = el('div', '', 'grow');
-    t.append(el('b', '@' + p.nick + (p.me ? ' (you)' : '')), el('small', p.role === 'admin' ? '👑 Admin' : 'Member'));
+    t.append(named(el('b', '@' + p.nick + (p.me ? ' (you)' : '')), p.nick), el('small', p.role === 'admin' ? '👑 Admin' : 'Member'));
     c.append(t);
     if (!p.me) {
       const b = el('button', p.backing ? 'Backing' : 'Back', p.backing ? 'alt' : '');
@@ -135,7 +138,7 @@ async function thread() {
   const keep = box0.scrollTop;
   $('msgs').replaceChildren(...rows.map(m => {
     const box = el('div', '', 'm' + (m.mine ? ' me' : '')), bar = el('div');
-    box.append(el('small', '@' + m.nick), el('span', m.body));
+    box.append(named(el('small', '@' + m.nick), m.nick), el('span', m.body));
     const act = async (a) => { await rpc('rm_act', { msg: m.id, act: a }); thread(); };
     for (const e of ['🔥', '❤️', '😂', '💯', '👏']) {
       const b = el('button', e + ' ' + (m.reactions?.[e] || ''), m.my === e ? '' : 'alt'); b.onclick = () => act(e); bar.append(b);
@@ -186,7 +189,7 @@ $('form').onsubmit = async (e) => {
 const { data: { session } } = await db.auth.getSession();
 if (!session) location.href = '/index.html?login=true&next=/connect.html';
 else {
-  user = session.user; await list();
+  user = session.user; verified = (await db.rpc('vf_nicks')).data || []; await list();
   const want = Number(new URLSearchParams(location.search).get('room'));
   const hit = want && (await rpc('rm_list', { q: '' })).find(r => r.id === want);
   if (hit) open(hit);

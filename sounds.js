@@ -21,6 +21,7 @@
     o.start(t); o.stop(t + length);
   }
   window.apxSound = function (type) {
+    if (localStorage.getItem('apxMute') === '1') return;
     if (!ready()) return;
     if (type === 'sent') tone(520, 0, 0.09);           // short low tick
     else { tone(880, 0, 0.12); tone(1320, 0.1, 0.18); } // two rising notes

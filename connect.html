@@ -106,7 +106,7 @@
 <main>
   <div class="row" style="justify-content:space-between">
     <a href="/index.html">← Apex</a>
-    <span class="muted" id="topHandle"></span>
+    <span><span class="muted" id="topHandle"></span> <a href="/settings.html" aria-label="Control Room" style="font-size:22px;margin-left:8px">☰</a></span>
   </div>
   <h1><span class="flex-apex">APEX</span> Connect <small style="color:#64748b">by unfiltered.bro</small></h1>
   <div id="note" class="muted">Loading...</div>
@@ -395,6 +395,7 @@ function openUserListModal(title, userIds) {
 
 async function openProfileModal(uid, initialTab = 'posts') {
   try {
+    db.rpc('st_view', { p_owner: uid }).then(() => {});
     await loadProfilesCache();
     const p = profileOf(uid);
     const isMe = uid === sessionUser.id;
@@ -692,7 +693,8 @@ async function loadFeed() {
 
       const card = document.createElement('div');
       card.className = 'card';
-      const postCmts = cmtsByPost.get(post.id) || [];
+      const hidden = (localStorage.getItem('apxHidden') || '').toLowerCase().split(',').map(w => w.trim()).filter(Boolean);
+      const postCmts = (cmtsByPost.get(post.id) || []).filter(c => c.author_id === sessionUser.id || !hidden.some(w => (c.body || '').toLowerCase().includes(w)));
 
       const mediaHtml = post.image_url
         ? (hasOverlay

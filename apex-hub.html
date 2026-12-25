@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Apex Hubs</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#070b12;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
+  main{max-width:600px;margin:auto;padding:14px}a{color:#34d399;text-decoration:none}.hide{display:none!important}
+  #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0}
+  .tile{text-align:center;cursor:pointer;min-width:0;word-break:break-word;font-size:13px}
+  .icon{width:72px;height:72px;border-radius:22px 8px 22px 8px;object-fit:cover;background:linear-gradient(135deg,#fbbf24,#10b981);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-size:30px;font-weight:900;color:#052e16}
+  .card{background:#111c2b;border:1px solid #14532d;border-radius:20px 6px 20px 6px;padding:14px;margin:12px 0}
+  p{white-space:pre-wrap;word-break:break-word}small{color:#94a3b8;display:block;margin:4px 0}
+  .shots{display:flex;gap:8px;overflow-x:auto}.shots img{height:260px;border-radius:12px}
+  input,textarea{width:100%;padding:11px;margin:5px 0;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;font-family:inherit}
+  button,.go{display:inline-block;padding:10px 14px;margin:8px 6px 0 0;border:0;border-radius:12px 4px 12px 4px;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800;font-size:13px}
+  button.alt{background:#1f2937;color:#e2e8f0}
+  .vb{display:inline-block;width:1.15em;height:1.15em;margin-left:4px;vertical-align:-.22em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20xmlns%3Ac2pa%3D%22http%3A//c2pa.org/manifest%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fbbf24%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%2310b981%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%27M21.60%2012.00A2.9%202.9%200%200%201%2020.31%2016.80A2.9%202.9%200%200%201%2016.80%2020.31A2.9%202.9%200%200%201%2012.00%2021.60A2.9%202.9%200%200%201%207.20%2020.31A2.9%202.9%200%200%201%203.69%2016.80A2.9%202.9%200%200%201%202.40%2012.00A2.9%202.9%200%200%201%203.69%207.20A2.9%202.9%200%200%201%207.20%203.69A2.9%202.9%200%200%201%2012.00%202.40A2.9%202.9%200%200%201%2016.80%203.69A2.9%202.9%200%200%201%2020.31%207.20A2.9%202.9%200%200%201%2021.60%2012.00Z%27%20fill%3D%27url%28%23g%29%27/%3E%3Cpath%20d%3D%27M7.2%2012.4l3.2%203.2%206.4-6.6%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3Cmetadata%3E%3Cc2pa%3Amanifest%3EAAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4MGZlYTZjYy1jOTg4LTRjZTMtOTI3Ny0wZTFmM2NlNGJiZTAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaMIaMCzlazX5xufsxnaX63QAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo2M2I0MTI0MS1lY2U1LTRlYzQtODU0MS1jNzdlZWUzZjY4N2FscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoJCKp0pMrScu7qMZJgQOHowAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggOinbLEBC0m3CqulRX8cmm58ztfWHWbyo788A8W3Pv8CkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaIjC994WvAVnAkjIERz%2BLgMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIHtKBQhfPOIcO5WWwVAMabhe5KzKLagJ33jo/sz56u1pZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQLxZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjgwZmVhNmNjLWM5ODgtNGNlMy05Mjc3LTBlMWYzY2U0YmJlMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjQ4ODRkNDE1LWM2YmUtNDM3ZS04MmM1LTRiOGYzNmQwNjJiYXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA6KdssQELSbcKq6VFfxyabnzO19YdZvKjvzwDxbc%2B/wKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggcURLgyWzNbhYG84%2BHj9OMyB1EOOaOdFaeXn9tVCGXtiiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggLt4dJcEpbsFnT5bIpE/D%2BwdZcs77LYLmV38Vj1z1bat0Y2xhaW1fZ2VuZXJhdG9yX2luZm%2BjZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj%2BOPEz5o%2BnMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1%2BUCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9%2B1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQAQrbo8LrfHUvtgfAmFKdOUMjcRCWolflgvNLRDRNEH/eVPrp0KU3q0UCXeZpqJT/88s1tUYiUcn/NJMmfQHSTI%3D%3C/c2pa%3Amanifest%3E%3C/metadata%3E%3C/svg%3E") center/contain no-repeat}
+  .cover{width:100%;height:130px;object-fit:cover;border-radius:14px;background:linear-gradient(135deg,#064e3b,#713f12)}
+  .row{display:flex;gap:10px;align-items:center}.row .icon{margin:0;width:54px;height:54px;flex:none;font-size:22px}.grow{flex:1;min-width:0;word-break:break-word}
+  .post-img{width:100%;border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+  <a href="/connect.html">← Connect</a>
+  <h1><a href="/hubs.html" style="color:inherit">Apex Hubs</a></h1>
+  <div id="home">
+    <input id="q" placeholder="Search Hubs">
+    <button id="new">+ Create a Hub</button>
+  </div>
+  <form id="form" class="card hide">
+    <input id="name" maxlength="40" placeholder="Hub name" required>
+    <input id="cat" maxlength="40" placeholder="Category (business, music, trading...)">
+    <textarea id="about" rows="3" maxlength="500" placeholder="About"></textarea>
+    <input id="site" type="url" placeholder="Website (https://, optional)">
+    <small>Picture</small><input id="dp" type="file" accept="image/*">
+    <small>Cover</small><input id="cover" type="file" accept="image/*">
+    <button>Save</button><button type="button" class="alt" id="cancel">Cancel</button>
+  </form>
+  <div id="view"></div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const btn = (text, fn, cls) => { const b = el('button', text, cls); b.onclick = fn; return b; };
+const rpc = async (fn, args) => {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) { alert(error.message); throw error; }
+  return data;
+};
+const hubId = Number(new URLSearchParams(location.search).get('hub')) || null;
+let user = null, admin = false, editing = null;
+
+const need = () => { if (user) return true; location.href = '/index.html?login=true&next=/connect.html'; return false; };
+const act = async (a, ref, txt = '') => { if (!need()) return; await rpc('hb_act', { act: a, ref, txt }); load(); };
+function picture(p) {
+  if (p.dp) { const i = el('img', '', 'icon'); i.src = p.dp; i.alt = ''; return i; }
+  return el('div', p.name.charAt(0).toUpperCase(), 'icon');
+}
+function title(p, tag) {
+  const e = el(tag, p.name);
+  if (p.verified) { const s = el('span', '', 'vb'); s.title = 'Verified Hub'; e.append(s); }
+  return e;
+}
+function head(p) {
+  const row = el('div', '', 'row'), t = el('div', '', 'grow');
+  t.append(title(p, 'b'), el('small', [p.category, p.followers + ' followers'].filter(Boolean).join(' · ')));
+  row.append(picture(p), t); return row;
+}
+
+function hub({ page: p, posts }) {
+  const box = el('div'), top = el('div', '', 'card');
+  if (p.cover) { const i = el('img', '', 'cover'); i.src = p.cover; i.alt = ''; top.append(i); }
+  top.append(head(p), el('p', p.about));
+  if (/^https:\/\//.test(p.website)) { const w = el('a', 'Website ↗'); w.href = p.website; w.target = '_blank'; w.rel = 'noopener nofollow'; top.append(w, el('br')); }
+  if (!p.mine) top.append(btn(p.following ? 'Following' : 'Follow', () => act('follow', p.id), p.following ? 'alt' : ''));
+  top.append(btn('Share', async () => {
+    const url = location.origin + '/hubs.html?hub=' + p.id;
+    try { if (navigator.share) await navigator.share({ title: p.name, url }); else { await navigator.clipboard.writeText(url); alert('Link copied'); } } catch {}
+  }, 'alt'));
+  if (p.mine || admin) top.append(btn('Edit', () => openForm(p), 'alt'),
+    btn('Delete Hub', async () => { if (confirm('Delete this Hub and all its posts?')) { await rpc('hb_act', { act: 'del_page', ref: p.id }); location.href = '/hubs.html'; } }, 'alt'));
+  else top.append(btn('Report', () => { const why = prompt('What is wrong?'); if (why) act('report', p.id, why); }, 'alt'));
+  if (admin) top.append(btn(p.verified ? 'Remove seal' : 'Verify Hub', () => act('verify', p.id), 'alt'));
+  box.append(top);
+
+  if (p.mine) {
+    const f = el('form', '', 'card'), body = el('textarea'), pic = el('input'), send = el('button', 'Post');
+    body.placeholder = 'Share something with your followers'; body.maxLength = 2000; pic.type = 'file'; pic.accept = 'image/*';
+    f.append(body, pic, send);
+    f.onsubmit = async (e) => {
+      e.preventDefault(); send.disabled = true;
+      try {
+        const image = pic.files[0] ? await upload(pic.files[0]) : '';
+        await rpc('hb_post', { p_page: p.id, p_body: body.value, p_image: image }); load();
+      } catch (err) { if (!err.code) alert(err.message); send.disabled = false; }
+    };
+    box.append(f);
+  }
+
+  for (const o of posts) {
+    const c = el('div', '', 'card');
+    c.append(title(p, 'b'), el('small', new Date(o.at).toLocaleString()), el('p', o.body));
+    if (o.image) { const i = el('img', '', 'post-img'); i.src = o.image; i.alt = ''; c.append(i); }
+    c.append(btn('⚡ ' + (o.boosted ? 'Boosted ' : 'Boost ') + o.boosts, () => act('boost', o.id), o.boosted ? '' : 'alt'));
+    if (p.mine || admin) c.append(btn('Delete', () => confirm('Delete post?') && act('del_post', o.id), 'alt'));
+    for (const m of o.comments) {
+      const line = el('p'); line.append(el('b', '@' + m.nick + ' '), m.body);
+      if (m.mine || p.mine || admin) line.append(btn('✕', () => confirm('Delete comment?') && act('del_comment', m.id), 'alt'));
+      c.append(line);
+    }
+    const input = el('input'); input.placeholder = 'Comment'; input.maxLength = 500;
+    c.append(input, btn('Send', () => input.value.trim() && act('comment', o.id, input.value)));
+    box.append(c);
+  }
+  return box;
+}
+
+async function load() {
+  if (hubId) {
+    $('home').classList.add('hide');
+    const d = await rpc('hb_page', { p_id: hubId });
+    $('view').replaceChildren(d ? hub(d) : el('div', 'This Hub is not available.', 'card'));
+    return;
+  }
+  const rows = await rpc('hb_list', { q: $('q').value.trim() });
+  $('view').replaceChildren(...rows.map(p => {
+    const c = el('div', '', 'card'); c.append(head(p)); c.onclick = () => location.search = '?hub=' + p.id; return c;
+  }));
+  if (!rows.length) $('view').append(el('div', 'No Hubs yet. Create the first one.', 'card'));
+}
+
+function openForm(p) {
+  if (!need()) return;
+  editing = p || null; $('form').reset(); $('form').classList.remove('hide');
+  if (p) { $('name').value = p.name; $('cat').value = p.category; $('about').value = p.about; $('site').value = p.website; }
+  $('form').scrollIntoView({ behavior: 'smooth' });
+}
+async function upload(f) {
+  const path = user.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + (f.type.split('/')[1] || 'jpg').replace(/[^a-z]/g, '');
+  const { error } = await db.storage.from('post-media').upload(path, f, { contentType: f.type });
+  if (error) throw new Error(error.message);
+  return db.storage.from('post-media').getPublicUrl(path).data.publicUrl;
+}
+$('new').onclick = () => openForm();
+$('cancel').onclick = () => $('form').classList.add('hide');
+$('q').oninput = load;
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const dp = $('dp').files[0] ? await upload($('dp').files[0]) : '';
+    const cover = $('cover').files[0] ? await upload($('cover').files[0]) : '';
+    const id = await rpc('hb_save', { p_id: editing?.id ?? null, p_name: $('name').value, p_cat: $('cat').value,
+      p_about: $('about').value, p_site: $('site').value.trim(), p_dp: dp, p_cover: cover });
+    location.href = '/hubs.html?hub=' + id;
+  } catch (err) { if (!err.code) alert(err.message); }
+};
+
+const { data: { session } } = await db.auth.getSession();
+if (session) { user = session.user; admin = !!(await db.rpc('mk_me')).data?.admin; }
+load();
+</script>
+<script type="module" src="/push.js"></script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Apex Hubs</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#070b12;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
+  main{max-width:600px;margin:auto;padding:14px}a{color:#34d399;text-decoration:none}.hide{display:none!important}
+  #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0}
+  .tile{text-align:center;cursor:pointer;min-width:0;word-break:break-word;font-size:13px}
+  .icon{width:72px;height:72px;border-radius:22px 8px 22px 8px;object-fit:cover;background:linear-gradient(135deg,#fbbf24,#10b981);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-size:30px;font-weight:900;color:#052e16}
+  .card{background:#111c2b;border:1px solid #14532d;border-radius:20px 6px 20px 6px;padding:14px;margin:12px 0}
+  p{white-space:pre-wrap;word-break:break-word}small{color:#94a3b8;display:block;margin:4px 0}
+  .shots{display:flex;gap:8px;overflow-x:auto}.shots img{height:260px;border-radius:12px}
+  input,textarea{width:100%;padding:11px;margin:5px 0;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:14px;font-family:inherit}
+  button,.go{display:inline-block;padding:10px 14px;margin:8px 6px 0 0;border:0;border-radius:12px 4px 12px 4px;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800;font-size:13px}
+  button.alt{background:#1f2937;color:#e2e8f0}
+  .vb{display:inline-block;width:1.15em;height:1.15em;margin-left:4px;vertical-align:-.22em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20xmlns%3Ac2pa%3D%22http%3A//c2pa.org/manifest%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fbbf24%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%2310b981%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%27M21.60%2012.00A2.9%202.9%200%200%201%2020.31%2016.80A2.9%202.9%200%200%201%2016.80%2020.31A2.9%202.9%200%200%201%2012.00%2021.60A2.9%202.9%200%200%201%207.20%2020.31A2.9%202.9%200%200%201%203.69%2016.80A2.9%202.9%200%200%201%202.40%2012.00A2.9%202.9%200%200%201%203.69%207.20A2.9%202.9%200%200%201%207.20%203.69A2.9%202.9%200%200%201%2012.00%202.40A2.9%202.9%200%200%201%2016.80%203.69A2.9%202.9%200%200%201%2020.31%207.20A2.9%202.9%200%200%201%2021.60%2012.00Z%27%20fill%3D%27url%28%23g%29%27/%3E%3Cpath%20d%3D%27M7.2%2012.4l3.2%203.2%206.4-6.6%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3Cmetadata%3E%3Cc2pa%3Amanifest%3EAAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4MGZlYTZjYy1jOTg4LTRjZTMtOTI3Ny0wZTFmM2NlNGJiZTAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaMIaMCzlazX5xufsxnaX63QAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo2M2I0MTI0MS1lY2U1LTRlYzQtODU0MS1jNzdlZWUzZjY4N2FscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoJCKp0pMrScu7qMZJgQOHowAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggOinbLEBC0m3CqulRX8cmm58ztfWHWbyo788A8W3Pv8CkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaIjC994WvAVnAkjIERz%2BLgMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIHtKBQhfPOIcO5WWwVAMabhe5KzKLagJ33jo/sz56u1pZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQLxZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjgwZmVhNmNjLWM5ODgtNGNlMy05Mjc3LTBlMWYzY2U0YmJlMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjQ4ODRkNDE1LWM2YmUtNDM3ZS04MmM1LTRiOGYzNmQwNjJiYXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA6KdssQELSbcKq6VFfxyabnzO19YdZvKjvzwDxbc%2B/wKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggcURLgyWzNbhYG84%2BHj9OMyB1EOOaOdFaeXn9tVCGXtiiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggLt4dJcEpbsFnT5bIpE/D%2BwdZcs77LYLmV38Vj1z1bat0Y2xhaW1fZ2VuZXJhdG9yX2luZm%2BjZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj%2BOPEz5o%2BnMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1%2BUCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9%2B1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQAQrbo8LrfHUvtgfAmFKdOUMjcRCWolflgvNLRDRNEH/eVPrp0KU3q0UCXeZpqJT/88s1tUYiUcn/NJMmfQHSTI%3D%3C/c2pa%3Amanifest%3E%3C/metadata%3E%3C/svg%3E") center/contain no-repeat}
+  .cover{width:100%;height:130px;object-fit:cover;border-radius:14px;background:linear-gradient(135deg,#064e3b,#713f12)}
+  .row{display:flex;gap:10px;align-items:center}.row .icon{margin:0;width:54px;height:54px;flex:none;font-size:22px}.grow{flex:1;min-width:0;word-break:break-word}
+  .post-img{width:100%;border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+  <a href="/connect.html">← Connect</a>
+  <h1><a href="/hubs.html" style="color:inherit">Apex Hubs</a></h1>
+  <div id="home">
+    <input id="q" placeholder="Search Hubs">
+    <button id="new">+ Create a Hub</button>
+  </div>
+  <form id="form" class="card hide">
+    <input id="name" maxlength="40" placeholder="Hub name" required>
+    <input id="cat" maxlength="40" placeholder="Category (business, music, trading...)">
+    <textarea id="about" rows="3" maxlength="500" placeholder="About"></textarea>
+    <input id="site" type="url" placeholder="Website (https://, optional)">
+    <small>Picture</small><input id="dp" type="file" accept="image/*">
+    <small>Cover</small><input id="cover" type="file" accept="image/*">
+    <button>Save</button><button type="button" class="alt" id="cancel">Cancel</button>
+  </form>
+  <div id="view"></div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const btn = (text, fn, cls) => { const b = el('button', text, cls); b.onclick = fn; return b; };
+const rpc = async (fn, args) => {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) { alert(error.message); throw error; }
+  return data;
+};
+const hubId = Number(new URLSearchParams(location.search).get('hub')) || null;
+let user = null, admin = false, editing = null;
+
+const need = () => { if (user) return true; location.href = '/index.html?login=true&next=/connect.html'; return false; };
+const act = async (a, ref, txt = '') => { if (!need()) return; await rpc('hb_act', { act: a, ref, txt }); load(); };
+function picture(p) {
+  if (p.dp) { const i = el('img', '', 'icon'); i.src = p.dp; i.alt = ''; return i; }
+  return el('div', p.name.charAt(0).toUpperCase(), 'icon');
+}
+function title(p, tag) {
+  const e = el(tag, p.name);
+  if (p.verified) { const s = el('span', '', 'vb'); s.title = 'Verified Hub'; e.append(s); }
+  return e;
+}
+function head(p) {
+  const row = el('div', '', 'row'), t = el('div', '', 'grow');
+  t.append(title(p, 'b'), el('small', [p.category, p.followers + ' followers'].filter(Boolean).join(' · ')));
+  row.append(picture(p), t); return row;
+}
+
+function hub({ page: p, posts }) {
+  const box = el('div'), top = el('div', '', 'card');
+  if (p.cover) { const i = el('img', '', 'cover'); i.src = p.cover; i.alt = ''; top.append(i); }
+  top.append(head(p), el('p', p.about));
+  if (/^https:\/\//.test(p.website)) { const w = el('a', 'Website ↗'); w.href = p.website; w.target = '_blank'; w.rel = 'noopener nofollow'; top.append(w, el('br')); }
+  if (!p.mine) top.append(btn(p.following ? 'Following' : 'Follow', () => act('follow', p.id), p.following ? 'alt' : ''));
+  top.append(btn('Share', async () => {
+    const url = location.origin + '/hubs.html?hub=' + p.id;
+    try { if (navigator.share) await navigator.share({ title: p.name, url }); else { await navigator.clipboard.writeText(url); alert('Link copied'); } } catch {}
+  }, 'alt'));
+  if (p.mine || admin) top.append(btn('Edit', () => openForm(p), 'alt'),
+    btn('Delete Hub', async () => { if (confirm('Delete this Hub and all its posts?')) { await rpc('hb_act', { act: 'del_page', ref: p.id }); location.href = '/hubs.html'; } }, 'alt'));
+  else top.append(btn('Report', () => { const why = prompt('What is wrong?'); if (why) act('report', p.id, why); }, 'alt'));
+  if (admin) top.append(btn(p.verified ? 'Remove seal' : 'Verify Hub', () => act('verify', p.id), 'alt'));
+  box.append(top);
+
+  if (p.mine) {
+    const f = el('form', '', 'card'), body = el('textarea'), pic = el('input'), send = el('button', 'Post');
+    body.placeholder = 'Share something with your followers'; body.maxLength = 2000; pic.type = 'file'; pic.accept = 'image/*';
+    f.append(body, pic, send);
+    f.onsubmit = async (e) => {
+      e.preventDefault(); send.disabled = true;
+      try {
+        const image = pic.files[0] ? await upload(pic.files[0]) : '';
+        await rpc('hb_post', { p_page: p.id, p_body: body.value, p_image: image }); load();
+      } catch (err) { if (!err.code) alert(err.message); send.disabled = false; }
+    };
+    box.append(f);
+  }
+
+  for (const o of posts) {
+    const c = el('div', '', 'card');
+    c.append(title(p, 'b'), el('small', new Date(o.at).toLocaleString()), el('p', o.body));
+    if (o.image) { const i = el('img', '', 'post-img'); i.src = o.image; i.alt = ''; c.append(i); }
+    c.append(btn('⚡ ' + (o.boosted ? 'Boosted ' : 'Boost ') + o.boosts, () => act('boost', o.id), o.boosted ? '' : 'alt'));
+    if (p.mine || admin) c.append(btn('Delete', () => confirm('Delete post?') && act('del_post', o.id), 'alt'));
+    for (const m of o.comments) {
+      const line = el('p'); line.append(el('b', '@' + m.nick + ' '), m.body);
+      if (m.mine || p.mine || admin) line.append(btn('✕', () => confirm('Delete comment?') && act('del_comment', m.id), 'alt'));
+      c.append(line);
+    }
+    const input = el('input'); input.placeholder = 'Comment'; input.maxLength = 500;
+    c.append(input, btn('Send', () => input.value.trim() && act('comment', o.id, input.value)));
+    box.append(c);
+  }
+  return box;
+}
+
+async function load() {
+  if (hubId) {
+    $('home').classList.add('hide');
+    const d = await rpc('hb_page', { p_id: hubId });
+    $('view').replaceChildren(d ? hub(d) : el('div', 'This Hub is not available.', 'card'));
+    return;
+  }
+  const rows = await rpc('hb_list', { q: $('q').value.trim() });
+  $('view').replaceChildren(...rows.map(p => {
+    const c = el('div', '', 'card'); c.append(head(p)); c.onclick = () => location.search = '?hub=' + p.id; return c;
+  }));
+  if (!rows.length) $('view').append(el('div', 'No Hubs yet. Create the first one.', 'card'));
+}
+
+function openForm(p) {
+  if (!need()) return;
+  editing = p || null; $('form').reset(); $('form').classList.remove('hide');
+  if (p) { $('name').value = p.name; $('cat').value = p.category; $('about').value = p.about; $('site').value = p.website; }
+  $('form').scrollIntoView({ behavior: 'smooth' });
+}
+async function upload(f) {
+  const path = user.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + (f.type.split('/')[1] || 'jpg').replace(/[^a-z]/g, '');
+  const { error } = await db.storage.from('post-media').upload(path, f, { contentType: f.type });
+  if (error) throw new Error(error.message);
+  return db.storage.from('post-media').getPublicUrl(path).data.publicUrl;
+}
+$('new').onclick = () => openForm();
+$('cancel').onclick = () => $('form').classList.add('hide');
+$('q').oninput = load;
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const dp = $('dp').files[0] ? await upload($('dp').files[0]) : '';
+    const cover = $('cover').files[0] ? await upload($('cover').files[0]) : '';
+    const id = await rpc('hb_save', { p_id: editing?.id ?? null, p_name: $('name').value, p_cat: $('cat').value,
+      p_about: $('about').value, p_site: $('site').value.trim(), p_dp: dp, p_cover: cover });
+    location.href = '/hubs.html?hub=' + id;
+  } catch (err) { if (!err.code) alert(err.message); }
+};
+
+const { data: { session } } = await db.auth.getSession();
+if (session) { user = session.user; admin = !!(await db.rpc('mk_me')).data?.admin; }
+load();
+</script>
+<script type="module" src="/push.js"></script>
+</body>
+</html>

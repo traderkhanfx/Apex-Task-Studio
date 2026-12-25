@@ -113,7 +113,7 @@
 <main>
   <div class="row" style="justify-content:space-between">
     <a href="/index.html">← Apex</a>
-    <span><span class="muted" id="topHandle"></span> <a href="/settings.html" aria-label="Control Room" style="font-size:22px;margin-left:8px">☰</a></span>
+    <span><span class="muted" id="topHandle"></span> <a href="/search.html" aria-label="Search" style="font-size:20px;margin-left:8px">🔍</a> <a href="/settings.html" aria-label="Control Room" style="font-size:22px;margin-left:8px">☰</a></span>
   </div>
   <h1><span class="flex-apex">APEX</span> Connect <small style="color:#64748b">by unfiltered.bro</small></h1>
   <div id="note" class="muted">Loading...</div>
@@ -671,6 +671,72 @@ const openTalk = new Set();
 let savedOnly = false;
 const savedIds = () => { try { return JSON.parse(localStorage.getItem('apxSaved') || '[]'); } catch { return []; } };
 
+async function sparkImage(post, nick) {
+  const cv = document.createElement('canvas'); cv.width = 720; cv.height = 1280;
+  const g = cv.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 720, 1280); bg.addColorStop(0, '#064e3b'); bg.addColorStop(1, '#070b12');
+  g.fillStyle = bg; g.fillRect(0, 0, 720, 1280);
+  g.fillStyle = '#fbbf24'; g.font = 'bold 40px sans-serif'; g.fillText('📌 @' + nick, 48, 100);
+  let y = 150;
+  if (post.image_url) {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = post.image_url; });
+    const k = Math.min(624 / img.width, 700 / img.height);
+    g.drawImage(img, 360 - img.width * k / 2, y, img.width * k, img.height * k); y += img.height * k + 40;
+  }
+  g.fillStyle = '#f1f5f9'; g.font = '34px sans-serif';
+  let line = '';
+  for (const word of (post.body || '').replace(/^\[overlay\]\s*/, '').split(/\s+/)) {
+    if (g.measureText(line + word).width > 620 && line) { g.fillText(line, 48, y += 48); line = ''; }
+    if (y > 1180) { line = '…'; break; }
+    line += word + ' ';
+  }
+  g.fillText(line, 48, y += 48);
+  return new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.85));
+}
+
+async function openShare(post, nick) {
+  try {
+    const code = await rpc('cn_share_code', { p_post: String(post.id) });
+    const url = `${location.origin}/post.html?p=${code}`;
+    const friends = (await rpc('cn_list')).filter(f => f.status === 'accepted');
+    $('profileBox').innerHTML = `
+      <div class="row" style="justify-content:space-between"><b>Share post</b><button class="alt sm" id="closeModal">Close</button></div>
+      <div class="actions" style="justify-content:flex-start;flex-wrap:wrap">
+        <button class="sm" id="toSpark">⚡ Add to my Spark</button>
+        <button class="alt sm" id="copyLink">🔗 Copy link</button>
+        <button class="alt sm" id="moreShare">More apps</button>
+      </div>
+      <p class="muted">Send to a friend</p><div id="friendList">${friends.length ? '' : '<div class="muted">Add friends in Chats first.</div>'}</div>`;
+    $('profileModal').classList.remove('hide');
+    $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+    $('copyLink').onclick = async () => {
+      try { await navigator.clipboard.writeText(url); $('copyLink').textContent = '✓ Copied'; } catch { prompt('Copy this link:', url); }
+    };
+    $('moreShare').onclick = () => navigator.share ? navigator.share({ title: 'A post on Apex Connect', url }).catch(() => {}) : prompt('Copy this link:', url);
+    $('toSpark').onclick = async () => {
+      $('toSpark').disabled = true;
+      try {
+        const image_url = await uploadMedia('post-media', await sparkImage(post, nick));
+        const { error } = await db.from('cn_stories').insert({ author_id: sessionUser.id, image_url, caption: 'Shared from @' + nick });
+        if (error) throw error;
+        $('toSpark').textContent = '✓ Added';
+        loadStories();
+      } catch (e) { $('toSpark').disabled = false; alert('Could not add the Spark: ' + (e.message || e)); }
+    };
+    for (const f of friends) {
+      const row = document.createElement('div'); row.className = 'card flex';
+      const t = document.createElement('b'); t.className = 'grow'; t.textContent = '@' + f.nickname;
+      const send = document.createElement('button'); send.className = 'sm'; send.textContent = 'Send';
+      send.onclick = async () => {
+        send.disabled = true;
+        await rpc('cn_send', { p: f.nickname, msg: `📌 Shared a post by @${nick} [post:${code}]` });
+        send.textContent = 'Sent ✓';
+      };
+      row.append(t, send); $('friendList').append(row);
+    }
+  } catch (e) { showErr(e.message || String(e)); }
+}
+
 async function loadFeed() {
   const wrap = $('feedList');
   try {
@@ -682,7 +748,9 @@ async function loadFeed() {
     ]);
     if (pErr) throw pErr;
 
+    const only = new URLSearchParams(location.search).get('post');
     const filtered = (posts || []).filter(p =>
+      (!only || String(p.id) === only) &&
       (!activeTag || (p.body || '').toLowerCase().includes(activeTag)) && (!savedOnly || savedIds().includes(String(p.id))));
 
     const likesByPost = new Map();
@@ -796,11 +864,7 @@ async function loadFeed() {
         loadFeed();
       };
 
-      card.querySelector('.shareBtn').onclick = async () => {
-        const url = `${location.origin}${location.pathname}?post=${post.id}`;
-        await navigator.clipboard?.writeText(url);
-        alert('Post link copied.');
-      };
+      card.querySelector('.shareBtn').onclick = () => openShare(post, author.nickname);
 
       card.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
         if (!confirm('Delete this comment?')) return;
@@ -984,7 +1048,11 @@ async function thread() {
   if (shown.startsWith(p + ':') && rows.some(m => !m.mine && m.id > Number(shown.split(':')[1]))) window.apxSound?.('in');
   shown = key;
   $('msgs').replaceChildren(...rows.map(m => {
-    const d = document.createElement('div'); d.className = 'm' + (m.mine ? ' me' : ''); d.textContent = m.body; return d;
+    const d = document.createElement('div'); d.className = 'm' + (m.mine ? ' me' : '');
+    const hit = m.body.match(/\[post:([a-z]{16})\]/);
+    d.textContent = hit ? m.body.replace(hit[0], '') : m.body;
+    if (hit) { const a = document.createElement('a'); a.href = '/post.html?p=' + hit[1]; a.textContent = 'Open post →'; a.style.display = 'block'; d.append(a); }
+    return d;
   }));
   $('msgs').scrollTop = $('msgs').scrollHeight;
 }
@@ -1051,6 +1119,8 @@ if (!session) {
     setTab('feed');
     const w = new URLSearchParams(location.search).get('with');
     if (w) openChat(w);
+    const u = new URLSearchParams(location.search).get('user');
+    if (u) openProfileByNickname(u);
   } else {
     clearNote();
     $('setup').classList.remove('hide');

@@ -810,7 +810,7 @@ async function loadFeed() {
           <button class="ic repostBtn" aria-label="Amplify">${ICON.amp}<span>${post.reposts_count || ''}</span></button>
           <span class="pair"><button class="ic likeBtn ${liked ? 'on' : ''}" aria-label="Boost">${ICON.boost}</button><button class="ic likersBtn" aria-label="Who boosted">${likers.length || ''}</button></span>
           <button class="ic saveBtn ${savedIds().includes(String(post.id)) ? 'on' : ''}" aria-label="Save">${ICON.save}</button>
-          <button class="ic shareBtn" aria-label="Share">${ICON.share}</button>
+          <button class="ic apxSend" aria-label="Send post">${ICON.share}</button>
           ${isOwner ? `<button class="ic delBtn" aria-label="Delete">${ICON.trash}</button>` : ''}
         </div>
         <div class="comments ${openTalk.has(String(post.id)) ? '' : 'hide'}">
@@ -864,7 +864,7 @@ async function loadFeed() {
         loadFeed();
       };
 
-      card.querySelector('.shareBtn').onclick = () => openShare(post, author.nickname);
+      card.querySelector('.apxSend').onclick = () => openShare(post, author.nickname);
 
       card.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
         if (!confirm('Delete this comment?')) return;

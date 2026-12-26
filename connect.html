@@ -162,6 +162,13 @@
         <input type="file" id="postPhoto" accept="image/*" style="max-width:68%">
         <button id="publishPost">Post</button>
       </div>
+      <div class="card">
+        <b>🎵 Sound (optional)</b>
+        <input type="file" id="sndFile" accept="audio/*">
+        <div class="row"><label class="muted">Start at second <input type="number" id="sndStart" min="0" value="0"></label>
+          <label class="muted">Length <select id="sndLen"><option value="15">15 s</option><option value="30">30 s</option></select></label></div>
+        <label class="chk"><input type="checkbox" id="sndMine"><span>This is my own voice or music</span></label>
+      </div>
       <div id="postUploadStatus" class="muted"></div>
     </div>
     <button class="alt sm" id="savedBtn" style="margin:4px 0">🔖 Saved</button>
@@ -249,7 +256,7 @@ const STORY_EMOJIS = ['🔥', '❤️', '😂', '💯', '👏'];
 
 const MEDIA = /^https:\/\/dwdtvasykhorrvmwmnhb\.supabase\.co\/storage\/v1\/object\/public\/[A-Za-z0-9_.\/-]+$/;
 function clean(k, v) {
-  if (['image_url','avatar_url','preview_url'].includes(k)) return MEDIA.test(v || '') ? v : '';
+  if (['image_url','avatar_url','preview_url','audio_url'].includes(k)) return MEDIA.test(v || '') ? v : '';
   if (k === 'demo_url') return /^https:\/\/[^\s"'<>]+$/.test(v || '') ? v : '';
   if (k === 'emoji') return STORY_EMOJIS.includes(v) ? v : '';
   if (k === 'rating') return Number(v) || 0;
@@ -691,9 +698,11 @@ async function deletePost(post) {
   if (post.author_id !== sessionUser.id) return;
   if (!confirm('Delete this post permanently from Connect and Supabase?')) return;
   try {
-    if (post.image_url) {
-      const path = storagePathFromUrl(post.image_url, 'post-media');
-      if (path) await db.storage.from('post-media').remove([path]);
+    for (const col of ['image_url', 'audio_url']) {
+      const path = storagePathFromUrl(post[col], 'post-media');
+      if (!path) continue;
+      const { count } = await db.from('cn_posts').select('id', { count: 'exact', head: true }).eq(col, post[col]).neq('id', post.id);
+      if (!count) await db.storage.from('post-media').remove([path]);
     }
     const { error } = await db.from('cn_posts').delete().eq('id', post.id).eq('author_id', sessionUser.id);
     if (error) throw error;
@@ -881,6 +890,35 @@ function editNote(current) {
   };
 }
 
+// cuts the chosen part and re-records it as small mono audio (about 4 KB per second)
+async function makeClip(file, start, length) {
+  if (file.size > 25e6) throw new Error('Choose a file under 25 MB');
+  const ac = new AudioContext();
+  try {
+    await ac.resume();
+    const full = await ac.decodeAudioData(await file.arrayBuffer());
+    if (start >= full.duration) throw new Error('The start is past the end of the sound');
+    const src = ac.createBufferSource(); src.buffer = full;
+    const out = ac.createMediaStreamDestination(); out.channelCount = 1; out.channelCountMode = 'explicit';
+    src.connect(out);
+    const rec = new MediaRecorder(out.stream, { audioBitsPerSecond: 32000 }), parts = [];
+    rec.ondataavailable = (e) => parts.push(e.data);
+    const done = new Promise((ok) => rec.onstop = ok);
+    src.onended = () => rec.state === 'recording' && rec.stop();
+    rec.start(); src.start(0, Math.max(0, start), length);
+    await done;
+    return new Blob(parts, { type: rec.mimeType.split(';')[0] });
+  } finally { ac.close(); }
+}
+async function uploadSound(blob) {
+  const path = `${sessionUser.id}/${Date.now()}-clip.${blob.type.includes('mp4') ? 'm4a' : 'webm'}`;
+  const { error } = await db.storage.from('post-media').upload(path, blob, { contentType: blob.type });
+  if (error) throw error;
+  return db.storage.from('post-media').getPublicUrl(path).data.publicUrl;
+}
+// one sound at a time
+document.addEventListener('play', (e) => document.querySelectorAll('audio').forEach(a => a !== e.target && a.pause()), true);
+
 async function loadFeed() {
   const wrap = $('feedList');
   try {
@@ -952,6 +990,8 @@ async function loadFeed() {
         </div>
         ${!hasOverlay && cleanBody ? `<div style="margin-top:8px;white-space:pre-wrap">${renderTags(cleanBody)}</div>` : ''}
         ${mediaHtml}
+        ${post.audio_url ? `<audio controls preload="none" src="${post.audio_url}" style="width:100%;margin-top:8px"></audio>
+          <div class="row" style="justify-content:space-between"><span class="muted">🎵 Original audio</span>${!isOwner ? '<button class="alt sm sndReport">Report sound</button>' : ''}</div>` : ''}
         <div class="actions">
           <button class="ic talkBtn" aria-label="Comments">${ICON.talk}<span>${postCmts.length || ''}</span></button>
           <button class="ic repostBtn" aria-label="Amplify">${ICON.amp}<span>${post.reposts_count || ''}</span></button>
@@ -979,6 +1019,10 @@ async function loadFeed() {
       });
       card.querySelector('.delBtn')?.addEventListener('click', () => deletePost(post));
       card.querySelector('.likersBtn').onclick = () => openUserListModal('Boosted by', likers);
+      card.querySelector('.sndReport')?.addEventListener('click', async () => {
+        const why = prompt('What is wrong with this sound? (copied song, abuse...)');
+        if (why) { await rpc('snd_report', { p_user: post.author_id, p_post: String(post.id), why }); alert('Thank you. We will check it.'); }
+      });
       card.querySelector('.talkBtn').onclick = () => {
         const id = String(post.id);
         openTalk.has(id) ? openTalk.delete(id) : openTalk.add(id);
@@ -1006,6 +1050,7 @@ async function loadFeed() {
           author_id: sessionUser.id,
           body: post.body,
           image_url: post.image_url,
+          audio_url: post.audio_url || '',
           repost_of: post.id
         });
         loadFeed();
@@ -1057,21 +1102,31 @@ $('publishPost').onclick = async () => {
     let body = $('postBody').value.trim();
     const file = $('postPhoto').files[0];
     const overlay = $('photoOverlay').checked;
-    if (!body && !file) return;
+    const sound = $('sndFile').files[0];
+    if (!body && !file && !sound) return;
+    if (sound && !$('sndMine').checked) { alert('Only your own voice or music can be posted. Tick the box to confirm.'); return; }
+    let audio_url = '';
+    if (sound) {
+      $('postUploadStatus').textContent = 'Preparing the sound, this takes as long as the clip…';
+      $('publishPost').disabled = true;
+      audio_url = await uploadSound(await makeClip(sound, Number($('sndStart').value) || 0, Number($('sndLen').value)));
+    }
     $('postUploadStatus').textContent = 'Uploading...';
     let image_url = '';
     if (file) image_url = await uploadMedia('post-media', file);
     if (overlay && image_url && body) body = '[overlay] ' + body;
-    const { error } = await db.from('cn_posts').insert({ author_id: sessionUser.id, body, image_url, topic: $('postTopic').value });
+    const { error } = await db.from('cn_posts').insert({ author_id: sessionUser.id, body, image_url, audio_url, topic: $('postTopic').value });
     if (error) throw error;
     $('postBody').value = '';
     $('postPhoto').value = '';
     $('photoOverlay').checked = false;
     $('postUploadStatus').textContent = '';
+    $('sndFile').value = ''; $('sndMine').checked = false; $('publishPost').disabled = false;
     $('composer').classList.add('hide');
     loadFeed();
   } catch (e) {
     $('postUploadStatus').textContent = '';
+    $('publishPost').disabled = false;
     showErr('Post failed: ' + (e.message || String(e)));
   }
 };

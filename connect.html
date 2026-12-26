@@ -142,6 +142,7 @@
 
     <div class="card composer hide" id="composer">
       <div class="row" style="justify-content:space-between"><b>New post</b><button class="alt sm" id="closeComposer">✕</button></div>
+      <select id="postAs" aria-label="Post as"><option value="">Posting as myself</option></select>
       <textarea id="postBody" maxlength="800" placeholder="Share an update, use #tags, drop a photo, or type @apex..."></textarea>
       <label class="chk">
         <input type="checkbox" id="photoOverlay">
@@ -470,6 +471,21 @@ async function openProfileModal(uid, initialTab = 'posts') {
       }
     };
     renderProfileList(initialTab);
+    if (isMe) loadMyHubs().then(hubs => {
+      if (!hubs.length || $('switchBox')) return;
+      const box = document.createElement('div'); box.id = 'switchBox'; box.className = 'card';
+      box.append('Switch profile');
+      for (const h of [{ id: '', name: '@' + myNick }, ...hubs]) {
+        const b = document.createElement('button'); b.textContent = h.name; b.style.margin = '4px';
+        b.className = 'sm' + (String(h.id) === (localStorage.getItem('apxAs') || '') ? '' : ' alt');
+        b.onclick = () => {
+          localStorage.setItem('apxAs', h.id);
+          if (h.id) location.href = '/hubs.html?hub=' + h.id; else $('profileModal').classList.add('hide');
+        };
+        box.append(b);
+      }
+      $('profileTabContent').before(box);
+    });
 
     $('profileModal').classList.remove('hide');
     $('closeModal').onclick = () => $('profileModal').classList.add('hide');
@@ -751,6 +767,38 @@ async function openShare(post, nick) {
   } catch (e) { showErr(e.message || String(e)); }
 }
 
+async function addHubPosts(wrap) {
+  if (savedOnly || new URLSearchParams(location.search).get('post')) return;
+  const { data } = await db.rpc('hb_feed');
+  const posts = (data || []).filter(o => !activeTag || (o.body || '').toLowerCase().includes(activeTag));
+  if (!posts.length) return;
+  wrap.querySelector(':scope > .muted')?.remove();
+  for (const o of posts) {
+    const card = document.createElement('div'); card.className = 'card'; card.dataset.at = Date.parse(o.at);
+    const url = '/hubs.html?hub=' + o.page_id;
+    card.innerHTML = `
+      <a class="row" href="${url}" style="color:inherit">
+        <img class="avatar" src="${MEDIA.test(o.dp) ? o.dp : BLANK_AVATAR}">
+        <div><b>${escapeHtml(o.name)}</b>${o.verified ? '<span class="vb"></span>' : ''}<div class="muted">${new Date(o.at).toLocaleDateString()}</div></div>
+      </a>
+      <div style="margin-top:8px;white-space:pre-wrap">${renderTags(o.body)}</div>
+      ${MEDIA.test(o.image) ? `<img class="post-img" src="${o.image}">` : ''}
+      <div class="actions">
+        <a href="${url}"><button class="ic" aria-label="Comments">${ICON.talk}<span>${Number(o.comments) || ''}</span></button></a>
+        <button class="ic hubBoost ${o.boosted ? 'on' : ''}" aria-label="Boost">${ICON.boost}<span>${Number(o.boosts) || ''}</span></button>
+        <button class="ic hubSend" aria-label="Send link">${ICON.share}</button>
+      </div>`;
+    card.querySelectorAll('[data-tag]').forEach(el => el.onclick = () => setTagFilter(el.dataset.tag));
+    card.querySelector('.hubBoost').onclick = async () => { await db.rpc('hb_act', { act: 'boost', ref: o.id }); loadFeed(); };
+    card.querySelector('.hubSend').onclick = async () => {
+      const link = location.origin + url;
+      try { if (navigator.share) await navigator.share({ title: o.name, url: link }); else { await navigator.clipboard.writeText(link); alert('Link copied'); } } catch {}
+    };
+    wrap.append(card);
+  }
+  wrap.append(...[...wrap.children].sort((a, b) => b.dataset.at - a.dataset.at));
+}
+
 async function loadFeed() {
   const wrap = $('feedList');
   try {
@@ -784,7 +832,7 @@ async function loadFeed() {
     wrap.innerHTML = '';
     if (!filtered.length) {
       wrap.innerHTML = '<div class="card muted">No posts match this view.</div>';
-      return;
+      return addHubPosts(wrap);
     }
 
     for (const post of filtered) {
@@ -797,6 +845,7 @@ async function loadFeed() {
 
       const card = document.createElement('div');
       card.className = 'card';
+      card.dataset.at = Date.parse(post.created_at);
       const hidden = (localStorage.getItem('apxHidden') || '').toLowerCase().split(',').map(w => w.trim()).filter(Boolean);
       const postCmts = (cmtsByPost.get(post.id) || []).filter(c => c.author_id === sessionUser.id || !hidden.some(w => (c.body || '').toLowerCase().includes(w)));
 
@@ -901,6 +950,7 @@ async function loadFeed() {
 
       wrap.append(card);
     }
+    await addHubPosts(wrap);
   } catch (e) {
     showErr('Feed error: ' + (e.message || String(e)));
   }
@@ -908,6 +958,18 @@ async function loadFeed() {
 
 $('publishPost').onclick = async () => {
   try {
+    const hub = Number($('postAs').value);
+    if (hub) {
+      const text = $('postBody').value.trim(), pic = $('postPhoto').files[0];
+      if (!text && !pic) return;
+      $('postUploadStatus').textContent = 'Uploading...';
+      const image = pic ? await uploadMedia('post-media', pic) : '';
+      const { error } = await db.rpc('hb_post', { p_page: hub, p_body: text, p_image: image });
+      if (error) throw error;
+      $('postBody').value = ''; $('postPhoto').value = ''; $('postUploadStatus').textContent = '';
+      $('composer').classList.add('hide');
+      return loadFeed();
+    }
     let body = $('postBody').value.trim();
     const file = $('postPhoto').files[0];
     const overlay = $('photoOverlay').checked;
@@ -930,7 +992,15 @@ $('publishPost').onclick = async () => {
   }
 };
 
-$('fab').onclick = () => { $('composer').classList.remove('hide'); $('postBody').focus(); };
+async function loadMyHubs() {
+  const { data } = await db.rpc('hb_mine');
+  const pick = localStorage.getItem('apxAs') || '';
+  $('postAs').replaceChildren(new Option('Posting as myself', ''), ...(data || []).map(h => new Option('Posting as ' + h.name, h.id)));
+  $('postAs').value = (data || []).some(h => String(h.id) === pick) ? pick : '';
+  return data || [];
+}
+$('postAs').onchange = () => localStorage.setItem('apxAs', $('postAs').value);
+$('fab').onclick = async () => { $('composer').classList.remove('hide'); await loadMyHubs(); $('postBody').focus(); };
 $('closeComposer').onclick = () => $('composer').classList.add('hide');
 $('savedBtn').onclick = () => { savedOnly = !savedOnly; $('savedBtn').textContent = savedOnly ? '← All posts' : '🔖 Saved'; loadFeed(); };
 

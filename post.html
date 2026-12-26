@@ -6,10 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
 <title>Post on Apex Connect</title>
-<meta property="og:title" content="Someone just shared a post on Apex Connect">
-<meta property="og:description" content="Join 1000+ Kenyans building, boosting, and earning on Apex Connect.">
-<meta property="og:image" content="https://apextaskstudio.space/icon-192.png">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="A post on Apex Connect">
 <style>
   *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#070b12;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
   main{max-width:560px;margin:auto;padding:14px}
@@ -31,58 +28,31 @@ const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
 const $ = (id) => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
-
-const code = new URLSearchParams(location.search).get('p') || '';
-const [{ data }, { data: stats }] = await Promise.all([
-  db.rpc('cn_public_post', { p_code: code }),
-  db.rpc('cn_post_stats',  { p_code: code })
-]);
-
-if (!data) {
-  $('post').textContent = 'This post is no longer available.';
-} else {
-  const who = el('b', data.is_official ? '@apex' : '@' + (data.nick || 'member'));
-if (data.is_official || data.verified) {
-  const s = el('span'); s.className = 'vb'; who.append(s);
-}
-if (data.is_official) {
-  const tag = el('span', ' OFFICIAL');
-  tag.style.cssText = 'background:linear-gradient(135deg,#fbbf24,#10b981);color:#052e16;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800;margin-left:6px';
-  who.append(tag);
- }
-  $('post').replaceChildren(
-    who,
-    el('small', new Date(data.at).toLocaleDateString()),
-    el('p', (data.body || '').replace(/^\[overlay\]\s*/, ''))
-  );
+const { data } = await db.rpc('cn_public_post', { p_code: new URLSearchParams(location.search).get('p') || '' });
+if (!data) $('post').textContent = 'This post is no longer available.';
+else {
+  const who = el('b', data.official ? '@apex · OFFICIAL' : '@' + (data.nick || 'member'));
+  if (data.verified || data.official) { const s = el('span'); s.className = 'vb'; who.append(s); }
+  $('post').replaceChildren(who, el('small', new Date(data.at).toLocaleDateString()), el('p', (data.body || '').replace(/^\[overlay\]\s*/, '')));
   if (/^https:\/\/dwdtvasykhorrvmwmnhb\.supabase\.co\/storage\/v1\/object\/public\//.test(data.image || '')) {
     const i = el('img'); i.src = data.image; i.alt = ''; $('post').append(i);
   }
-
-  // FOMO teaser line
-  const bits = [];
-  if (stats?.likes)    bits.push(`${stats.likes} boosts`);
-  if (stats?.comments) bits.push(`${stats.comments} comments`);
-  if (stats?.reposts)  bits.push(`${stats.reposts} amplifies`);
-  if (bits.length) {
-    const line = el('small', '· ' + bits.join(' · '));
-    line.style.marginTop = '10px';
-    line.style.color = '#fbbf24';
-    line.style.fontWeight = '700';
-    $('post').append(line);
+  const reel = data.reel || '';
+  const tt = reel.match(/^https:\/\/(?:www\.)?tiktok\.com\/@[\w.]+\/video\/(\d{8,25})/);
+  const ig = reel.match(/^https:\/\/(?:www\.)?instagram\.com\/(?:reel|reels|p)\/([\w-]+)/);
+  if (tt || ig) {
+    const f = el('iframe');
+    f.src = tt ? 'https://www.tiktok.com/player/v1/' + tt[1] : 'https://www.instagram.com/reel/' + ig[1] + '/embed/';
+    f.style.cssText = 'display:block;width:100%;height:580px;border:0;border-radius:12px';
+    f.allow = 'autoplay; fullscreen; encrypted-media';
+    $('post').append(f);
+  }
+  if (/^https:\/\/dwdtvasykhorrvmwmnhb\.supabase\.co\/storage\/v1\/object\/public\/post-media\//.test(data.audio || '')) {
+    const a = el('audio'); a.controls = true; a.src = data.audio; a.style.width = '100%'; $('post').append(a);
   }
 }
-
 const { data: { session } } = await db.auth.getSession();
-if (session) {
-  $('go').href = '/connect.html';
-  $('go').textContent = 'See more on Connect';
-} else {
-  // Anonymous: stronger, more specific CTA
-  $('go').href = '/index.html?login=true&next=/connect.html';
-  $('go').textContent = 'Sign up free · See who boosted this';
-}
-
+if (session) { $('go').href = '/connect.html'; $('go').textContent = 'See more on Connect'; }
 </script>
 </body>
 </html>

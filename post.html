@@ -28,18 +28,51 @@ const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
 const $ = (id) => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
-const { data } = await db.rpc('cn_public_post', { p_code: new URLSearchParams(location.search).get('p') || '' });
-if (!data) $('post').textContent = 'This post is no longer available.';
-else {
+
+const code = new URLSearchParams(location.search).get('p') || '';
+const [{ data }, { data: stats }] = await Promise.all([
+  db.rpc('cn_public_post', { p_code: code }),
+  db.rpc('cn_post_stats',  { p_code: code })
+]);
+
+if (!data) {
+  $('post').textContent = 'This post is no longer available.';
+} else {
   const who = el('b', '@' + (data.nick || 'member'));
   if (data.verified) { const s = el('span'); s.className = 'vb'; who.append(s); }
-  $('post').replaceChildren(who, el('small', new Date(data.at).toLocaleDateString()), el('p', (data.body || '').replace(/^\[overlay\]\s*/, '')));
+  $('post').replaceChildren(
+    who,
+    el('small', new Date(data.at).toLocaleDateString()),
+    el('p', (data.body || '').replace(/^\[overlay\]\s*/, ''))
+  );
   if (/^https:\/\/dwdtvasykhorrvmwmnhb\.supabase\.co\/storage\/v1\/object\/public\//.test(data.image || '')) {
     const i = el('img'); i.src = data.image; i.alt = ''; $('post').append(i);
   }
+
+  // FOMO teaser line
+  const bits = [];
+  if (stats?.likes)    bits.push(`${stats.likes} boosts`);
+  if (stats?.comments) bits.push(`${stats.comments} comments`);
+  if (stats?.reposts)  bits.push(`${stats.reposts} amplifies`);
+  if (bits.length) {
+    const line = el('small', '· ' + bits.join(' · '));
+    line.style.marginTop = '10px';
+    line.style.color = '#fbbf24';
+    line.style.fontWeight = '700';
+    $('post').append(line);
+  }
 }
+
 const { data: { session } } = await db.auth.getSession();
-if (session) { $('go').href = '/connect.html'; $('go').textContent = 'See more on Connect'; }
+if (session) {
+  $('go').href = '/connect.html';
+  $('go').textContent = 'See more on Connect';
+} else {
+  // Anonymous: stronger, more specific CTA
+  $('go').href = '/index.html?login=true&next=/connect.html';
+  $('go').textContent = 'Sign up free · See who boosted this';
+}
+
 </script>
 </body>
 </html>

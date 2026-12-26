@@ -115,6 +115,10 @@
   .t4{background:linear-gradient(135deg,#1e3a8a,#0f172a);color:#bfdbfe}
   button.swatch.t0{background:#1f2937}button.swatch.t1{background:#f59e0b}button.swatch.t2{background:#10b981}button.swatch.t3{background:#a21caf}button.swatch.t4{background:#1e3a8a}
   .swatch{width:36px;height:36px;border-radius:999px;padding:0;border:2px solid transparent}.swatch.picked{border-color:#fff}
+
+  /* NEW: Reel embeds + Apex Official */
+  .reel-wrap{position:relative;margin-top:8px;border-radius:10px;overflow:hidden;border:1px solid #334155}
+  .official-tag{display:inline-block;background:linear-gradient(135deg,#fbbf24,#10b981);color:#052e16;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.5px;margin-left:4px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -158,6 +162,26 @@
         <input type="checkbox" id="photoOverlay">
         <span>Overlay text on photo (text-on-photo post)</span>
       </label>
+      <div class="card hide" id="officialBox" style="border-color:rgba(251,191,36,.6);background:linear-gradient(135deg,rgba(251,191,36,.12),rgba(16,185,129,.08));margin-top:6px">
+        <label class="chk" style="margin-top:0">
+          <input type="checkbox" id="postOfficial">
+          <span>🏆 Post as <b>Apex Official</b> (visible to everyone as @apex)</span>
+        </label>
+        <div class="muted" style="font-size:11px;margin-top:4px">Only admins see this. Posts appear to users as <b>@apex · OFFICIAL</b>.</div>
+      </div>
+      <div class="card" style="border-color:rgba(251,191,36,.35);margin-top:6px">
+        <label class="chk" style="margin-top:0">
+          <input type="checkbox" id="postReelMode">
+          <span>🎬 Post a TikTok or Instagram Reel link instead</span>
+        </label>
+        <div id="reelFields" class="hide" style="margin-top:8px">
+          <input id="reelUrl" placeholder="Paste TikTok or Instagram Reel link" autocomplete="off">
+          <div class="row" style="margin-top:6px">
+            <button id="reelCheck" type="button" class="sm">Check link</button>
+            <div id="reelPreview" class="muted grow" style="font-size:12px;min-height:16px"></div>
+          </div>
+        </div>
+      </div>
       <div class="row" style="justify-content:space-between;margin-top:6px">
         <input type="file" id="postPhoto" accept="image/*" style="max-width:68%">
         <button id="publishPost">Post</button>
@@ -252,6 +276,7 @@ const APEX_FN_URL = `${SUPABASE_URL}/functions/v1/apex-ai`;
 
 
 const BLANK_AVATAR = 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 fill=%22%231f2937%22/></svg>';
+const OFFICIAL_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#0f172a"/><text x="20" y="28" text-anchor="middle" font-size="22" font-weight="900" fill="#fbbf24">⚡</text></svg>');
 const STORY_EMOJIS = ['🔥', '❤️', '😂', '💯', '👏'];
 
 const MEDIA = /^https:\/\/dwdtvasykhorrvmwmnhb\.supabase\.co\/storage\/v1\/object\/public\/[A-Za-z0-9_.\/-]+$/;
@@ -824,7 +849,8 @@ async function addHubPosts(wrap) {
 const TOPICS = ['Motivation', 'Trading', 'Tech', 'Jobs', 'Comedy', 'Faith', 'Sports', 'Music'];
 let feedMode = 'you';
 const interests = () => { try { return JSON.parse(localStorage.getItem('apxTopics') || '[]'); } catch { return []; } };
-const inMode = (p) => feedMode === 'you' || (feedMode === 'crew' ? p.author_id === sessionUser.id || isFollowing(p.author_id) : p.topic === feedMode);
+// Official posts show in every mode
+const inMode = (p) => p.is_official || feedMode === 'you' || (feedMode === 'crew' ? p.author_id === sessionUser.id || isFollowing(p.author_id) : p.topic === feedMode);
 // in For You, your topics count as two days newer
 const rankAt = (p) => Date.parse(p.created_at) + (feedMode === 'you' && interests().includes(p.topic) ? 172800000 : 0);
 
@@ -950,7 +976,11 @@ async function loadFeed() {
     });
 
     wrap.innerHTML = '';
-    filtered.sort((a, b) => rankAt(b) - rankAt(a));
+    filtered.sort((a, b) => {
+      const ao = a.is_official ? 1 : 0, bo = b.is_official ? 1 : 0;
+      if (ao !== bo) return bo - ao;
+      return rankAt(b) - rankAt(a);
+    });
     if (!filtered.length) {
       wrap.innerHTML = '<div class="card muted">No posts match this view.</div>';
       return addHubPosts(wrap);
@@ -970,21 +1000,37 @@ async function loadFeed() {
       const hidden = (localStorage.getItem('apxHidden') || '').toLowerCase().split(',').map(w => w.trim()).filter(Boolean);
       const postCmts = (cmtsByPost.get(post.id) || []).filter(c => c.author_id === sessionUser.id || !hidden.some(w => (c.body || '').toLowerCase().includes(w)));
 
-      const mediaHtml = post.image_url
-        ? (hasOverlay
+      let mediaHtml = '';
+      if (post.media_type === 'reel_embed' && post.embed_html) {
+        const provLabel = post.embed_provider === 'tiktok' ? 'TikTok' : 'Instagram';
+        mediaHtml = `
+          <div class="reel-wrap">${post.embed_html}</div>
+          <small class="muted" style="display:block;margin-top:6px">🎬 ${provLabel} Reel${post.embed_url ? ' · <a href="' + escapeHtml(post.embed_url) + '" target="_blank" rel="noopener" style="color:#34d399">Open original</a>' : ''}</small>
+        `;
+      } else if (post.image_url) {
+        mediaHtml = hasOverlay
           ? `<div class="photo-wrap"><img class="post-img" src="${post.image_url}"><div class="photo-caption">${renderTags(cleanBody)}</div></div>`
-          : `<img class="post-img" src="${post.image_url}">`)
-        : '';
+          : `<img class="post-img" src="${post.image_url}">`;
+      }
+
+      const avatarSrc = post.is_official ? OFFICIAL_AVATAR : (author.avatar_url || BLANK_AVATAR);
+      const headerBody = post.is_official
+        ? `<b>@apex</b><span class="vb" title="Apex Official"></span> <span class="official-tag">OFFICIAL</span>`
+        : `<b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)}`;
+      const cursorStyle = post.is_official ? 'default' : 'pointer';
+      const dataUidAttr = post.is_official ? '' : `data-uid="${post.author_id}"`;
+      const suggestionLine = [(!isOwner && !isFollowing(post.author_id) && !post.is_official) ? 'Suggested for you' : '', escapeHtml(post.topic || '')].filter(Boolean).join(' · ');
+      const followBtnHtml = (!isOwner && !post.is_official) ? `<button class="alt sm followInlineBtn">${isFollowing(post.author_id) ? 'Backing' : 'Back'}</button>` : '';
 
       card.innerHTML = `
         <div class="row" style="justify-content:space-between">
-          <div class="row" style="cursor:pointer" data-uid="${post.author_id}">
-            <img class="avatar" src="${author.avatar_url || BLANK_AVATAR}">
-            <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">${post.repost_of ? '· amplified' : ''}</span>
-              <div class="muted">${[!isOwner && !isFollowing(post.author_id) ? 'Suggested for you' : '', escapeHtml(post.topic || '')].filter(Boolean).join(' · ')}</div></div>
+          <div class="row" style="cursor:${cursorStyle}" ${dataUidAttr}>
+            <img class="avatar" src="${avatarSrc}">
+            <div>${headerBody} <span class="muted">${post.repost_of ? '· amplified' : ''}</span>
+              <div class="muted">${suggestionLine}</div></div>
           </div>
           <div class="row">
-            ${!isOwner ? `<button class="alt sm followInlineBtn">${isFollowing(post.author_id) ? 'Backing' : 'Back'}</button>` : ''}
+            ${followBtnHtml}
             <span class="muted">${new Date(post.created_at).toLocaleDateString()}</span>
           </div>
         </div>
@@ -1012,7 +1058,8 @@ async function loadFeed() {
       card.querySelectorAll('[data-tag]').forEach(el => {
         el.onclick = () => setTagFilter(el.dataset.tag);
       });
-      card.querySelector('[data-uid]').onclick = () => openProfileModal(post.author_id);
+      const clickEl = card.querySelector('[data-uid]');
+      if (clickEl) clickEl.onclick = () => openProfileModal(post.author_id);
       card.querySelector('.followInlineBtn')?.addEventListener('click', async () => {
         await toggleFollow(post.author_id);
         loadFeed();
@@ -1080,6 +1127,27 @@ async function loadFeed() {
       wrap.append(card);
     }
     await addHubPosts(wrap);
+
+    // Load TikTok / Instagram embed scripts once per page, when needed
+    if (filtered.some(p => p.media_type === 'reel_embed')) {
+      if (!window._ttLoaded) {
+        const s = document.createElement('script');
+        s.src = 'https://www.tiktok.com/embed.js';
+        s.async = true;
+        document.body.append(s);
+        window._ttLoaded = true;
+      }
+      if (!window._igLoaded) {
+        const s = document.createElement('script');
+        s.src = 'https://www.instagram.com/embed.js';
+        s.async = true;
+        s.onload = () => window.instgrm?.Embeds?.process();
+        document.body.append(s);
+        window._igLoaded = true;
+      } else if (window.instgrm?.Embeds) {
+        window.instgrm.Embeds.process();
+      }
+    }
   } catch (e) {
     showErr('Feed error: ' + (e.message || String(e)));
   }
@@ -1099,6 +1167,40 @@ $('publishPost').onclick = async () => {
       $('composer').classList.add('hide');
       return loadFeed();
     }
+
+    // ---- Reel link mode ----
+    if ($('postReelMode')?.checked) {
+      const reel = window._pendingReel;
+      if (!reel) { alert('Tap "Check link" first so we can verify the Reel.'); return; }
+      const reelBody = $('postBody').value.trim();
+      $('postUploadStatus').textContent = 'Posting Reel…';
+      const { error } = await db.from('cn_posts').insert({
+        author_id: sessionUser.id,
+        body: reelBody,
+        media_type: 'reel_embed',
+        embed_provider: reel.provider,
+        embed_url: reel.original_url,
+        embed_html: reel.embed_html,
+        thumbnail_url: reel.thumbnail_url,
+        topic: $('postTopic').value,
+        is_official: $('postOfficial')?.checked === true
+      });
+      if (error) throw error;
+      $('postBody').value = '';
+      $('reelUrl').value = '';
+      $('reelPreview').textContent = '';
+      $('postReelMode').checked = false;
+      $('reelFields').classList.add('hide');
+      $('postPhoto').disabled = false;
+      $('photoOverlay').disabled = false;
+      if ($('sndFile')) $('sndFile').disabled = false;
+      if ($('postOfficial')) $('postOfficial').checked = false;
+      $('postUploadStatus').textContent = '';
+      window._pendingReel = null;
+      $('composer').classList.add('hide');
+      return loadFeed();
+    }
+
     let body = $('postBody').value.trim();
     const file = $('postPhoto').files[0];
     const overlay = $('photoOverlay').checked;
@@ -1115,11 +1217,19 @@ $('publishPost').onclick = async () => {
     let image_url = '';
     if (file) image_url = await uploadMedia('post-media', file);
     if (overlay && image_url && body) body = '[overlay] ' + body;
-    const { error } = await db.from('cn_posts').insert({ author_id: sessionUser.id, body, image_url, audio_url, topic: $('postTopic').value });
+    const { error } = await db.from('cn_posts').insert({
+      author_id: sessionUser.id,
+      body,
+      image_url,
+      audio_url,
+      topic: $('postTopic').value,
+      is_official: $('postOfficial')?.checked === true
+    });
     if (error) throw error;
     $('postBody').value = '';
     $('postPhoto').value = '';
     $('photoOverlay').checked = false;
+    if ($('postOfficial')) $('postOfficial').checked = false;
     $('postUploadStatus').textContent = '';
     $('sndFile').value = ''; $('sndMine').checked = false; $('publishPost').disabled = false;
     $('composer').classList.add('hide');
@@ -1139,6 +1249,34 @@ async function loadMyHubs() {
   return data || [];
 }
 $('postAs').onchange = () => localStorage.setItem('apxAs', $('postAs').value);
+
+// ---- Reel link mode handlers ----
+$('postReelMode')?.addEventListener('change', () => {
+  const on = $('postReelMode').checked;
+  $('reelFields').classList.toggle('hide', !on);
+  $('postPhoto').disabled = on;
+  $('photoOverlay').disabled = on;
+  if ($('sndFile')) $('sndFile').disabled = on;
+  $('reelPreview').textContent = '';
+  window._pendingReel = null;
+});
+$('reelCheck')?.addEventListener('click', async () => {
+  const url = ($('reelUrl').value || '').trim();
+  if (!url) { $('reelPreview').textContent = 'Paste a link first.'; return; }
+  $('reelPreview').textContent = 'Resolving…';
+  window._pendingReel = null;
+  try {
+    const { data, error } = await db.functions.invoke('resolve-embed', { body: { url } });
+    if (error) throw error;
+    if (!data || data.error) throw new Error(data?.error || 'Could not resolve.');
+    window._pendingReel = data;
+    const provLabel = data.provider === 'tiktok' ? 'TikTok' : 'Instagram';
+    $('reelPreview').textContent = `✓ ${provLabel} · ${data.title || data.author_name || 'Reel'}`;
+  } catch (e) {
+    $('reelPreview').textContent = '✗ ' + (e.message || String(e));
+  }
+});
+
 $('fab').onclick = async () => { $('composer').classList.remove('hide'); await loadMyHubs(); $('postBody').focus(); };
 $('closeComposer').onclick = () => $('composer').classList.add('hide');
 $('savedBtn').onclick = () => { savedOnly = !savedOnly; $('savedBtn').textContent = savedOnly ? '← All posts' : '🔖 Saved'; loadFeed(); };
@@ -1344,6 +1482,12 @@ if (!session) {
     if (w) openChat(w);
     const u = new URLSearchParams(location.search).get('user');
     if (u) openProfileByNickname(u);
+
+    // Admin-only: reveal the Apex Official toggle
+    try {
+      const { data: isAdmin } = await db.rpc('is_admin');
+      if (isAdmin === true) $('officialBox')?.classList.remove('hide');
+    } catch (e) {}
   } else {
     clearNote();
     $('setup').classList.remove('hide');

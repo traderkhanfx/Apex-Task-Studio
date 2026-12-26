@@ -41,8 +41,15 @@ const [{ data }, { data: stats }] = await Promise.all([
 if (!data) {
   $('post').textContent = 'This post is no longer available.';
 } else {
-  const who = el('b', '@' + (data.nick || 'member'));
-  if (data.verified) { const s = el('span'); s.className = 'vb'; who.append(s); }
+  const who = el('b', data.is_official ? '@apex' : '@' + (data.nick || 'member'));
+if (data.is_official || data.verified) {
+  const s = el('span'); s.className = 'vb'; who.append(s);
+}
+if (data.is_official) {
+  const tag = el('span', ' OFFICIAL');
+  tag.style.cssText = 'background:linear-gradient(135deg,#fbbf24,#10b981);color:#052e16;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800;margin-left:6px';
+  who.append(tag);
+ }
   $('post').replaceChildren(
     who,
     el('small', new Date(data.at).toLocaleDateString()),

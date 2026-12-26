@@ -436,6 +436,8 @@ async function openProfileModal(uid, initialTab = 'posts') {
       </div>
       <p style="margin:8px 0">${escapeHtml(p.bio || 'No bio yet.')}</p>
       ${isMe ? `
+        <div class="row"><input id="editNick" value="${escapeHtml(p.nickname)}" maxlength="20" aria-label="Nickname"><button class="alt sm" id="renameBtn">Change</button></div>
+        <div class="muted">Once every 30 days. A verified account is reviewed again after a change.</div>
         <input id="editSkills" value="${escapeHtml(p.skills || '')}" placeholder="Skills (e.g. HTML, Supabase, Trading)">
         <textarea id="editBio" placeholder="Your bio">${escapeHtml(p.bio || '')}</textarea>
         <input type="file" id="editAvatar" accept="image/*">
@@ -445,6 +447,7 @@ async function openProfileModal(uid, initialTab = 'posts') {
         <div class="row" style="margin-top:6px">
           <button id="followBtn" class="${isFollowing(uid) ? 'alt' : ''}">${isFollowing(uid) ? 'Stop backing' : 'Back'}</button>
           <button class="alt" id="dmFromProfile">Message @${escapeHtml(p.nickname)}</button>
+          <button class="alt sm" id="fakeBtn">Report fake</button>
         </div>
       `}
       <div class="row" style="margin-top:12px">
@@ -476,7 +479,18 @@ async function openProfileModal(uid, initialTab = 'posts') {
     $('tabPostsBtn').onclick = () => renderProfileList('posts');
     $('tabLikesBtn').onclick = () => renderProfileList('likes');
 
+    if (!isMe) $('fakeBtn').onclick = async () => {
+      const why = prompt('Who is this account pretending to be?');
+      if (why) { await rpc('pf_report', { p_user: uid, why }); alert('Thank you. We will check it.'); }
+    };
     if (isMe) {
+      $('renameBtn').onclick = async () => {
+        const nick = $('editNick').value.trim();
+        if (!nick || nick === myNick || !confirm('Change your nickname to @' + nick + '? You cannot change it again for 30 days.')) return;
+        const { error } = await db.rpc('pf_rename', { p: nick });
+        if (error) return alert(error.message);
+        location.reload();
+      };
       $('saveProfileBtn').onclick = async () => {
         try {
           let avatar_url = p.avatar_url || '';

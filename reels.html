@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Apex Reels</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#000;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
+  .hide{display:none!important}a{color:#34d399;text-decoration:none}
+  header{position:fixed;top:0;left:0;right:0;height:52px;display:flex;gap:8px;align-items:center;padding:0 12px;z-index:5;background:#070b12}
+  header b{flex:1}
+  select,textarea{background:#111c2b;color:#fff;border:1px solid #14532d;border-radius:10px;padding:8px;font-family:inherit;font-size:14px}
+  #feed{position:fixed;top:52px;bottom:0;left:0;right:0;overflow-y:auto;scroll-snap-type:y mandatory}
+  .slide{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;max-width:480px;margin:auto;padding:6px 14px}
+  .player{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:#64748b}
+  iframe{width:100%;height:100%;border:0;border-radius:14px}
+  .bar{display:flex;justify-content:space-between;align-items:center;padding-top:8px}
+  button{padding:9px 14px;border:0;border-radius:12px 4px 12px 4px;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800}
+  button.alt{background:#1f2937;color:#e2e8f0}
+  #panel{position:fixed;top:56px;left:10px;right:10px;max-width:520px;margin:auto;z-index:6;background:#0c1420;border:1px solid #fbbf24;border-radius:16px;padding:12px}
+  #panel textarea,#panel select{width:100%;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+  <a href="/connect.html">←</a><b>🎬 Apex Reels</b>
+  <select id="filter" aria-label="Topic"><option value="">All</option></select>
+  <button id="add" class="hide">+ Add</button>
+</header>
+<div id="panel" class="hide">
+  <textarea id="links" rows="7" placeholder="Paste TikTok or Instagram links, one per line (up to 30)"></textarea>
+  <select id="topic"><option value="">No topic</option></select>
+  <button id="save">Add to Reels</button> <button id="close" class="alt">Close</button>
+  <p id="status"></p>
+</div>
+<div id="feed"></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+for (const t of ['Motivation', 'Trading', 'Tech', 'Jobs', 'Comedy', 'Faith', 'Sports', 'Music']) { $('filter').add(new Option(t)); $('topic').add(new Option(t)); }
+let admin = false, rows = [], watcher;
+
+// the player address is built from the video number only
+function source(url) {
+  let m = url.match(/^https:\/\/(?:www\.)?tiktok\.com\/@[\w.]+\/video\/(\d{8,25})/);
+  if (m) return 'https://www.tiktok.com/player/v1/' + m[1] + '?autoplay=1&loop=1&rel=0';
+  m = url.match(/^https:\/\/(?:www\.)?instagram\.com\/(?:reel|reels|p)\/([\w-]+)/);
+  return m ? 'https://www.instagram.com/reel/' + m[1] + '/embed/' : '';
+}
+
+function draw() {
+  watcher?.disconnect();
+  // only the video on screen is loaded, so the others stay silent and save data
+  watcher = new IntersectionObserver((entries) => entries.forEach((e) => {
+    const box = e.target.querySelector('.player');
+    if (e.intersectionRatio >= 0.6) {
+      if (!box.querySelector('iframe')) {
+        const f = el('iframe'); f.src = source(e.target.dataset.url);
+        f.allow = 'autoplay; fullscreen; encrypted-media'; box.replaceChildren(f);
+      }
+    } else box.replaceChildren('Swipe to play');
+  }), { root: $('feed'), threshold: [0, 0.6] });
+
+  const shown = rows.filter(r => source(r.url) && (!$('filter').value || r.topic === $('filter').value));
+  const slides = shown.map((r, i) => {
+    const s = el('div', '', 'slide'); s.dataset.url = r.url;
+    const bar = el('div', '', 'bar'), open = el('a', 'Open original ↗');
+    open.href = r.url; open.target = '_blank'; open.rel = 'noopener';
+    bar.append(open);
+    if (admin) {
+      const del = el('button', 'Remove', 'alt');
+      del.onclick = async () => { if (confirm('Remove this video?')) { await db.from('apex_reels').delete().eq('id', r.id); load(); } };
+      bar.append(del);
+    }
+    const next = el('button', 'Next ↓');
+    next.onclick = () => (s.nextElementSibling || $('feed').firstElementChild).scrollIntoView({ behavior: 'smooth' });
+    bar.append(next);
+    s.append(el('div', 'Swipe to play', 'player'), bar);
+    return s;
+  });
+  $('feed').replaceChildren(...slides);
+  slides.forEach(s => watcher.observe(s));
+  if (!slides.length) $('feed').append(el('div', 'No videos here yet.', 'slide'));
+  $('feed').scrollTop = 0;
+}
+
+async function load() {
+  const { data, error } = await db.from('apex_reels').select('id,url,topic').order('id', { ascending: false }).limit(300);
+  if (error) { $('feed').textContent = error.message; return; }
+  // mix them up so each visit feels different
+  rows = data.map(r => [Math.random() + r.id / (data[0].id || 1), r]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  draw();
+}
+
+$('filter').onchange = draw;
+$('add').onclick = () => $('panel').classList.toggle('hide');
+$('close').onclick = () => $('panel').classList.add('hide');
+$('save').onclick = async () => {
+  const links = [...new Set($('links').value.split(/\s+/).filter(l => l.startsWith('https://')))].slice(0, 30);
+  if (!links.length) return;
+  $('save').disabled = true;
+  const failed = [];
+  let added = 0;
+  for (const [i, link] of links.entries()) {
+    $('status').textContent = `Adding ${i + 1} of ${links.length}…`;
+    const { data, error } = await db.functions.invoke('resolve-embed', { body: { url: link } });
+    if (error || !data?.original_url) { failed.push(link); continue; }
+    const res = await db.from('apex_reels').insert({ url: data.original_url, topic: $('topic').value });
+    if (!res.error) added++; else if (res.error.code !== '23505') failed.push(link);
+  }
+  $('status').textContent = `${added} added` + (failed.length ? `, ${failed.length} failed (left in the box)` : '');
+  $('links').value = failed.join('\n');
+  $('save').disabled = false;
+  load();
+};
+
+const { data: { session } } = await db.auth.getSession();
+if (!session) location.href = '/index.html?login=true&next=/connect.html';
+else {
+  admin = (await db.rpc('is_admin')).data === true;
+  $('add').classList.toggle('hide', !admin);
+  load();
+}
+</script>
+</body>
+</html>

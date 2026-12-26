@@ -107,6 +107,14 @@
   .pair{display:inline-flex;align-items:center}
   #fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:92px;width:58px;height:58px;border-radius:20px 8px 20px 8px;font-size:32px;line-height:1;padding:0;z-index:41;box-shadow:0 10px 24px rgba(0,0,0,.5)}
   .composer{position:fixed;left:12px;right:12px;top:12px;max-width:536px;max-height:85dvh;overflow-y:auto;margin:auto;z-index:45;box-shadow:0 0 0 100vmax rgba(2,6,23,.8)}
+  #modeBar{gap:6px}
+  .note{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:84px;max-width:96px;cursor:pointer}
+  .bubble{font-size:12px;line-height:1.25;padding:7px 9px;border-radius:14px 14px 14px 4px;text-align:center;word-break:break-word;min-height:30px}
+  .t0{background:#1f2937;color:#f8fafc}.t1{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1c1917}
+  .t2{background:linear-gradient(135deg,#10b981,#06b6d4);color:#022c22}.t3{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
+  .t4{background:linear-gradient(135deg,#1e3a8a,#0f172a);color:#bfdbfe}
+  button.swatch.t0{background:#1f2937}button.swatch.t1{background:#f59e0b}button.swatch.t2{background:#10b981}button.swatch.t3{background:#a21caf}button.swatch.t4{background:#1e3a8a}
+  .swatch{width:36px;height:36px;border-radius:999px;padding:0;border:2px solid transparent}.swatch.picked{border-color:#fff}
 </style>
 </head>
 <body>
@@ -130,6 +138,7 @@
         <b>⚡ Sparks · 24h</b>
         <button class="alt sm" id="addStoryBtn">+ Spark</button>
       </div>
+      <div id="notesBar" class="stories-bar"></div>
       <div id="storiesBar" class="stories-bar"></div>
     </div>
 
@@ -143,6 +152,7 @@
     <div class="card composer hide" id="composer">
       <div class="row" style="justify-content:space-between"><b>New post</b><button class="alt sm" id="closeComposer">✕</button></div>
       <select id="postAs" aria-label="Post as"><option value="">Posting as myself</option></select>
+      <select id="postTopic" aria-label="Topic"></select>
       <textarea id="postBody" maxlength="800" placeholder="Share an update, use #tags, drop a photo, or type @apex..."></textarea>
       <label class="chk">
         <input type="checkbox" id="photoOverlay">
@@ -155,6 +165,7 @@
       <div id="postUploadStatus" class="muted"></div>
     </div>
     <button class="alt sm" id="savedBtn" style="margin:4px 0">🔖 Saved</button>
+    <div id="modeBar" class="stories-bar"></div>
     <div id="feedList"></div>
     <button id="fab" aria-label="New post">+</button>
   </section>
@@ -560,6 +571,8 @@ $('addStoryBtn').onclick = () => {
 async function loadStories() {
   try {
     await loadProfilesCache();
+    loadNotes();
+    drawModes();
     const { data: stories, error } = await db
       .from('cn_stories')
       .select('*')
@@ -768,7 +781,7 @@ async function openShare(post, nick) {
 }
 
 async function addHubPosts(wrap) {
-  if (savedOnly || new URLSearchParams(location.search).get('post')) return;
+  if (savedOnly || feedMode !== 'you' || new URLSearchParams(location.search).get('post')) return;
   const { data } = await db.rpc('hb_feed');
   const posts = (data || []).filter(o => !activeTag || (o.body || '').toLowerCase().includes(activeTag));
   if (!posts.length) return;
@@ -799,6 +812,75 @@ async function addHubPosts(wrap) {
   wrap.append(...[...wrap.children].sort((a, b) => b.dataset.at - a.dataset.at));
 }
 
+const TOPICS = ['Motivation', 'Trading', 'Tech', 'Jobs', 'Comedy', 'Faith', 'Sports', 'Music'];
+let feedMode = 'you';
+const interests = () => { try { return JSON.parse(localStorage.getItem('apxTopics') || '[]'); } catch { return []; } };
+const inMode = (p) => feedMode === 'you' || (feedMode === 'crew' ? p.author_id === sessionUser.id || isFollowing(p.author_id) : p.topic === feedMode);
+// in For You, your topics count as two days newer
+const rankAt = (p) => Date.parse(p.created_at) + (feedMode === 'you' && interests().includes(p.topic) ? 172800000 : 0);
+
+function drawModes() {
+  const chip = (label, on, fn) => {
+    const b = document.createElement('button'); b.textContent = label; b.className = 'sm' + (on ? '' : ' alt');
+    b.style.whiteSpace = 'nowrap'; b.onclick = fn; return b;
+  };
+  $('modeBar').replaceChildren(
+    ...[['you', 'For You'], ['crew', 'Crew'], ...TOPICS.map(t => [t, t])].map(([v, label]) =>
+      chip(label, feedMode === v, () => { feedMode = v; drawModes(); loadFeed(); })),
+    chip('⚙ Interests', false, pickTopics));
+}
+function pickTopics() {
+  $('profileBox').innerHTML = '<div class="row" style="justify-content:space-between"><b>What do you want more of?</b><button class="alt sm" id="closeModal">Done</button></div><div id="topicList"></div>';
+  for (const t of TOPICS) {
+    const b = document.createElement('button'); b.textContent = t; b.style.margin = '5px';
+    b.className = interests().includes(t) ? 'sm' : 'alt sm';
+    b.onclick = () => {
+      const list = interests(), i = list.indexOf(t);
+      i < 0 ? list.push(t) : list.splice(i, 1);
+      localStorage.setItem('apxTopics', JSON.stringify(list));
+      b.classList.toggle('alt');
+    };
+    $('topicList').append(b);
+  }
+  $('profileModal').classList.remove('hide');
+  $('closeModal').onclick = () => { $('profileModal').classList.add('hide'); loadFeed(); };
+}
+$('postTopic').replaceChildren(new Option('No topic', ''), ...TOPICS.map(t => new Option(t)));
+
+async function loadNotes() {
+  const { data, error } = await db.rpc('nt_list');
+  if (error) return;
+  const mine = data.find(n => n.mine);
+  const rows = [mine || { mine: true, nick: myNick, body: '+ Note', theme: 0, dp: profileOf(sessionUser.id).avatar_url }, ...data.filter(n => !n.mine)];
+  $('notesBar').replaceChildren(...rows.map(n => {
+    const d = document.createElement('div'); d.className = 'note';
+    const bubble = document.createElement('div'); bubble.className = 'bubble t' + Number(n.theme); bubble.textContent = n.body;
+    const img = document.createElement('img'); img.className = 'avatar'; img.src = MEDIA.test(n.dp) ? n.dp : BLANK_AVATAR;
+    const name = document.createElement('span'); name.className = 'muted'; name.textContent = n.mine ? 'You' : '@' + n.nick;
+    d.append(bubble, img, name);
+    d.onclick = () => n.mine ? editNote(mine) : openProfileByNickname(n.nick);
+    return d;
+  }));
+}
+function editNote(current) {
+  let theme = current ? current.theme : 0;
+  $('profileBox').innerHTML = '<div class="row" style="justify-content:space-between"><b>Your note · 24h</b><button class="alt sm" id="closeModal">Close</button></div>' +
+    '<input id="noteText" maxlength="60" placeholder="What is on your mind?"><div id="themes" class="row"></div><button id="noteSave" style="margin-top:8px">Share note</button>';
+  $('noteText').value = current ? current.body : '';
+  for (let i = 0; i < 5; i++) {
+    const b = document.createElement('button'); b.className = 'swatch t' + i + (i === theme ? ' picked' : ''); b.setAttribute('aria-label', 'Theme ' + (i + 1));
+    b.onclick = () => { theme = i; [...$('themes').children].forEach((x, j) => x.classList.toggle('picked', j === i)); };
+    $('themes').append(b);
+  }
+  $('profileModal').classList.remove('hide');
+  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+  $('noteSave').onclick = async () => {
+    const { error } = await db.rpc('nt_set', { p_body: $('noteText').value, p_theme: theme });
+    if (error) return alert(error.message);
+    $('profileModal').classList.add('hide'); loadNotes();
+  };
+}
+
 async function loadFeed() {
   const wrap = $('feedList');
   try {
@@ -812,7 +894,7 @@ async function loadFeed() {
 
     const only = new URLSearchParams(location.search).get('post');
     const filtered = (posts || []).filter(p =>
-      (!only || String(p.id) === only) &&
+      (!only || String(p.id) === only) && inMode(p) &&
       (!activeTag || (p.body || '').toLowerCase().includes(activeTag)) && (!savedOnly || savedIds().includes(String(p.id))));
 
     const likesByPost = new Map();
@@ -830,6 +912,7 @@ async function loadFeed() {
     });
 
     wrap.innerHTML = '';
+    filtered.sort((a, b) => rankAt(b) - rankAt(a));
     if (!filtered.length) {
       wrap.innerHTML = '<div class="card muted">No posts match this view.</div>';
       return addHubPosts(wrap);
@@ -845,7 +928,7 @@ async function loadFeed() {
 
       const card = document.createElement('div');
       card.className = 'card';
-      card.dataset.at = Date.parse(post.created_at);
+      card.dataset.at = rankAt(post);
       const hidden = (localStorage.getItem('apxHidden') || '').toLowerCase().split(',').map(w => w.trim()).filter(Boolean);
       const postCmts = (cmtsByPost.get(post.id) || []).filter(c => c.author_id === sessionUser.id || !hidden.some(w => (c.body || '').toLowerCase().includes(w)));
 
@@ -859,7 +942,8 @@ async function loadFeed() {
         <div class="row" style="justify-content:space-between">
           <div class="row" style="cursor:pointer" data-uid="${post.author_id}">
             <img class="avatar" src="${author.avatar_url || BLANK_AVATAR}">
-            <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">${post.repost_of ? '· amplified' : ''}</span></div>
+            <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">${post.repost_of ? '· amplified' : ''}</span>
+              <div class="muted">${[!isOwner && !isFollowing(post.author_id) ? 'Suggested for you' : '', escapeHtml(post.topic || '')].filter(Boolean).join(' · ')}</div></div>
           </div>
           <div class="row">
             ${!isOwner ? `<button class="alt sm followInlineBtn">${isFollowing(post.author_id) ? 'Backing' : 'Back'}</button>` : ''}
@@ -978,7 +1062,7 @@ $('publishPost').onclick = async () => {
     let image_url = '';
     if (file) image_url = await uploadMedia('post-media', file);
     if (overlay && image_url && body) body = '[overlay] ' + body;
-    const { error } = await db.from('cn_posts').insert({ author_id: sessionUser.id, body, image_url });
+    const { error } = await db.from('cn_posts').insert({ author_id: sessionUser.id, body, image_url, topic: $('postTopic').value });
     if (error) throw error;
     $('postBody').value = '';
     $('postPhoto').value = '';

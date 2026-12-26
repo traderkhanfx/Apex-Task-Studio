@@ -176,6 +176,9 @@
       </div>
       <div class="card">
         <b>🎵 Sound (optional)</b>
+        <div id="using" class="hide row" style="justify-content:space-between"><span id="usingName" class="muted"></span><button class="alt sm" id="dropSound" type="button">Remove</button></div>
+        <input id="sndName" maxlength="40" placeholder="Name your sound (optional)">
+        <label class="chk"><input type="checkbox" id="sndAllow" checked><span>Let others use this sound</span></label>
         <input type="file" id="sndFile" accept="audio/*">
         <div class="row"><label class="muted">Start at second <input type="number" id="sndStart" min="0" value="0"></label>
           <label class="muted">Length <select id="sndLen"><option value="15">15 s</option><option value="30">30 s</option></select></label></div>
@@ -940,6 +943,54 @@ async function uploadSound(blob) {
 // one sound at a time
 document.addEventListener('play', (e) => document.querySelectorAll('audio').forEach(a => a !== e.target && a.pause()), true);
 
+let soundOn = false, picked = null;
+const soundTitle = (p) => '@' + (p.audio_by || 'member') + ' · ' + (p.audio_name || 'original sound');
+// plays the sound of the post on screen, like a background track
+const listen = new IntersectionObserver((entries) => entries.forEach((e) => {
+  const player = e.target.querySelector('audio');
+  if (!player) return;
+  e.target.dataset.seen = e.intersectionRatio >= 0.6 ? '1' : '';
+  if (e.target.dataset.seen && soundOn) player.play().catch(() => {}); else player.pause();
+}), { threshold: [0, 0.6] });
+function toggleSound(card) {
+  soundOn = !soundOn;
+  document.querySelectorAll('.speaker').forEach(b => b.textContent = soundOn ? '🔊' : '🔇');
+  const player = card.querySelector('audio');
+  if (soundOn) player.play().catch(() => {}); else document.querySelectorAll('#feedList audio').forEach(a => a.pause());
+}
+// the small line under a name alternates like a ticker
+setInterval(() => document.querySelectorAll('.swap[data-b]').forEach((l) => {
+  if (l.dataset.a) l.textContent = l.textContent === l.dataset.a ? l.dataset.b : l.dataset.a;
+}), 3000);
+
+function setPicked(sound) {
+  picked = sound;
+  $('using').classList.toggle('hide', !sound);
+  $('usingName').textContent = sound ? 'Using ' + sound.title : '';
+  ['sndName', 'sndFile'].forEach(id => { $(id).disabled = !!sound; if (sound) $(id).value = ''; });
+}
+$('dropSound').onclick = () => setPicked(null);
+
+function soundSheet(post) {
+  const mine = post.author_id === sessionUser.id;
+  $('profileBox').innerHTML = `<div class="row" style="justify-content:space-between"><b>🎵 ${escapeHtml(soundTitle(post))}</b><button class="alt sm" id="closeModal">Close</button></div>
+    ${post.audio_reuse !== false || mine ? '<button id="useSound" style="margin-top:10px">Post with this sound</button>' : '<p class="muted">The creator does not allow others to use it.</p>'}
+    ${mine ? '' : '<button class="alt sm" id="reportSound" style="margin-top:10px">Report sound</button>'}`;
+  $('profileModal').classList.remove('hide');
+  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+  $('useSound')?.addEventListener('click', async () => {
+    $('profileModal').classList.add('hide');
+    $('composer').classList.remove('hide');
+    await loadMyHubs();
+    $('postAs').value = ''; $('postReelMode').checked = false; $('reelFields').classList.add('hide');
+    setPicked({ url: post.audio_url, title: soundTitle(post) });
+  });
+  $('reportSound')?.addEventListener('click', async () => {
+    const why = prompt('What is wrong with this sound? (copied song, abuse...)');
+    if (why) { await rpc('snd_report', { p_user: post.author_id, p_post: String(post.id), why }); alert('Thank you. We will check it.'); }
+  });
+}
+
 async function loadFeed() {
   const wrap = $('feedList');
   try {
@@ -1004,7 +1055,7 @@ async function loadFeed() {
           <div class="row" style="cursor:pointer" data-uid="${post.author_id}">
             <img class="avatar" src="${official ? OFFICIAL_AVATAR : author.avatar_url || BLANK_AVATAR}">
             <div>${official ? '<b>@apex</b><span class="vb"></span><span class="official-tag">OFFICIAL</span>' : `<b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)}`} <span class="muted">${post.repost_of ? '· amplified' : ''}</span>
-              <div class="muted">${[!official && !isOwner && !isFollowing(post.author_id) ? 'Suggested for you' : '', escapeHtml(post.topic || '')].filter(Boolean).join(' · ')}</div></div>
+              <div class="muted swap">${[!official && !isOwner && !isFollowing(post.author_id) ? 'Suggested for you' : '', escapeHtml(post.topic || '')].filter(Boolean).join(' · ')}</div></div>
           </div>
           <div class="row">
             ${!isOwner && !official ? `<button class="alt sm followInlineBtn">${isFollowing(post.author_id) ? 'Backing' : 'Back'}</button>` : ''}
@@ -1013,8 +1064,8 @@ async function loadFeed() {
         </div>
         ${!hasOverlay && cleanBody ? `<div style="margin-top:8px;white-space:pre-wrap">${renderTags(cleanBody)}</div>` : ''}
         ${reel || mediaHtml}
-        ${post.audio_url ? `<audio controls preload="none" src="${post.audio_url}" style="width:100%;margin-top:8px"></audio>
-          <div class="row" style="justify-content:space-between"><span class="muted">🎵 Original audio</span>${!isOwner ? '<button class="alt sm sndReport">Report sound</button>' : ''}</div>` : ''}
+        ${post.audio_url ? `<div class="row" style="justify-content:space-between;margin-top:6px"><button class="alt sm soundName">🎵 ${escapeHtml(soundTitle(post))}</button><button class="alt sm speaker" aria-label="Sound on or off">${soundOn ? '🔊' : '🔇'}</button></div>
+          <audio loop preload="none" src="${post.audio_url}"></audio>` : ''}
         <div class="actions">
           <button class="ic talkBtn" aria-label="Comments">${ICON.talk}<span>${postCmts.length || ''}</span></button>
           <button class="ic repostBtn ${reel || official ? 'hide' : ''}" aria-label="Amplify">${ICON.amp}<span>${post.reposts_count || ''}</span></button>
@@ -1042,10 +1093,13 @@ async function loadFeed() {
       });
       card.querySelector('.delBtn')?.addEventListener('click', () => deletePost(post));
       card.querySelector('.likersBtn').onclick = () => openUserListModal('Boosted by', likers);
-      card.querySelector('.sndReport')?.addEventListener('click', async () => {
-        const why = prompt('What is wrong with this sound? (copied song, abuse...)');
-        if (why) { await rpc('snd_report', { p_user: post.author_id, p_post: String(post.id), why }); alert('Thank you. We will check it.'); }
-      });
+      if (post.audio_url) {
+        card.querySelector('.soundName').onclick = () => soundSheet(post);
+        card.querySelector('.speaker').onclick = () => toggleSound(card);
+        const line = card.querySelector('.swap');
+        if (line) { line.dataset.a = line.textContent; line.dataset.b = '🎵 ' + soundTitle(post); if (!line.dataset.a) line.textContent = line.dataset.b; line.onclick = (e) => { e.stopPropagation(); soundSheet(post); }; }
+        listen.observe(card);
+      }
       card.querySelector('.talkBtn').onclick = () => {
         const id = String(post.id);
         openTalk.has(id) ? openTalk.delete(id) : openTalk.add(id);
@@ -1150,9 +1204,9 @@ $('publishPost').onclick = async () => {
     const file = $('postPhoto').files[0];
     const overlay = $('photoOverlay').checked;
     const sound = $('sndFile').files[0];
-    if (!body && !file && !sound) return;
+    if (!body && !file && !sound && !picked) return;
     if (sound && !$('sndMine').checked) { alert('Only your own voice or music can be posted. Tick the box to confirm.'); return; }
-    let audio_url = '';
+    let audio_url = picked && !sound ? picked.url : '';
     if (sound) {
       $('postUploadStatus').textContent = 'Preparing the sound, this takes as long as the clip…';
       $('publishPost').disabled = true;
@@ -1162,13 +1216,13 @@ $('publishPost').onclick = async () => {
     let image_url = '';
     if (file) image_url = await uploadMedia('post-media', file);
     if (overlay && image_url && body) body = '[overlay] ' + body;
-    const { error } = await db.from('cn_posts').insert({ author_id: sessionUser.id, body, image_url, audio_url, topic: $('postTopic').value, is_official: $('postOfficial').checked });
+    const { error } = await db.from('cn_posts').insert({ author_id: sessionUser.id, body, image_url, audio_url, audio_name: $('sndName').value.trim(), audio_reuse: $('sndAllow').checked, topic: $('postTopic').value, is_official: $('postOfficial').checked });
     if (error) throw error;
     $('postBody').value = '';
     $('postPhoto').value = '';
     $('photoOverlay').checked = false;
     $('postUploadStatus').textContent = '';
-    $('sndFile').value = ''; $('sndMine').checked = false; $('publishPost').disabled = false;
+    $('sndFile').value = ''; $('sndMine').checked = false; $('sndName').value = ''; setPicked(null); $('publishPost').disabled = false;
     $('composer').classList.add('hide');
     loadFeed();
   } catch (e) {

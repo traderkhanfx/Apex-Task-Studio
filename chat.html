@@ -138,6 +138,7 @@
     if (seen.has(m.id)) return;
     seen.add(m.id); msgs.push(m); lastId = Math.max(lastId, m.id);
     const mine = m.sender_id === me;
+    if (!mine && Date.now() - new Date(m.created_at) < 20000) window.apxSound?.('in');
     const row = document.createElement('div');
     row.className = 'flex ' + (mine ? 'justify-end' : 'justify-start');
     const b = document.createElement('div');

@@ -831,7 +831,7 @@ async function openProfileModal(uid, initialTab = 'posts') {
       ` : `
         <div class="row" style="margin-top:6px;flex-wrap:wrap">
           <button id="followBtn" class="${isFollowing(uid) ? 'alt' : ''}">${isFollowing(uid) ? 'Backing ✓' : (isFollowedBy(uid) ? 'Back back' : 'Back')}</button>
-          ${mutual ? `<button id="dmFromProfile">Say hi to @${escapeHtml(p.nickname)} 👋</button>` : `<span class="muted">Back each other to unlock DMs</span>`}
+          ${isFollowing(uid) ? '<button id="dmFromProfile">Message</button>' : '<span class="muted">Back them to send a message</span>'}
           <button class="alt sm" id="fakeBtn">Report fake</button>
         </div>
       `}
@@ -917,7 +917,7 @@ async function openProfileModal(uid, initialTab = 'posts') {
         openProfileModal(uid, initialTab);
         loadFeed();
       };
-      if (mutual) {
+      if (isFollowing(uid)) {
         $('dmFromProfile').onclick = async () => {
           $('profileModal').classList.add('hide');
           await ensureMutualChatReady(p.nickname);

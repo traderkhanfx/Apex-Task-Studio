@@ -75,7 +75,9 @@
   window.addEventListener('error', function (e) { apxFail(e.message || 'Script error'); });
   window.addEventListener('unhandledrejection', function (e) { apxFail(String((e.reason && e.reason.message) || e.reason)); });
   setTimeout(function () { apxFail('It took too long. Check your internet and refresh.'); }, 10000);
-</script><script type="module">
+</script>
+  <script src="/sounds.js"></script>
+  <script type="module">
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
   const db = createClient(

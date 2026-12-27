@@ -57,6 +57,15 @@ const rpc = async (fn, args) => {
 const hubId = Number(new URLSearchParams(location.search).get('hub')) || null;
 let user = null, admin = false, editing = null;
 
+// "3h", "5d" instead of dates
+function ago(t) {
+  const s = Math.max(0, (Date.now() - new Date(t)) / 1000);
+  if (s < 60) return 'now';
+  if (s < 3600) return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  if (s < 2592000) return Math.floor(s / 86400) + 'd ago';
+  return s < 31536000 ? Math.floor(s / 2592000) + 'mo ago' : Math.floor(s / 31536000) + 'y ago';
+}
 const need = () => { if (user) return true; location.href = '/index.html?login=true&next=/connect.html'; return false; };
 const act = async (a, ref, txt = '') => { if (!need()) return; await rpc('hb_act', { act: a, ref, txt }); load(); };
 function picture(p) {
@@ -106,7 +115,7 @@ function hub({ page: p, posts }) {
 
   for (const o of posts) {
     const c = el('div', '', 'card');
-    c.append(title(p, 'b'), el('small', new Date(o.at).toLocaleString()), el('p', o.body));
+    c.append(title(p, 'b'), el('small', ago(o.at)), el('p', o.body));
     if (o.image) { const i = el('img', '', 'post-img'); i.src = o.image; i.alt = ''; c.append(i); }
     c.append(btn('⚡ ' + (o.boosted ? 'Boosted ' : 'Boost ') + o.boosts, () => act('boost', o.id), o.boosted ? '' : 'alt'));
     if (p.mine || admin) c.append(btn('Delete', () => confirm('Delete post?') && act('del_post', o.id), 'alt'));

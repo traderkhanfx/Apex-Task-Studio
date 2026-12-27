@@ -1209,14 +1209,14 @@ async function addHubPosts(wrap) {
     wrap.append(card);
   }
   wrap.append(...[...wrap.children].sort((a, b) => b.dataset.at - a.dataset.at));
-  wrap.prepend(...[...wrap.children].filter(c => c.querySelector('.official-tag')));
+
 }
 
 const TOPICS = ['Motivation', 'Trading', 'Tech', 'Jobs', 'Comedy', 'Faith', 'Sports', 'Music'];
 let feedMode = 'you';
 const interests = () => { try { return JSON.parse(localStorage.getItem('apxTopics') || '[]'); } catch { return []; } };
 const inMode = (p) => p.is_official || feedMode === 'you' || (feedMode === 'crew' ? p.author_id === sessionUser.id || isFollowing(p.author_id) : p.topic === feedMode);
-const rankAt = (p) => Date.parse(p.created_at) + (feedMode === 'you' && interests().includes(p.topic) ? 172800000 : 0);
+const rankAt = (p) => Date.parse(p.created_at);
 
 function drawModes() {
   const chip = (label, on, fn) => {
@@ -1419,7 +1419,7 @@ async function loadFeed() {
     });
 
     wrap.innerHTML = '';
-    filtered.sort((a, b) => Number(b.is_official === true) - Number(a.is_official === true) || rankAt(b) - rankAt(a));
+    filtered.sort((a, b) => rankAt(b) - rankAt(a));
     if (!filtered.length) {
       wrap.innerHTML = '<div class="card muted">No posts match this view.</div>';
       return addHubPosts(wrap);

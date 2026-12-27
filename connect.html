@@ -118,6 +118,9 @@
   .reel-wrap{margin-top:8px;border-radius:10px;overflow:hidden;border:1px solid #334155}
   .reel-wrap iframe{display:block;width:100%;border:0}
   .official-tag{display:inline-block;background:linear-gradient(135deg,#fbbf24,#10b981);color:#052e16;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800;margin-left:4px;vertical-align:middle}
+  .who{flex:none;width:132px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;border:1px solid #1e293b;border-radius:16px 6px 16px 6px;padding:12px 8px;cursor:pointer}
+  .who .avatar{width:68px;height:68px;border-radius:24px 8px 24px 8px}
+  .who b,.who>.muted{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -298,6 +301,15 @@ let sessionUser = null, myNick = '', peer = null, shown = '', activeTag = '';
 let profilesMap = new Map();
 let followsRows = [], verified = [];
 
+// "3h", "5d" instead of dates
+function ago(t) {
+  const s = Math.max(0, (Date.now() - new Date(t)) / 1000);
+  if (s < 60) return 'now';
+  if (s < 3600) return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  if (s < 2592000) return Math.floor(s / 86400) + 'd ago';
+  return s < 31536000 ? Math.floor(s / 2592000) + 'mo ago' : Math.floor(s / 31536000) + 'y ago';
+}
 function escapeHtml(s = '') {
   return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
@@ -467,7 +479,7 @@ async function openProfileModal(uid, initialTab = 'posts') {
       <div class="row" style="justify-content:space-between">
         <div class="row">
           <img class="avatar" src="${p.avatar_url || BLANK_AVATAR}">
-          <div><b>@${escapeHtml(p.nickname)}</b>${badgeHtml(p)}<div class="muted">${escapeHtml(p.skills || 'Builder')}</div></div>
+          <div>${p.display_name ? `<b>${escapeHtml(p.display_name)}</b><br>` : ''}<b>@${escapeHtml(p.nickname)}</b>${badgeHtml(p)}<div class="muted">${escapeHtml(p.skills || 'Builder')}</div></div>
         </div>
         <button class="alt sm" id="closeModal">Close</button>
       </div>
@@ -480,6 +492,7 @@ async function openProfileModal(uid, initialTab = 'posts') {
       ${isMe ? `
         <div class="row"><input id="editNick" value="${escapeHtml(p.nickname)}" maxlength="20" aria-label="Nickname"><button class="alt sm" id="renameBtn">Change</button></div>
         <div class="muted">Once every 30 days. A verified account is reviewed again after a change.</div>
+        <input id="editName" maxlength="40" value="${escapeHtml(p.display_name || '')}" placeholder="Your name (shown on your profile only)">
         <input id="editSkills" value="${escapeHtml(p.skills || '')}" placeholder="Skills (e.g. HTML, Supabase, Trading)">
         <textarea id="editBio" placeholder="Your bio">${escapeHtml(p.bio || '')}</textarea>
         <input type="file" id="editAvatar" accept="image/*">
@@ -556,6 +569,7 @@ async function openProfileModal(uid, initialTab = 'posts') {
           const { error } = await db.from('cn_profiles').upsert({
             user_id: sessionUser.id,
             nickname: myNick,
+            display_name: $('editName').value.trim(),
             bio: $('editBio').value.trim(),
             skills: $('editSkills').value.trim(),
             avatar_url,
@@ -824,7 +838,7 @@ async function addHubPosts(wrap) {
     card.innerHTML = `
       <a class="row" href="${url}" style="color:inherit">
         <img class="avatar" src="${MEDIA.test(o.dp) ? o.dp : BLANK_AVATAR}">
-        <div><b>${escapeHtml(o.name)}</b>${o.verified ? '<span class="vb"></span>' : ''}<div class="muted">${new Date(o.at).toLocaleDateString()}</div></div>
+        <div><b>${escapeHtml(o.name)}</b>${o.verified ? '<span class="vb"></span>' : ''}<div class="muted">${ago(o.at)}</div></div>
       </a>
       <div style="margin-top:8px;white-space:pre-wrap">${renderTags(o.body)}</div>
       ${MEDIA.test(o.image) ? `<img class="post-img" src="${o.image}">` : ''}
@@ -991,6 +1005,27 @@ function soundSheet(post) {
   });
 }
 
+async function addPeople(wrap) {
+  if (savedOnly || activeTag || new URLSearchParams(location.search).get('post')) return;
+  const { data } = await db.rpc('rec_people');
+  if (!data?.length) return;
+  const box = document.createElement('div'); box.className = 'card';
+  box.innerHTML = '<b>Who to back</b><div class="stories-bar"></div>';
+  for (const u of data) {
+    const d = document.createElement('div'); d.className = 'who';
+    const img = document.createElement('img'); img.className = 'avatar'; img.src = MEDIA.test(u.dp) ? u.dp : BLANK_AVATAR;
+    const name = document.createElement('b'); name.textContent = u.name || u.nick;
+    const nick = document.createElement('span'); nick.className = 'muted'; nick.textContent = '@' + u.nick;
+    if (u.verified) nick.append(Object.assign(document.createElement('span'), { className: 'vb' }));
+    const back = document.createElement('button'); back.className = 'sm'; back.textContent = 'Back';
+    img.onclick = name.onclick = () => openProfileModal(u.uid);
+    back.onclick = async () => { await toggleFollow(u.uid); back.textContent = isFollowing(u.uid) ? 'Backing' : 'Back'; back.classList.toggle('alt', isFollowing(u.uid)); };
+    d.append(img, name, nick, back); box.lastChild.append(d);
+  }
+  const posts = wrap.children;
+  wrap.insertBefore(box, posts[Math.min(3, posts.length)] || null);
+}
+
 async function loadFeed() {
   const wrap = $('feedList');
   try {
@@ -1059,7 +1094,7 @@ async function loadFeed() {
           </div>
           <div class="row">
             ${!isOwner && !official ? `<button class="alt sm followInlineBtn">${isFollowing(post.author_id) ? 'Backing' : 'Back'}</button>` : ''}
-            <span class="muted">${new Date(post.created_at).toLocaleDateString()}</span>
+            <span class="muted">${ago(post.created_at)}</span>
           </div>
         </div>
         ${!hasOverlay && cleanBody ? `<div style="margin-top:8px;white-space:pre-wrap">${renderTags(cleanBody)}</div>` : ''}
@@ -1157,6 +1192,7 @@ async function loadFeed() {
       wrap.append(card);
     }
     await addHubPosts(wrap);
+    await addPeople(wrap);
   } catch (e) {
     showErr('Feed error: ' + (e.message || String(e)));
   }

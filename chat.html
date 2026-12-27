@@ -216,6 +216,7 @@
     $('sendBtn').disabled = false;
     if (error) { err.textContent = error.message; err.classList.remove('hidden'); return; }
     $('chatInput').value = '';
+    window.apxSound?.('sent');
     addMessage(data);
     updateComposer();
   });

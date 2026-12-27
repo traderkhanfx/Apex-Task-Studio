@@ -3171,7 +3171,7 @@ window.goReferrals = function () {
     }
   });
   </script>
-  <!--Start of Tawk.to Script-->
+  <!--Start of Tawk.to Script (loads only when someone taps "Chat with support")-->
 <script type="text/javascript">
 var Tawk_API = Tawk_API || {}, Tawk_LoadStart = new Date();
 Tawk_API.customStyle = {
@@ -3180,13 +3180,51 @@ Tawk_API.customStyle = {
     mobile:  { position: 'br', xOffset: 12, yOffset: 84 }
   }
 };
-(function(){
-var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
-s1.async=true;
-s1.src='https://embed.tawk.to/6b0351a903765d3cb39b060c/1k82fe03v';
-s1.charset='UTF-8';
-s1.setAttribute('crossorigin','*');
-s0.parentNode.insertBefore(s1,s0);
+(function () {
+  var loading = false, ready = false, wantOpen = false, KEY = 'apexTawkUsed';
+
+  function inject() {
+    if (loading) return;
+    loading = true;
+    var s1 = document.createElement('script'), s0 = document.getElementsByTagName('script')[0];
+    s1.async = true;
+    s1.src = 'https://embed.tawk.to/6b0351a903765d3cb39b060c/1k82fe03v';
+    s1.charset = 'UTF-8';
+    s1.setAttribute('crossorigin', '*');
+    s0.parentNode.insertBefore(s1, s0);
+  }
+
+  Tawk_API.onLoad = function () {
+    ready = true;
+    // tell support who is writing
+    try {
+      var p = window.ApexBridge && window.ApexBridge.profile;
+      if (p && p.email && Tawk_API.setAttributes) Tawk_API.setAttributes({ name: p.full_name || '', email: p.email }, function () {});
+    } catch (e) {}
+    if (wantOpen) { wantOpen = false; Tawk_API.showWidget(); Tawk_API.maximize(); }
+    else { Tawk_API.hideWidget(); }
+  };
+  Tawk_API.onChatMinimized = function () { Tawk_API.hideWidget(); };
+  Tawk_API.onChatStarted = function () { try { localStorage.setItem(KEY, '1'); } catch (e) {} };
+  Tawk_API.onChatMessageAgent = function () {
+    Tawk_API.showWidget();
+    if (window.toast) window.toast('💬 Support replied. Tap the chat bubble.');
+  };
+
+  window.openSupportChat = function () {
+    try { if (window.closeModal) window.closeModal('helpModal'); } catch (e) {}
+    if (ready) { Tawk_API.showWidget(); Tawk_API.maximize(); return; }
+    wantOpen = true;
+    if (window.toast) window.toast('Opening support chat…');
+    inject();
+  };
+
+  // people who already chatted once get support's replies even before they tap the button
+  window.addEventListener('load', function () {
+    var used = false;
+    try { used = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    if (used) setTimeout(inject, 4000);
+  });
 })();
 </script>
 <!--End of Tawk.to Script-->

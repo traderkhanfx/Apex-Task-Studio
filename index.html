@@ -2263,7 +2263,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       if (error) throw error;
       closeModal('withdrawModal');
       await refreshBalance();
-      toast(`✅ Withdrawal request of ${fmtMoney(amount)} sent to ${phone}.`);
+      toast('✅ Your withdrawal of ' + fmtMoney(amount) + ' is being processed.');
     } catch (e) {
       toast(e.message || 'Withdrawal failed.', true);
     } finally {

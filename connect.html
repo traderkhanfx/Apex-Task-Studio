@@ -101,9 +101,10 @@ button.sm{padding:6px 11px;font-size:12px}
 .story-item{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none;width:66px;text-align:center;cursor:pointer}
 .story-item .muted{font-size:11px;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .story-ring{position:relative;width:62px;height:62px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,#fbbf24,#22c55e,#0ea5e9,#fbbf24)}
-.story-item.fy .story-ring{background:conic-gradient(from 210deg,#334155,#64748b,#334155)}
+.story-ring.seen,.story-item.fy .story-ring{background:conic-gradient(from 210deg,#334155,#64748b,#334155)}
 .story-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:3px solid #070b12;box-sizing:border-box}
 .story-count{position:absolute;right:-2px;bottom:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#fbbf24;color:#070b12;font-size:10.5px;font-weight:900;display:grid;place-items:center;border:2px solid #070b12}
+.story-ring.seen .story-count{background:#475569;color:#e2e8f0}
 .story-bars{display:flex;gap:4px;margin:8px 0 10px}
 .story-bar{flex:1;height:3px;border-radius:999px;background:rgba(148,163,184,.28);overflow:hidden}
 .story-bar>i{display:block;height:100%;width:0;background:#fbbf24;transition:width .2s ease}
@@ -146,6 +147,7 @@ button.sm{padding:6px 11px;font-size:12px}
 .avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none;background:#1e293b}
 .spark-avatar-wrap{position:relative;flex:none;border-radius:50%;padding:2px;cursor:pointer;display:inline-flex}
 .spark-avatar-wrap.has-spark{background:conic-gradient(from 210deg,#fbbf24,#22c55e,#fbbf24)}
+.spark-avatar-wrap.has-spark.seen{background:conic-gradient(from 210deg,#334155,#64748b,#334155)}
 .spark-avatar-wrap.has-spark .avatar{border:2px solid #070b12;box-sizing:border-box}
 .post-body{white-space:pre-wrap;word-break:break-word;margin:10px 0;line-height:1.5}
 .post-img,.site-img{width:100%;border-radius:14px;display:block;margin-top:8px;max-height:520px;object-fit:cover;background:#080e18}
@@ -179,6 +181,31 @@ button.sm{padding:6px 11px;font-size:12px}
 .swatch.picked{outline:3px solid #fbbf24}
 .modal{position:fixed;inset:0;z-index:90;background:rgba(2,6,23,.84);backdrop-filter:blur(6px);display:grid;place-items:center;padding:14px}
 
+/* APEX PROFILE MODAL (INSPIRED BY SCREENSHOT) */
+.profile-sheet{width:100%;max-width:560px;max-height:90dvh;overflow-y:auto;padding:14px}
+.pf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.pf-head{display:flex;align-items:center;gap:14px}
+.pf-av-wrap{position:relative;flex:none}
+.pf-note{position:absolute;top:-12px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis;background:#111c2b;border:1px solid rgba(251,191,36,.35);color:#f8fafc;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px}
+.pf-stats{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.pf-stats button{background:none;border:0;color:var(--text);padding:4px 2px}
+.pf-stats b{display:block;font-size:16px;line-height:1.1}
+.pf-stats span{font-size:11.5px;color:var(--muted)}
+.pf-meta{margin:10px 0;font-size:13.5px}
+.pf-role{color:var(--emerald-soft);font-size:12px;font-weight:700;margin-bottom:3px}
+.pf-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pf-chip{font-size:11.5px;padding:5px 10px;border-radius:999px;background:#080e18;border:1px solid var(--border-subtle);color:#e2e8f0}
+.pf-dash{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid var(--border);margin:10px 0}
+.pf-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.pf-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);margin:8px 0}
+.pf-tab{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);padding:10px 4px;font-size:12.5px}
+.pf-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.pf-tile{position:relative;aspect-ratio:1/1;background:#080e18;overflow:hidden;cursor:pointer}
+.pf-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.pf-tile-txt{padding:8px;font-size:11px;color:#e2e8f0;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.pf-tile-badge{position:absolute;left:5px;bottom:5px;background:rgba(7,11,18,.78);color:#f8fafc;font-size:10px;font-weight:700;padding:2px 5px;border-radius:6px}
+
 /* BOTTOM NAV & CHAT */
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:space-around;align-items:center;background:rgba(7,11,18,.92);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.09);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
 .nav-btn{background:none;border:0;color:#94a3b8;padding:8px 14px;border-radius:12px;cursor:pointer;text-decoration:none;display:grid;place-items:center}
@@ -188,9 +215,12 @@ button.sm{padding:6px 11px;font-size:12px}
 .nav-avatar{width:28px;height:28px;border-radius:50%;object-fit:cover;display:block}
 .nav-dot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid #070b12}
 .tap-who{cursor:pointer}
-.m{max-width:78%;padding:9px 12px;border-radius:16px;background:#1e293b;margin:4px 0;word-break:break-word;align-self:flex-start}
-.m.me{margin-left:auto;background:#14532d;align-self:flex-end}
-#msgs{display:flex;flex-direction:column;padding:8px 2px;height:56vh;overflow-y:auto}
+.chat-toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.chat-toolbar select{width:auto;flex:1;min-width:120px;padding:6px 9px;font-size:12px;margin:0}
+.m{max-width:78%;padding:9px 12px;border-radius:16px;background:rgba(30,41,59,.92);margin:4px 0;word-break:break-word;align-self:flex-start;border:1px solid rgba(255,255,255,.06)}
+.m.me{margin-left:auto;background:rgba(20,83,45,.92);align-self:flex-end}
+.m-ttl{display:block;font-size:10px;color:#fde68a;opacity:.85;margin-top:3px}
+#msgs{display:flex;flex-direction:column;padding:10px 8px;height:calc(100dvh - 265px);min-height:360px;overflow-y:auto;border-radius:16px;border:1px solid var(--border);background:#080e18 center/cover no-repeat}
 </style>
 </head>
 <body>
@@ -290,17 +320,34 @@ button.sm{padding:6px 11px;font-size:12px}
 <div id="found"></div><div id="list"></div></section>
 
 <section id="chat" class="hide">
-<div class="card flex"><button class="alt sm" id="back">←</button>
+<div class="card flex" style="padding:10px 12px">
+<button class="alt sm" id="back">←</button>
 <b class="grow tap-who" id="who"></b>
-<button class="alt sm" id="block">Block</button><button class="alt sm" id="report">Report</button></div>
+<button class="alt sm" id="block">Block</button>
+</div>
+<div class="chat-toolbar">
+<select id="wallSelect" aria-label="Chat wallpaper">
+  <option value="default">Wall: Slate</option>
+  <option value="grid">Wall: Emerald Grid</option>
+  <option value="gold">Wall: Gold Mesh</option>
+  <option value="aurora">Wall: Aurora</option>
+</select>
+<select id="ttlSelect" aria-label="Disappearing messages">
+  <option value="0">Disappear: Off</option>
+  <option value="60000">Disappear: 1m</option>
+  <option value="300000">Disappear: 5m</option>
+  <option value="3600000">Disappear: 1h</option>
+  <option value="86400000">Disappear: 24h</option>
+</select>
+</div>
 <div id="msgs"></div>
 <form id="form" class="card flex" style="padding:8px 10px">
 <input id="text" maxlength="1000" placeholder="Message..." style="margin:0">
-<button class="send-btn" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+<button class="send-btn" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
 </form></section>
 
 <div id="profileModal" class="modal hide">
-<div class="card" style="width:100%;max-width:450px;max-height:86vh;overflow-y:auto" id="profileBox"></div></div>
+<div class="card profile-sheet" id="profileBox"></div></div>
 </main>
 
 <nav id="nav" class="bottom-nav hide">
@@ -348,6 +395,70 @@ const savedIds = () => { try { return JSON.parse(localStorage.getItem('apxSaved'
 const interests = () => { try { return JSON.parse(localStorage.getItem('apxTopics') || '[]'); } catch { return []; } };
 const inMode = p => p.is_official || feedMode === 'you' || (feedMode === 'crew' ? p.author_id === sessionUser.id || isFollowing(p.author_id) : p.topic === feedMode);
 const soundTitle = p => '@' + (p.audio_by || 'member') + ' · ' + (p.audio_name || 'original sound');
+
+/* SEEN SPARKS TRACKING (GREYS OUT RING UNTIL NEWER SPARK) */
+function seenKey(uid) { return `apxSeenSparks_${sessionUser?.id || 'anon'}_${uid}`; }
+function isSparkGroupSeen(grp) {
+  if (!grp?.latest) return false;
+  const seenAt = Number(localStorage.getItem(seenKey(grp.author_id)) || 0);
+  return seenAt >= Date.parse(grp.latest.created_at);
+}
+function markSparkGroupSeen(grp) {
+  if (!grp?.latest) return;
+  const prev = Number(localStorage.getItem(seenKey(grp.author_id)) || 0);
+  const next = Math.max(prev, Date.parse(grp.latest.created_at) || Date.now());
+  localStorage.setItem(seenKey(grp.author_id), String(next));
+}
+
+/* BROWSER-GENERATED CHAT WALLPAPERS */
+function makeWallpaper(mode) {
+  if (mode === 'default') return '';
+  const cv = document.createElement('canvas');
+  cv.width = 240; cv.height = 240;
+  const g = cv.getContext('2d');
+  if (mode === 'grid') {
+    g.fillStyle = '#07111a'; g.fillRect(0, 0, 240, 240);
+    g.strokeStyle = 'rgba(52,211,153,.14)'; g.lineWidth = 1;
+    for (let i = 0; i <= 240; i += 24) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 240); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(240, i); g.stroke();
+    }
+  } else if (mode === 'gold') {
+    const gr = g.createLinearGradient(0, 0, 240, 240);
+    gr.addColorStop(0, '#120e07'); gr.addColorStop(1, '#080e18');
+    g.fillStyle = gr; g.fillRect(0, 0, 240, 240);
+    g.fillStyle = 'rgba(251,191,36,.12)';
+    for (let y = 16; y < 240; y += 36) for (let x = 16; x < 240; x += 36) {
+      g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill();
+    }
+  } else {
+    const gr = g.createRadialGradient(50, 50, 10, 120, 120, 190);
+    gr.addColorStop(0, 'rgba(16,185,129,.25)');
+    gr.addColorStop(.55, 'rgba(14,165,233,.12)');
+    gr.addColorStop(1, '#070b12');
+    g.fillStyle = gr; g.fillRect(0, 0, 240, 240);
+  }
+  return cv.toDataURL('image/png');
+}
+function applyWallpaper(mode) {
+  const url = makeWallpaper(mode);
+  $('msgs').style.backgroundImage = url ? `url("${url}")` : '';
+  $('msgs').style.backgroundRepeat = url ? 'repeat' : '';
+  $('msgs').style.backgroundSize = url ? '240px 240px' : '';
+}
+
+/* DISAPPEARING MESSAGE CODEC (CLIENT-SIDE TTL TAG) */
+function encodeMsg(msg, ttlMs) {
+  if (!ttlMs) return msg;
+  const exp = Date.now() + ttlMs;
+  return `[ttl:${exp}] ${msg}`;
+}
+function decodeMsg(raw) {
+  const m = String(raw || '').match(/^\[ttl:(\d+)\]\s*/);
+  if (!m) return { text: raw, expiresAt: 0, expired: false };
+  const expiresAt = Number(m[1]);
+  return { text: raw.slice(m[0].length), expiresAt, expired: Date.now() >= expiresAt };
+}
 
 function storagePathFromUrl(url, bucket) {
   if (!url) return null;
@@ -447,7 +558,7 @@ function setTab(tab) {
 
 function openUserListModal(title, uids) {
   const list = [...new Set(uids)];
-  $('profileBox').innerHTML = `<div class="row" style="justify-content:space-between"><b>${escapeHtml(title)} (${list.length})</b><button class="alt sm" id="closeModal">Close</button></div>` +
+  $('profileBox').innerHTML = `<div class="pf-top"><b>${escapeHtml(title)} (${list.length})</b><button class="alt sm" id="closeModal">Close</button></div>` +
     (list.map(uid => {
       const p = profileOf(uid);
       return `<div class="card flex" style="cursor:pointer" data-open="${uid}"><img class="avatar" src="${p.avatar_url || BLANK_AVATAR}"><div class="grow"><b>@${escapeHtml(p.nickname)}</b>${badgeHtml(p)}<div class="muted">${escapeHtml(p.skills || 'Builder')}</div></div></div>`;
@@ -462,62 +573,116 @@ async function openProfileByNickname(nick) {
   if (uid) openProfileModal(uid);
 }
 
-async function openProfileModal(uid, tab = 'posts') {
+async function openProfileModal(uid, tab = 'grid') {
   try {
     db.rpc('st_view', { p_owner: uid }).then(() => {});
     await loadProfilesCache();
     const p = profileOf(uid), isMe = uid === sessionUser.id;
     const followers = followsRows.filter(f => f.following_id === uid).map(f => f.follower_id);
     const following = followsRows.filter(f => f.follower_id === uid).map(f => f.following_id);
-    const [{ data: posts }, { data: likes }] = await Promise.all([
-      db.from('cn_posts').select('*').eq('author_id', uid).order('created_at', { ascending: false }).limit(20),
-      db.from('cn_post_likes').select('post_id').eq('user_id', uid)
+    const [{ data: posts }, { data: likes }, { data: notes }] = await Promise.all([
+      db.from('cn_posts').select('*').eq('author_id', uid).order('created_at', { ascending: false }).limit(30),
+      db.from('cn_post_likes').select('post_id').eq('user_id', uid),
+      db.rpc('nt_list')
     ]);
+    const myNote = (notes || []).find(n => n.nick === p.nickname)?.body || '';
     const ids = (likes || []).map(l => l.post_id);
     const liked = ids.length ? (await db.from('cn_posts').select('*').in('id', ids).order('created_at', { ascending: false })).data || [] : [];
+    const postList = posts || [];
+    const mediaList = postList.filter(x => x.image_url || x.media_type === 'reel_embed');
+    const obsKey = 'apxObsession_' + uid;
+    const obsession = localStorage.getItem(obsKey) || 'apextaskstudio.space';
+    const sparkGroup = sparkGroupsByAuthor.get(uid);
+    const sparkSeen = sparkGroup ? isSparkGroupSeen(sparkGroup) : false;
 
     $('profileBox').innerHTML = `
-      <div class="row" style="justify-content:space-between">
-        <div class="row"><img class="avatar" style="width:64px;height:64px" src="${p.avatar_url || BLANK_AVATAR}">
-          <div>${p.display_name ? `<b>${escapeHtml(p.display_name)}</b><br>` : ''}<b>@${escapeHtml(p.nickname)}</b>${badgeHtml(p)}<div class="muted">${escapeHtml(p.skills || 'Builder')}</div></div></div>
+      <div class="pf-top">
+        <b>@${escapeHtml(p.nickname)}${badgeHtml(p)}</b>
         <button class="alt sm" id="closeModal">Close</button>
       </div>
-      <div class="row" style="margin:10px 0;flex-wrap:wrap">
-        <button class="alt sm" id="pFollowers">${followers.length} Backers</button>
-        <button class="alt sm" id="pFollowing">${following.length} Backing</button>
-        <button class="alt sm" id="pBoosts">${liked.length} Boosts</button>
+      <div class="pf-head">
+        <div class="pf-av-wrap ${sparkGroup ? `spark-avatar-wrap has-spark ${sparkSeen ? 'seen' : ''}` : ''}" id="pfAvatarBtn">
+          ${myNote ? `<span class="pf-note">${escapeHtml(myNote)}</span>` : ''}
+          <img class="avatar" style="width:74px;height:74px" src="${p.avatar_url || BLANK_AVATAR}">
+        </div>
+        <div class="pf-stats">
+          <button type="button" id="tabGridBtn"><b>${postList.length}</b><span>posts</span></button>
+          <button type="button" id="pFollowers"><b>${followers.length}</b><span>backers</span></button>
+          <button type="button" id="pFollowing"><b>${following.length}</b><span>backing</span></button>
+        </div>
       </div>
-      <p style="margin:8px 0;white-space:pre-wrap">${escapeHtml(p.bio || 'No bio yet.')}</p>
+      <div class="pf-meta">
+        ${p.display_name ? `<div style="font-weight:800">${escapeHtml(p.display_name)}</div>` : ''}
+        <div class="pf-role">${escapeHtml(p.skills || 'Apex Builder')}</div>
+        <div style="white-space:pre-wrap">${escapeHtml(p.bio || 'Building in silence.')}</div>
+      </div>
+      <div class="pf-chips">
+        <a class="pf-chip" href="https://apextaskstudio.space" target="_blank" rel="noopener">🔗 apextaskstudio.space</a>
+        <span class="pf-chip" id="obsChip">⚡ Obsession: ${escapeHtml(obsession)}</span>
+        ${isMe ? '<button type="button" class="alt sm" id="editObsBtn">+ Edit</button>' : ''}
+      </div>
+      <div class="pf-dash">
+        <div><b style="font-size:13px">Apex Dashboard</b><div class="muted">${liked.length} boosts · ${mediaList.length} media drops</div></div>
+        <span class="pill">Active</span>
+      </div>
       ${isMe ? `
-        <div class="row"><input id="editNick" value="${escapeHtml(p.nickname)}" maxlength="20"><button class="alt sm" id="renameBtn">Change</button></div>
-        <div class="muted">Once every 30 days. A verified account is reviewed again after a change.</div>
-        <input id="editName" maxlength="40" value="${escapeHtml(p.display_name || '')}" placeholder="Your name (shown on your profile only)">
-        <input id="editSkills" value="${escapeHtml(p.skills || '')}" placeholder="Skills">
-        <textarea id="editBio" placeholder="Your bio">${escapeHtml(p.bio || '')}</textarea>
-        <label class="file-btn">Change photo<input type="file" id="editAvatar" accept="image/*" hidden></label>
-        <button id="saveProfileBtn">Save Profile</button>
-        <a href="/verify.html" style="display:block;margin-top:10px"><span class="vb"></span> Get Apex Verified</a>
-        <div id="switchBox" class="row" style="flex-wrap:wrap;margin-top:8px"></div>` : `
-        <div class="row" style="flex-wrap:wrap">
+        <div class="pf-actions">
+          <button type="button" class="alt" id="toggleEditBtn">Edit profile</button>
+          <button type="button" class="alt" id="shareProfileBtn">Share profile</button>
+        </div>
+        <div id="editDrawer" class="card hide" style="margin:8px 0">
+          <div class="row"><input id="editNick" value="${escapeHtml(p.nickname)}" maxlength="20"><button class="alt sm" id="renameBtn">Rename</button></div>
+          <div class="muted">Once every 30 days. Renaming resets verification review.</div>
+          <input id="editName" maxlength="40" value="${escapeHtml(p.display_name || '')}" placeholder="Display name">
+          <input id="editSkills" value="${escapeHtml(p.skills || '')}" placeholder="Role / Skills">
+          <textarea id="editBio" placeholder="Bio">${escapeHtml(p.bio || '')}</textarea>
+          <div class="row" style="justify-content:space-between;margin-top:6px">
+            <label class="file-btn">Photo<input type="file" id="editAvatar" accept="image/*" hidden></label>
+            <button id="saveProfileBtn">Save Profile</button>
+          </div>
+          <a href="/verify.html" style="display:block;margin-top:10px"><span class="vb"></span> Get Apex Verified</a>
+          <div id="switchBox" class="row" style="flex-wrap:wrap;margin-top:8px"></div>
+        </div>` : `
+        <div class="pf-actions">
           <button id="followBtn" class="${isFollowing(uid) ? 'alt' : ''}">${isFollowing(uid) ? 'Backing' : isFollowedBy(uid) ? 'Back back' : 'Back'}</button>
-          ${isFollowing(uid) ? '<button id="dmFromProfile">Message</button>' : '<span class="muted">Back them to send a message</span>'}
-          <button class="alt sm" id="fakeBtn">Report fake</button>
-        </div>`}
-      <div class="row" style="margin-top:12px"><button class="alt sm" id="tabPosts">Posts (${(posts || []).length})</button><button class="alt sm" id="tabLiked">Boosted (${liked.length})</button></div>
+          ${isFollowing(uid) ? '<button id="dmFromProfile">Message</button>' : '<button class="alt" disabled>Mutual to DM</button>'}
+        </div>
+        <button class="alt sm" id="fakeBtn">Report fake</button>`}
+      <div class="pf-tabs">
+        <button type="button" class="pf-tab ${tab === 'grid' ? 'active' : ''}" data-ptab="grid">Grid</button>
+        <button type="button" class="pf-tab ${tab === 'media' ? 'active' : ''}" data-ptab="media">Media</button>
+        <button type="button" class="pf-tab ${tab === 'likes' ? 'active' : ''}" data-ptab="likes">Boosted</button>
+      </div>
       <div id="profileList"></div>`;
 
-    const draw = which => {
-      const list = which === 'posts' ? (posts || []) : liked;
-      $('profileList').innerHTML = list.map(x => `<div class="card">${which === 'posts' ? '' : `<b>@${escapeHtml(profileOf(x.author_id).nickname)}</b>`}<div class="post-body">${renderTags(x.body || '')}</div>${x.image_url ? `<img class="post-img" src="${x.image_url}">` : ''}<div class="muted">${ago(x.created_at)}</div></div>`).join('') || '<p class="muted">Nothing here yet.</p>';
-      $('profileList').querySelectorAll('[data-tag]').forEach(el => { el.onclick = e => { e.preventDefault(); $('profileModal').classList.add('hide'); setTagFilter(el.dataset.tag); }; });
+    const drawGrid = which => {
+      const list = which === 'likes' ? liked : which === 'media' ? mediaList : postList;
+      const box = $('profileList');
+      if (!list.length) { box.className = ''; box.innerHTML = '<p class="muted">Nothing here yet.</p>'; return; }
+      box.className = 'pf-grid';
+      box.innerHTML = list.map(x => `
+        <div class="pf-tile" data-pid="${escapeHtml(String(x.id))}">
+          ${x.image_url ? `<img src="${x.image_url}" loading="lazy">` : `<div class="pf-tile-txt">${escapeHtml((x.body || '').replace(/^\[overlay\]\s*/, ''))}</div>`}
+          <span class="pf-tile-badge">${which === 'likes' ? '@' + escapeHtml(profileOf(x.author_id).nickname) : ago(x.created_at)}</span>
+        </div>`).join('');
+      box.querySelectorAll('.pf-tile').forEach(el => {
+        el.onclick = () => { $('profileModal').classList.add('hide'); location.href = '/connect.html?post=' + encodeURIComponent(el.dataset.pid); };
+      });
     };
-    draw(tab);
+
+    drawGrid(tab);
     $('profileModal').classList.remove('hide');
     $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+    $('pfAvatarBtn').onclick = () => { if (sparkGroup) { $('profileModal').classList.add('hide'); openStory(sparkGroup, 0); } };
+    $('tabGridBtn').onclick = () => drawGrid('grid');
     $('pFollowers').onclick = () => openUserListModal('Backers', followers);
     $('pFollowing').onclick = () => openUserListModal('Backing', following);
-    $('pBoosts').onclick = $('tabLiked').onclick = () => draw('likes');
-    $('tabPosts').onclick = () => draw('posts');
+    $('profileBox').querySelectorAll('[data-ptab]').forEach(btn => {
+      btn.onclick = () => {
+        $('profileBox').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('active', b === btn));
+        drawGrid(btn.dataset.ptab);
+      };
+    });
 
     if (!isMe) {
       $('followBtn').onclick = async () => { await toggleFollow(uid); openProfileModal(uid, tab); loadFeed(); };
@@ -528,6 +693,16 @@ async function openProfileModal(uid, tab = 'posts') {
       };
       return;
     }
+
+    $('toggleEditBtn').onclick = () => $('editDrawer').classList.toggle('hide');
+    $('shareProfileBtn').onclick = async () => {
+      const url = `${location.origin}/connect.html?user=${encodeURIComponent(p.nickname)}`;
+      try { if (navigator.share) await navigator.share({ title: '@' + p.nickname + ' on Apex Connect', url }); else { await navigator.clipboard.writeText(url); alert('Profile link copied'); } } catch {}
+    };
+    $('editObsBtn').onclick = () => {
+      const next = prompt('Current obsession:', obsession);
+      if (next !== null) { localStorage.setItem(obsKey, next.trim() || 'apextaskstudio.space'); openProfileModal(uid, tab); }
+    };
     $('renameBtn').onclick = async () => {
       const nick = $('editNick').value.trim();
       if (!nick || nick === myNick || !confirm('Change your nickname to @' + nick + '? You cannot change it again for 30 days.')) return;
@@ -545,7 +720,7 @@ async function openProfileModal(uid, tab = 'posts') {
           avatar_url, updated_at: new Date().toISOString()
         });
         if (error) throw error;
-        await loadProfilesCache(); openProfileModal(uid); loadFeed();
+        await loadProfilesCache(); openProfileModal(uid, tab); loadFeed();
       } catch (e) { alert(e.message || String(e)); }
     };
     $('editAvatar').onchange = () => { if ($('editAvatar').files[0]) alert('Photo chosen. Tap Save Profile.'); };
@@ -608,9 +783,10 @@ async function loadStories() {
       const tag = document.createElement('span'); tag.className = 'lane'; tag.textContent = label; bar.append(tag);
       for (const grp of list) {
         const p = profileOf(grp.author_id);
+        const seen = isSparkGroupSeen(grp);
         const el = document.createElement('div');
         el.className = 'story-item' + (label === 'For You' ? ' fy' : '');
-        el.innerHTML = `<div class="story-ring"><img src="${grp.latest.image_url || p.avatar_url || BLANK_AVATAR}">${grp.items.length > 1 ? `<span class="story-count">${grp.items.length}</span>` : ''}</div><span class="muted">@${escapeHtml(p.nickname)}</span>`;
+        el.innerHTML = `<div class="story-ring ${seen ? 'seen' : ''}"><img src="${grp.latest.image_url || p.avatar_url || BLANK_AVATAR}">${grp.items.length > 1 ? `<span class="story-count">${grp.items.length}</span>` : ''}</div><span class="muted">@${escapeHtml(p.nickname)}</span>`;
         el.onclick = () => openStory(grp, 0); bar.append(el);
       }
     }
@@ -621,6 +797,7 @@ async function openStory(groupOrStory, index = 0) {
   const authorId = groupOrStory.author_id;
   const items = sparkGroupsByAuthor.get(authorId)?.items || groupOrStory.items || [groupOrStory];
   const idx = Math.max(0, Math.min(index, items.length - 1)), st = items[idx], isOwner = st.author_id === sessionUser.id;
+  markSparkGroupSeen({ author_id: authorId, latest: items[items.length - 1] });
   await db.from('cn_story_views').upsert({ story_id: st.id, viewer_id: sessionUser.id }, { onConflict: 'story_id,viewer_id' });
   const [{ data: reactions }, { data: views }] = await Promise.all([
     db.from('cn_story_reactions').select('user_id,emoji').eq('story_id', st.id),
@@ -630,7 +807,7 @@ async function openStory(groupOrStory, index = 0) {
   const bars = items.map((_, i) => `<span class="story-bar ${i < idx ? 'done' : i === idx ? 'active' : ''}"><i></i></span>`).join('');
   const extra = isOwner ? `<div class="muted" style="margin-top:8px">Seen by (${(views || []).length}): ${(views || []).map(v => '@' + escapeHtml(profileOf(v.viewer_id).nickname)).join(', ') || 'No one yet'}</div><div class="muted">Reactions: ${rxList.map(r => '@' + escapeHtml(profileOf(r.user_id).nickname) + ' ' + r.emoji).join(', ') || 'None yet'}</div>` : '';
   $('profileBox').innerHTML = `
-    <div class="row" style="justify-content:space-between">
+    <div class="pf-top">
       <div class="row" id="storyAuthorBtn" style="cursor:pointer">
         <img class="avatar" style="width:32px;height:32px" src="${author.avatar_url || BLANK_AVATAR}">
         <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">· ${idx + 1}/${items.length} · ${ago(st.created_at)}</span></div>
@@ -652,10 +829,10 @@ async function openStory(groupOrStory, index = 0) {
     </div>
     ${extra}`;
   $('profileModal').classList.remove('hide');
-  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+  $('closeModal').onclick = () => { $('profileModal').classList.add('hide'); loadStories(); loadFeed(); };
   $('storyAuthorBtn').onclick = () => openProfileModal(st.author_id);
   const goPrev = () => { if (idx > 0) openStory({ author_id: authorId, items }, idx - 1); };
-  const goNext = () => { if (idx < items.length - 1) openStory({ author_id: authorId, items }, idx + 1); else $('profileModal').classList.add('hide'); };
+  const goNext = () => { if (idx < items.length - 1) openStory({ author_id: authorId, items }, idx + 1); else { $('profileModal').classList.add('hide'); loadStories(); loadFeed(); } };
   $('profileBox').querySelector('.story-tap.prev').onclick = goPrev;
   $('profileBox').querySelector('.story-tap.next').onclick = goNext;
   $('prevSpark').onclick = goPrev;
@@ -737,7 +914,7 @@ async function openShare(post, nick) {
     const url = `${location.origin}/post.html?p=${code}`;
     await loadProfilesCache();
     const friends = [...profilesMap.entries()].filter(([uid]) => uid !== sessionUser.id && isMutualBack(uid)).map(([, p]) => p.nickname);
-    $('profileBox').innerHTML = `<div class="row" style="justify-content:space-between"><b>Share post</b><button class="alt sm" id="closeModal">Close</button></div>
+    $('profileBox').innerHTML = `<div class="pf-top"><b>Share post</b><button class="alt sm" id="closeModal">Close</button></div>
       <div class="actions" style="flex-wrap:wrap"><button class="sm" id="toSpark">Add to my Spark</button>
       <button class="alt sm" id="copyLink">Copy link</button><button class="alt sm" id="moreShare">More apps</button></div>
       <p class="muted">Send to a mutual backer</p><div id="friendList">${friends.length ? '' : '<div class="muted">Back each other to unlock direct message sharing.</div>'}</div>`;
@@ -800,7 +977,7 @@ function drawModes() {
 }
 
 function pickTopics() {
-  $('profileBox').innerHTML = '<div class="row" style="justify-content:space-between"><b>What do you want more of?</b><button class="alt sm" id="closeModal">Done</button></div><div id="topicList"></div>';
+  $('profileBox').innerHTML = '<div class="pf-top"><b>What do you want more of?</b><button class="alt sm" id="closeModal">Done</button></div><div id="topicList"></div>';
   for (const t of TOPICS) {
     const b = document.createElement('button'); b.textContent = t; b.style.margin = '5px';
     b.className = interests().includes(t) ? 'sm' : 'alt sm';
@@ -833,7 +1010,7 @@ async function loadNotes() {
 
 function editNote(current) {
   let theme = current ? current.theme : 0;
-  $('profileBox').innerHTML = '<div class="row" style="justify-content:space-between"><b>Your note · 24h</b><button class="alt sm" id="closeModal">Close</button></div><input id="noteText" maxlength="60" placeholder="Share a thought..."><div id="themes" class="row"></div><button id="noteSave" style="margin-top:8px">Share note</button>';
+  $('profileBox').innerHTML = '<div class="pf-top"><b>Your note · 24h</b><button class="alt sm" id="closeModal">Close</button></div><input id="noteText" maxlength="60" placeholder="Share a thought..."><div id="themes" class="row"></div><button id="noteSave" style="margin-top:8px">Share note</button>';
   $('noteText').value = current ? current.body : '';
   for (let i = 0; i < 5; i++) {
     const b = document.createElement('button'); b.className = 'swatch t' + i + (i === theme ? ' picked' : '');
@@ -903,7 +1080,7 @@ $('dropSound').onclick = () => setPicked(null);
 
 function soundSheet(post) {
   const mine = post.author_id === sessionUser.id;
-  $('profileBox').innerHTML = `<div class="row" style="justify-content:space-between"><b>♪ ${escapeHtml(soundTitle(post))}</b><button class="alt sm" id="closeModal">Close</button></div>
+  $('profileBox').innerHTML = `<div class="pf-top"><b>♪ ${escapeHtml(soundTitle(post))}</b><button class="alt sm" id="closeModal">Close</button></div>
     ${post.audio_reuse !== false || mine ? '<button id="useSound" style="margin-top:10px">Post with this sound</button>' : '<p class="muted">The creator does not allow others to use it.</p>'}
     ${mine ? '' : '<button class="alt sm" id="reportSound" style="margin-top:10px">Report sound</button>'}`;
   $('profileModal').classList.remove('hide');
@@ -964,6 +1141,7 @@ async function loadFeed() {
       const reel = post.media_type === 'reel_embed' ? reelFrame(post.embed_url || '') : '';
       const official = post.is_official === true;
       const authorSparkGroup = !official ? sparkGroupsByAuthor.get(post.author_id) : null;
+      const sparkSeen = authorSparkGroup ? isSparkGroupSeen(authorSparkGroup) : false;
       const card = document.createElement('div'); card.className = 'card'; card.dataset.at = Date.parse(post.created_at);
       const hidden = (localStorage.getItem('apxHidden') || '').toLowerCase().split(',').map(w => w.trim()).filter(Boolean);
       const postCmts = (cmtsByPost.get(post.id) || []).filter(c => c.author_id === sessionUser.id || !hidden.some(w => (c.body || '').toLowerCase().includes(w)));
@@ -971,7 +1149,7 @@ async function loadFeed() {
       card.innerHTML = `
       <div class="row" style="justify-content:space-between">
        <div class="row" style="min-width:0">
-        <span class="spark-avatar-wrap ${authorSparkGroup ? 'has-spark' : ''}" data-avatar-uid="${post.author_id}">
+        <span class="spark-avatar-wrap ${authorSparkGroup ? `has-spark ${sparkSeen ? 'seen' : ''}` : ''}" data-avatar-uid="${post.author_id}">
          <img class="avatar" src="${official ? OFFICIAL_AVATAR : author.avatar_url || BLANK_AVATAR}"></span>
         <div style="min-width:0;cursor:pointer" data-uid="${post.author_id}">
          ${official ? '<b>@apex</b><span class="vb"></span><span class="official-tag">OFFICIAL</span>' : `<b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)}`}
@@ -1216,15 +1394,23 @@ async function loadChats() {
 async function thread() {
   if (!peer || document.hidden) return;
   const p = peer, rows = await rpc('cn_thread', { p });
-  const key = p + ':' + (rows.at(-1)?.id || 0);
+  const visible = rows.filter(m => !decodeMsg(m.body).expired);
+  const key = p + ':' + (visible.at(-1)?.id || 0) + ':' + visible.length;
   if (p !== peer || key === shown) return;
-  if (shown.startsWith(p + ':') && rows.some(m => !m.mine && m.id > Number(shown.split(':')[1]))) window.apxSound?.('in');
+  if (shown.startsWith(p + ':') && visible.some(m => !m.mine && m.id > Number(shown.split(':')[1] || 0))) window.apxSound?.('in');
   shown = key;
-  $('msgs').replaceChildren(...rows.map(m => {
+  $('msgs').replaceChildren(...visible.map(m => {
     const d = document.createElement('div'); d.className = 'm' + (m.mine ? ' me' : '');
-    const hit = m.body.match(/\[post:([a-z]{16})\]/);
-    d.textContent = hit ? m.body.replace(hit[0], '') : m.body;
+    const dec = decodeMsg(m.body);
+    const hit = dec.text.match(/\[post:([a-z]{16})\]/);
+    d.textContent = hit ? dec.text.replace(hit[0], '') : dec.text;
     if (hit) { const a = document.createElement('a'); a.href = '/post.html?p=' + hit[1]; a.textContent = 'Open post →'; a.style.display = 'block'; d.append(a); }
+    if (dec.expiresAt) {
+      const rem = Math.max(0, Math.ceil((dec.expiresAt - Date.now()) / 1000));
+      const tag = document.createElement('span'); tag.className = 'm-ttl';
+      tag.textContent = rem >= 3600 ? `⏳ ${Math.ceil(rem / 3600)}h left` : rem >= 60 ? `⏳ ${Math.ceil(rem / 60)}m left` : `⏳ ${rem}s left`;
+      d.append(tag);
+    }
     return d;
   }));
   $('msgs').scrollTop = $('msgs').scrollHeight;
@@ -1237,8 +1423,23 @@ async function openChat(name) {
   $('chat').classList.remove('hide');
   $('who').textContent = '@' + name;
   $('who').onclick = () => openProfileByNickname(name);
+  const wMode = localStorage.getItem(`apxWall_${name}`) || 'default';
+  const tMode = localStorage.getItem(`apxTtl_${name}`) || '0';
+  $('wallSelect').value = wMode;
+  $('ttlSelect').value = tMode;
+  applyWallpaper(wMode);
   $('msgs').replaceChildren(); thread();
 }
+
+$('wallSelect').onchange = () => {
+  if (!peer) return;
+  localStorage.setItem(`apxWall_${peer}`, $('wallSelect').value);
+  applyWallpaper($('wallSelect').value);
+};
+$('ttlSelect').onchange = () => {
+  if (!peer) return;
+  localStorage.setItem(`apxTtl_${peer}`, $('ttlSelect').value);
+};
 
 $('save').onclick = async () => {
   const nick = $('nick').value.trim(); if (!nick) return;
@@ -1250,14 +1451,13 @@ $('save').onclick = async () => {
 $('back').onclick = () => setTab('chats');
 $('form').onsubmit = async e => {
   e.preventDefault();
-  const msg = $('text').value.trim(); if (!msg) return;
-  await rpc('cn_send', { p: peer, msg }); window.apxSound?.('sent'); $('text').value = ''; thread();
+  const rawMsg = $('text').value.trim(); if (!rawMsg) return;
+  const ttlMs = Number($('ttlSelect').value || 0);
+  await rpc('cn_send', { p: peer, msg: encodeMsg(rawMsg, ttlMs) });
+  window.apxSound?.('sent'); $('text').value = ''; shown = ''; thread();
 };
 $('block').onclick = async () => { if (confirm('Block this person?')) { await rpc('cn_block', { p: peer }); setTab('chats'); } };
-$('report').onclick = async () => {
-  const reason = prompt('What happened? This also blocks them.');
-  if (reason) { await rpc('cn_block', { p: peer, reason }); setTab('chats'); }
-};
+
 $('search').oninput = async () => {
   const q = $('search').value.trim();
   const rows = q.length < 2 ? [] : await rpc('cn_search', { q });

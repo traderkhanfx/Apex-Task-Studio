@@ -43,7 +43,8 @@
 .send-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .card{animation:apxUp .35s ease}
 @keyframes apxUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-#fab{transition:.25s}#fab:hover{transform:rotate(90deg) scale(1.06)}
+#fab{position:fixed;right:18px;bottom:84px;z-index:55;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;transition:.25s;box-shadow:0 12px 28px rgba(0,0,0,.4)}
+#fab:hover{transform:rotate(90deg) scale(1.06)}
 .avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none;background:#1e293b}
 .spark-avatar-wrap{position:relative;flex:none;border-radius:50%;padding:2px;cursor:pointer}
 .spark-avatar-wrap.has-spark{background:conic-gradient(from 210deg,#fbbf24,#22c55e,#fbbf24)}
@@ -135,8 +136,32 @@ main{padding-bottom:96px}
 <label class="chk"><input type="checkbox" id="postReelMode"><span>Post a TikTok or Instagram Reel link</span></label>
 <div id="reelFields" class="hide"><input id="reelUrl" placeholder="Paste the video link" autocomplete="off">
 <div class="muted">Reels post from your own or the Apex name, not from a Hub.</div></div></div>
-<div class="row" style="justify
-  <section id="tab-devs" class="hide">
+
+<div class="card" style="margin:8px 0">
+<div id="using" class="row hide" style="justify-content:space-between;margin-bottom:6px">
+<span class="muted" id="usingName"></span><button type="button" class="alt sm" id="dropSound">Remove</button></div>
+<div class="row" style="flex-wrap:wrap">
+<input id="sndName" placeholder="Sound name (optional)" style="flex:1;min-width:140px">
+<label class="file-btn">Audio clip<input type="file" id="sndFile" accept="audio/*" hidden></label></div>
+<div class="row" style="margin-top:6px">
+<input id="sndStart" type="number" min="0" step="1" value="0" placeholder="Start (s)" style="width:90px">
+<input id="sndLen" type="number" min="1" max="60" step="1" value="15" placeholder="Length (s)" style="width:90px">
+<label class="chk" style="margin:0"><input type="checkbox" id="sndAllow" checked><span>Allow reuse</span></label></div>
+<label class="chk"><input type="checkbox" id="sndMine"><span>This is my own voice or music</span></label>
+</div>
+
+<div class="row" style="justify-content:space-between;align-items:center">
+<div class="row">
+<label class="file-btn">Photo<input type="file" id="postPhoto" accept="image/*" hidden></label>
+<span class="muted" id="postUploadStatus"></span></div>
+<button id="publishPost">Publish</button></div>
+</div>
+
+<div id="feedList"></div>
+<button type="button" id="fab" aria-label="New post">+</button>
+</section>
+
+<section id="tab-devs" class="hide">
 <div class="card"><b>List a Site for Sale</b>
 <input id="siteTitle" placeholder="Site title (e.g. Deriv Dashboard UI)">
 <input id="siteStack" placeholder="Stack (HTML, Tailwind, Supabase)">
@@ -195,19 +220,6 @@ const BLANK_AVATAR='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="ht
 const OFFICIAL_AVATAR='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#fbbf24"/><path d="M50 18 82 80H18z" fill="#070b12"/></svg>');
 $('navAvatar').src=BLANK_AVATAR;
 let sessionUser=null,myNick='',peer='',shown='',verified=[],activeTag='';
-let profilesMap=new Map(),followsRows=[],activeStoriesByAuthor=new Map();
-const STORY_EMOJIS=['🔥','❤️','😂','👏','😮'];
-const MEDIA=/^https?:\/\//;
-const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ago=t=>{const s=(Date.now()-Date.parse(t))/1e3;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d'};
-const showErr=m=>{$('note').textContent=m};
-const clearNote=()=>{$('note').textContent=''};
-async function rpc(fn,args){const{data,error}=await db.rpc(fn,args);if(error)throw error;return data}
-const profileOf=uid=>profilesMap.get(uid)||{nickname:'member',avatar_url:BLANK_AVATAR};
-const badgeHtml=p=>p&&(p.verified||verified.includes(p.nickname))?'<span class="vb"></span>':'';
-const isFollowing=uid=>followsRows.some(f=>f.follower_id===sessionUser?.id&&f.following_id===uid);
-const isFollowedBy=uid=>followsRows.some(f=>f.following
-                                         let sessionUser=null,myNick='',peer='',shown='',verified=[],activeTag='';
 let profilesMap=new Map(),followsRows=[],activeStoriesByAuthor=new Map();
 const STORY_EMOJIS=['🔥','❤️','😂','👏','😮'];
 const MEDIA=/^(https?:\/\/|data:image\/)/;
@@ -333,8 +345,8 @@ async function openProfileModal(uid){
   await loadProfilesCache();openProfileModal(uid);loadFeed();
  });
  $('profileBox').querySelectorAll('[data-tag]').forEach(el=>el.onclick=e=>{e.preventDefault();$('profileModal').classList.add('hide');setTagFilter(el.dataset.tag)});
-  }
-  $('addStoryBtn').onclick=()=>{
+}
+$('addStoryBtn').onclick=()=>{
  const picker=Object.assign(document.createElement('input'),{type:'file',accept:'image/*'});
  picker.onchange=async()=>{
   const f=picker.files?.[0];if(!f)return;
@@ -484,8 +496,8 @@ async function openShare(post,nick){
    row.append(t,send);$('friendList').append(row);
   }
  }catch(e){showErr(e.message||String(e))}
-   }
-  async function addHubPosts(wrap){
+}
+async function addHubPosts(wrap){
  if(savedOnly||feedMode!=='you'||new URLSearchParams(location.search).get('post'))return;
  const{data}=await db.rpc('hb_feed');
  const posts=(data||[]).filter(o=>!activeTag||(o.body||'').toLowerCase().includes(activeTag));
@@ -652,12 +664,12 @@ async function addPeople(wrap){
  }
  const posts=wrap.children;
  wrap.insertBefore(box,posts[Math.min(3,posts.length)]||null);
-                               }
-  async function loadFeed(){
+}
+async function loadFeed(){
  const wrap=$('feedList');
  try{
   await loadProfilesCache();
-  const[{data:posts,error:pErr}, Promise.all([
+  const[{data:posts,error:pErr},{data:likes},{data:comments}]=await Promise.all([
    db.from('cn_posts').select('*').order('created_at',{ascending:false}).limit(50),
    db.from('cn_post_likes').select('*'),
    db.from('cn_post_comments').select('*').order('created_at',{ascending:true})]);
@@ -826,11 +838,11 @@ $('savedBtn').onclick=()=>{
  $('savedBtn').querySelector('span').textContent=savedOnly?'All posts':'Saved';
  loadFeed();
 };
-  async function loadDevs(){
+async function loadDevs(){
  const wrap=$('devsList');
  try{
   await loadProfilesCache();
-  const[{data:sites, Promise.all([
+  const[{data:sites,error:sErr},{data:reviews}]=await Promise.all([
    db.from('dev_sites').select('*').order('created_at',{ascending:false}),
    db.from('dev_site_reviews').select('*').order('created_at',{ascending:false})]);
   if(sErr)throw sErr;

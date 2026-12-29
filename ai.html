@@ -237,5 +237,99 @@ else{
  fresh();
 }
 </script>
+<style>
+#usageBar{position:sticky;top:0;z-index:50;padding:6px 12px;font-size:12px;color:#94a3b8;background:rgba(7,11,18,.85);backdrop-filter:blur(8px)}
+#usageTrack{height:4px;background:#1e293b;border-radius:99px;margin-top:4px;overflow:hidden}
+#usageFill{height:100%;width:0;background:linear-gradient(90deg,#34d399,#fbbf24);transition:width .4s}
+.copyBtn{display:block;margin-top:6px;background:none;border:0;color:#94a3b8;font-size:12px;cursor:pointer;padding:2px 0}
+#pasteBtn{background:#1e293b;color:#e2e8f0;border:0;border-radius:99px;padding:8px 12px;cursor:pointer}
+#orbWrap{display:none;flex-direction:column;align-items:center;gap:8px;padding:18px;color:#94a3b8;font-size:13px}
+#orb{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#334155,#0f172a 70%);border:2px solid #fbbf24;box-shadow:0 0 24px rgba(251,191,36,.35);display:flex;align-items:center;justify-content:center;gap:14px;animation:bob 1.6s ease-in-out infinite}
+.eye{width:10px;height:16px;border-radius:99px;background:#f1f5f9;animation:look 2.4s ease-in-out infinite,blink 3.2s infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes look{0%,100%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+@keyframes blink{0%,92%,100%{scale:1 1}95%{scale:1 .1}}
+</style>
+
+<div id="usageBar"><span id="usageText"></span><div id="usageTrack"><div id="usageFill"></div></div></div>
+<div id="orbWrap"><div id="orb"><span class="eye"></span><span class="eye"></span></div><span id="orbText">Thinking…</span></div>
+
+<script>
+const DAILY_LIMIT=30; // change to your real limit
+const today=new Date().toDateString();
+let usage=JSON.parse(localStorage.getItem('apexUsage')||'{}');
+if(usage.day!==today)usage={day:today,msgs:0,tokens:0};
+
+function drawUsage(){
+  localStorage.setItem('apexUsage',JSON.stringify(usage));
+  document.getElementById('usageText').textContent=
+    `${usage.msgs}/${DAILY_LIMIT} messages today · ~${usage.tokens.toLocaleString()} tokens used`;
+  document.getElementById('usageFill').style.width=
+    Math.min(100,usage.msgs/DAILY_LIMIT*100)+'%';
+}
+drawUsage();
+document.body.prepend(document.getElementById('usageBar'));
+
+const input=document.querySelector('textarea,input[type="text"]');
+const form=input?.closest('form')||document.querySelector('form');
+const msgs=document.getElementById('msgs')||document.body;
+
+// Paste button
+if(input){
+  const paste=document.createElement('button');
+  paste.type='button';paste.id='pasteBtn';paste.textContent='Paste';
+  paste.onclick=async()=>{
+    try{input.value+=await navigator.clipboard.readText();input.focus()}
+    catch{alert('Long-press the box and tap Paste')}
+  };
+  input.before(paste);
+}
+
+// Copy buttons on every new bubble
+new MutationObserver(()=>{
+  msgs.querySelectorAll(':scope > *').forEach(b=>{
+    if(b.dataset.copy||!b.textContent.trim())return;
+    b.dataset.copy=1;
+    const btn=document.createElement('button');
+    btn.className='copyBtn';btn.textContent='⧉ Copy';
+    btn.onclick=async()=>{
+      await navigator.clipboard.writeText(b.innerText.replace('⧉ Copy','').trim());
+      btn.textContent='✓ Copied';setTimeout(()=>btn.textContent='⧉ Copy',1500);
+    };
+    b.append(btn);
+  });
+}).observe(msgs,{childList:true});
+
+// Orb + counting on send
+let orbTimer,wordTimer;
+form?.addEventListener('submit',()=>{
+  const sent=input?.value||'';
+  usage.msgs++;
+  usage.tokens+=Math.ceil(sent.length/4);
+  drawUsage();
+
+  const before=msgs.children.length;
+  orbTimer=setTimeout(()=>{
+    const wrap=document.getElementById('orbWrap');
+    msgs.append(wrap);wrap.style.display='flex';
+    wrap.scrollIntoView({behavior:'smooth'});
+    const words=['Thinking…','Working on it…','Almost there…'];let i=0;
+    wordTimer=setInterval(()=>document.getElementById('orbText').textContent=words[++i%3],2200);
+  },2500);
+
+  const done=new MutationObserver(()=>{
+    if(msgs.children.length>before+1){ // your msg + Apex reply
+      clearTimeout(orbTimer);clearInterval(wordTimer);
+      document.getElementById('orbWrap').style.display='none';
+      const reply=msgs.lastElementChild?.innerText||'';
+      usage.tokens+=Math.ceil(reply.length/4);drawUsage();
+      done.disconnect();
+    }
+  });
+  done.observe(msgs,{childList:true});
+  setTimeout(()=>{clearTimeout(orbTimer);clearInterval(wordTimer);
+    document.getElementById('orbWrap').style.display='none';done.disconnect()},120000);
+});
+</script>  
 </body>
 </html>

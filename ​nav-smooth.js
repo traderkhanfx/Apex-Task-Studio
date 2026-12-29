@@ -35,7 +35,7 @@
     if (a && !a.target) prefetch(a.href);
   }, { passive: true });
 
-  const warmRoutes = ['/va-jobs.html', '/va-apply.html', '/language-verify.html', '/connect.html'];
+  const warmRoutes = ['/va-jobs.html', '/va-apply.html', '/language-verify.html', '/connect.html', 'ai.html'];
   const startWarm = () => warmRoutes.forEach(prefetch);
   if ('requestIdleCallback' in window) {
     requestIdleCallback(startWarm, { timeout: 2500 });

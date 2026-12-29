@@ -657,7 +657,7 @@ async function addPeople(wrap){
  const wrap=$('feedList');
  try{
   await loadProfilesCache();
-  const[{data:posts,error:pErr},[STRIPPED] Promise.all([
+  const[{data:posts,error:pErr}, Promise.all([
    db.from('cn_posts').select('*').order('created_at',{ascending:false}).limit(50),
    db.from('cn_post_likes').select('*'),
    db.from('cn_post_comments').select('*').order('created_at',{ascending:true})]);

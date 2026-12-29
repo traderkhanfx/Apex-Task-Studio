@@ -100,9 +100,17 @@ button.sm{padding:6px 11px;font-size:12px}
 .stories-bar::-webkit-scrollbar{display:none}
 .story-item{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none;width:66px;text-align:center;cursor:pointer}
 .story-item .muted{font-size:11px;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.story-ring{width:62px;height:62px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,#fbbf24,#22c55e,#0ea5e9,#fbbf24)}
+.story-ring{position:relative;width:62px;height:62px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,#fbbf24,#22c55e,#0ea5e9,#fbbf24)}
 .story-item.fy .story-ring{background:conic-gradient(from 210deg,#334155,#64748b,#334155)}
 .story-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:3px solid #070b12;box-sizing:border-box}
+.story-count{position:absolute;right:-2px;bottom:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#fbbf24;color:#070b12;font-size:10.5px;font-weight:900;display:grid;place-items:center;border:2px solid #070b12}
+.story-bars{display:flex;gap:4px;margin:8px 0 10px}
+.story-bar{flex:1;height:3px;border-radius:999px;background:rgba(148,163,184,.28);overflow:hidden}
+.story-bar>i{display:block;height:100%;width:0;background:#fbbf24;transition:width .2s ease}
+.story-bar.done>i,.story-bar.active>i{width:100%}
+.story-stage{position:relative;border-radius:14px;overflow:hidden;background:#080e18}
+.story-tap{position:absolute;top:0;bottom:0;width:38%;background:transparent;border:0;padding:0;cursor:pointer}
+.story-tap.prev{left:0}.story-tap.next{right:0}
 .lane{align-self:center;font-size:10.5px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:#94a3b8;writing-mode:vertical-rl;transform:rotate(180deg)}
 
 /* QUICK STRIP & MODE TABS */
@@ -321,7 +329,7 @@ const MEDIA = /^(https?:\/\/|data:image\/)/;
 const TOPICS = ['Motivation', 'Trading', 'Tech', 'Jobs', 'Comedy', 'Faith', 'Sports', 'Music'];
 
 let sessionUser = null, myNick = '', peer = '', shown = '', verified = [], activeTag = '';
-let profilesMap = new Map(), followsRows = [], activeStoriesByAuthor = new Map();
+let profilesMap = new Map(), followsRows = [], activeStoriesByAuthor = new Map(), sparkGroupsByAuthor = new Map();
 let feedMode = 'you', soundOn = false, picked = null, savedOnly = false;
 const openTalk = new Set();
 
@@ -570,65 +578,104 @@ $('addStoryBtn').onclick = () => {
   picker.click();
 };
 
+function groupStoriesByAuthor(stories) {
+  const byUser = new Map();
+  for (const st of stories || []) {
+    if (!byUser.has(st.author_id)) byUser.set(st.author_id, []);
+    byUser.get(st.author_id).push(st);
+  }
+  const groups = [...byUser.entries()].map(([author_id, list]) => {
+    const items = [...list].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+    return { author_id, items, latest: items[items.length - 1] };
+  });
+  return groups.sort((a, b) => Date.parse(b.latest.created_at) - Date.parse(a.latest.created_at));
+}
+
 async function loadStories() {
   try {
     await loadProfilesCache(); drawModes();
     const { data: stories, error } = await db.from('cn_stories').select('*').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false });
     if (error) return;
-    activeStoriesByAuthor = new Map();
-    for (const st of stories || []) if (!activeStoriesByAuthor.has(st.author_id)) activeStoriesByAuthor.set(st.author_id, st);
+    const groups = groupStoriesByAuthor(stories);
+    sparkGroupsByAuthor = new Map(groups.map(g => [g.author_id, g]));
+    activeStoriesByAuthor = new Map(groups.map(g => [g.author_id, g.latest]));
     const bar = $('storiesBar'); bar.innerHTML = '';
-    if (!stories?.length) { bar.innerHTML = '<span class="muted">No Sparks yet. Light the first one.</span>'; return; }
-    const circle = stories.filter(s => s.author_id === sessionUser.id || isFollowing(s.author_id));
-    const forYou = stories.filter(s => !circle.includes(s)).slice(0, 20);
+    if (!groups.length) { bar.innerHTML = '<span class="muted">No Sparks yet. Light the first one.</span>'; return; }
+    const circle = groups.filter(g => g.author_id === sessionUser.id || isFollowing(g.author_id));
+    const forYou = groups.filter(g => !circle.includes(g)).slice(0, 20);
     for (const [label, list] of [['Crew', circle], ['For You', forYou]]) {
       if (!list.length) continue;
       const tag = document.createElement('span'); tag.className = 'lane'; tag.textContent = label; bar.append(tag);
-      for (const st of list) {
+      for (const grp of list) {
+        const p = profileOf(grp.author_id);
         const el = document.createElement('div');
         el.className = 'story-item' + (label === 'For You' ? ' fy' : '');
-        el.innerHTML = `<div class="story-ring"><img src="${st.image_url || BLANK_AVATAR}"></div><span class="muted">@${escapeHtml(profileOf(st.author_id).nickname)}</span>`;
-        el.onclick = () => openStory(st); bar.append(el);
+        el.innerHTML = `<div class="story-ring"><img src="${grp.latest.image_url || p.avatar_url || BLANK_AVATAR}">${grp.items.length > 1 ? `<span class="story-count">${grp.items.length}</span>` : ''}</div><span class="muted">@${escapeHtml(p.nickname)}</span>`;
+        el.onclick = () => openStory(grp, 0); bar.append(el);
       }
     }
   } catch {}
 }
 
-async function openStory(st) {
+async function openStory(groupOrStory, index = 0) {
+  const authorId = groupOrStory.author_id;
+  const items = sparkGroupsByAuthor.get(authorId)?.items || groupOrStory.items || [groupOrStory];
+  const idx = Math.max(0, Math.min(index, items.length - 1)), st = items[idx], isOwner = st.author_id === sessionUser.id;
   await db.from('cn_story_views').upsert({ story_id: st.id, viewer_id: sessionUser.id }, { onConflict: 'story_id,viewer_id' });
   const [{ data: reactions }, { data: views }] = await Promise.all([
     db.from('cn_story_reactions').select('user_id,emoji').eq('story_id', st.id),
-    st.author_id === sessionUser.id ? db.from('cn_story_views').select('viewer_id').eq('story_id', st.id) : Promise.resolve({ data: [] })
+    isOwner ? db.from('cn_story_views').select('viewer_id').eq('story_id', st.id) : Promise.resolve({ data: [] })
   ]);
-  const rxList = reactions || [], myRx = rxList.find(r => r.user_id === sessionUser.id)?.emoji || '';
-  const author = profileOf(st.author_id);
-  let extra = '';
-  if (st.author_id === sessionUser.id) {
-    extra = `<div class="muted" style="margin-top:8px">Seen by (${(views || []).length}): ${(views || []).map(v => '@' + escapeHtml(profileOf(v.viewer_id).nickname)).join(', ') || 'No one yet'}</div>
-    <div class="muted">Reactions: ${rxList.map(r => '@' + escapeHtml(profileOf(r.user_id).nickname) + ' ' + r.emoji).join(', ') || 'None yet'}</div>`;
-  }
+  const rxList = reactions || [], myRx = rxList.find(r => r.user_id === sessionUser.id)?.emoji || '', author = profileOf(st.author_id);
+  const bars = items.map((_, i) => `<span class="story-bar ${i < idx ? 'done' : i === idx ? 'active' : ''}"><i></i></span>`).join('');
+  const extra = isOwner ? `<div class="muted" style="margin-top:8px">Seen by (${(views || []).length}): ${(views || []).map(v => '@' + escapeHtml(profileOf(v.viewer_id).nickname)).join(', ') || 'No one yet'}</div><div class="muted">Reactions: ${rxList.map(r => '@' + escapeHtml(profileOf(r.user_id).nickname) + ' ' + r.emoji).join(', ') || 'None yet'}</div>` : '';
   $('profileBox').innerHTML = `
-    <div class="row" style="justify-content:space-between"><b id="storyAuthorBtn" style="cursor:pointer">@${escapeHtml(author.nickname)}</b>${badgeHtml(author)}
-    <button class="alt sm" id="closeModal">Close</button></div>
-    <img class="post-img" src="${st.image_url}"><p style="margin:8px 0">${escapeHtml(st.caption || '')}</p>
+    <div class="row" style="justify-content:space-between">
+      <div class="row" id="storyAuthorBtn" style="cursor:pointer">
+        <img class="avatar" style="width:32px;height:32px" src="${author.avatar_url || BLANK_AVATAR}">
+        <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">· ${idx + 1}/${items.length} · ${ago(st.created_at)}</span></div>
+      </div>
+      <button class="alt sm" id="closeModal">Close</button>
+    </div>
+    <div class="story-bars">${bars}</div>
+    <div class="story-stage">
+      <img class="post-img" style="margin-top:0" src="${st.image_url}">
+      <button type="button" class="story-tap prev" aria-label="Previous Spark"></button>
+      <button type="button" class="story-tap next" aria-label="Next Spark"></button>
+    </div>
+    <p style="margin:8px 0">${escapeHtml(st.caption || '')}</p>
     <div class="rx-bar">${STORY_EMOJIS.map(e => `<button class="rx-btn ${myRx === e ? 'active' : ''}" data-emoji="${e}">${e} ${rxList.filter(r => r.emoji === e).length || ''}</button>`).join('')}</div>
-    ${extra}${st.author_id === sessionUser.id ? '<button class="alt sm" id="delStory" style="margin-top:8px">Delete Spark</button>' : ''}`;
+    <div class="row" style="justify-content:space-between;margin-top:10px">
+      <button class="alt sm" id="prevSpark" ${idx === 0 ? 'disabled' : ''}>← Prev</button>
+      ${isOwner ? '<button class="alt sm" id="delStory">Delete this Spark</button>' : '<span></span>'}
+      <button class="alt sm" id="nextSpark">${idx < items.length - 1 ? 'Next →' : 'Done'}</button>
+    </div>
+    ${extra}`;
   $('profileModal').classList.remove('hide');
   $('closeModal').onclick = () => $('profileModal').classList.add('hide');
   $('storyAuthorBtn').onclick = () => openProfileModal(st.author_id);
+  const goPrev = () => { if (idx > 0) openStory({ author_id: authorId, items }, idx - 1); };
+  const goNext = () => { if (idx < items.length - 1) openStory({ author_id: authorId, items }, idx + 1); else $('profileModal').classList.add('hide'); };
+  $('profileBox').querySelector('.story-tap.prev').onclick = goPrev;
+  $('profileBox').querySelector('.story-tap.next').onclick = goNext;
+  $('prevSpark').onclick = goPrev;
+  $('nextSpark').onclick = goNext;
   $('profileBox').querySelectorAll('[data-emoji]').forEach(btn => {
     btn.onclick = async () => {
       const emoji = btn.dataset.emoji;
       if (myRx === emoji) await db.from('cn_story_reactions').delete().eq('story_id', st.id).eq('user_id', sessionUser.id);
       else await db.from('cn_story_reactions').upsert({ story_id: st.id, user_id: sessionUser.id, emoji }, { onConflict: 'story_id,user_id' });
-      openStory(st);
+      openStory({ author_id: authorId, items }, idx);
     };
   });
   $('delStory')?.addEventListener('click', async () => {
     const path = storagePathFromUrl(st.image_url, 'post-media');
     if (path) await db.storage.from('post-media').remove([path]);
     await db.from('cn_stories').delete().eq('id', st.id).eq('author_id', sessionUser.id);
-    $('profileModal').classList.add('hide'); await loadStories(); loadFeed();
+    await loadStories(); loadFeed();
+    const rem = sparkGroupsByAuthor.get(authorId)?.items || [];
+    if (!rem.length) $('profileModal').classList.add('hide');
+    else openStory({ author_id: authorId, items: rem }, Math.min(idx, rem.length - 1));
   });
 }
 
@@ -916,7 +963,7 @@ async function loadFeed() {
       const cleanBody = hasOverlay ? post.body.replace(/^\[overlay\]\s*/, '') : (post.body || '');
       const reel = post.media_type === 'reel_embed' ? reelFrame(post.embed_url || '') : '';
       const official = post.is_official === true;
-      const authorSpark = !official ? activeStoriesByAuthor.get(post.author_id) : null;
+      const authorSparkGroup = !official ? sparkGroupsByAuthor.get(post.author_id) : null;
       const card = document.createElement('div'); card.className = 'card'; card.dataset.at = Date.parse(post.created_at);
       const hidden = (localStorage.getItem('apxHidden') || '').toLowerCase().split(',').map(w => w.trim()).filter(Boolean);
       const postCmts = (cmtsByPost.get(post.id) || []).filter(c => c.author_id === sessionUser.id || !hidden.some(w => (c.body || '').toLowerCase().includes(w)));
@@ -924,7 +971,7 @@ async function loadFeed() {
       card.innerHTML = `
       <div class="row" style="justify-content:space-between">
        <div class="row" style="min-width:0">
-        <span class="spark-avatar-wrap ${authorSpark ? 'has-spark' : ''}" data-avatar-uid="${post.author_id}">
+        <span class="spark-avatar-wrap ${authorSparkGroup ? 'has-spark' : ''}" data-avatar-uid="${post.author_id}">
          <img class="avatar" src="${official ? OFFICIAL_AVATAR : author.avatar_url || BLANK_AVATAR}"></span>
         <div style="min-width:0;cursor:pointer" data-uid="${post.author_id}">
          ${official ? '<b>@apex</b><span class="vb"></span><span class="official-tag">OFFICIAL</span>' : `<b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)}`}
@@ -951,7 +998,7 @@ async function loadFeed() {
       </div>`;
       card.querySelectorAll('[data-tag]').forEach(el => { el.onclick = e => { e.preventDefault(); setTagFilter(el.dataset.tag); }; });
       if (!official) {
-        card.querySelector('[data-avatar-uid]').onclick = () => authorSpark ? openStory(authorSpark) : openProfileModal(post.author_id);
+        card.querySelector('[data-avatar-uid]').onclick = () => authorSparkGroup ? openStory(authorSparkGroup, 0) : openProfileModal(post.author_id);
         card.querySelector('[data-uid]').onclick = () => openProfileModal(post.author_id);
       }
       card.querySelector('.followInlineBtn')?.addEventListener('click', async () => { await toggleFollow(post.author_id); loadFeed(); });

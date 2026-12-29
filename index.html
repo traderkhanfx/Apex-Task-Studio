@@ -163,7 +163,7 @@ window.apxGuard(window.supabaseClient);
   })();
   </script>
   <!-- LEGAL GATE -->
-<div id="legalGate" class="fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center p-4 backdrop-blur-md">
+<div id="legalGate" class="hidden fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center p-4 backdrop-blur-md">
     <div class="glass max-w-md w-full p-6 rounded-2xl border border-emerald-500/30">
         <h2 class="text-xl font-bold text-white mb-4">Terms & Privacy</h2>
         <div class="h-40 overflow-y-auto text-xs text-slate-300 mb-4 p-3 bg-black/50 rounded-lg space-y-2">
@@ -2513,8 +2513,8 @@ function acceptLegal() {
   window.acceptLegal = acceptLegal;
 
 // Check if they already accepted
-if(localStorage.getItem('apexLegalAccepted') === 'true') {
-    document.getElementById('legalGate').classList.add('hidden');
+if (localStorage.getItem('apexLegalAccepted') !== 'true') {
+    document.getElementById('legalGate').classList.remove('hidden');
 }
   // ============================================================
 // TWO-FACTOR AUTHENTICATION (2FA) LOGIC

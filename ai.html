@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
-<title>Apex AI - Apex Task Studio</title>
+<title>Koda - Apex AI</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#f1f5f9;font-family:Inter,system-ui,sans-serif;overflow:hidden;background:radial-gradient(600px 400px at 20% 0%,#064e3b55,transparent),radial-gradient(600px 400px at 90% 10%,#f59e0b33,transparent),#070b12}
@@ -14,25 +14,34 @@ main{max-width:760px;margin:auto;padding:12px;height:100dvh;display:flex;flex-di
 button{padding:10px 14px;border:0;border-radius:14px;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800;cursor:pointer}
 button.alt{background:#1f2937;color:#e2e8f0}button:disabled{opacity:.5}
 
+/* Koda logo */
+.klogo{display:block}
+.klogo use{width:100%;height:100%}
+
 /* Drop intro */
 #intro{position:fixed;inset:0;display:grid;place-items:start center;pointer-events:none;z-index:50}
-#intro div{margin-top:18vh;text-align:center;animation:drop 2.4s ease forwards}
-#intro h1{margin:0;font-size:42px;background:linear-gradient(135deg,#fbbf24,#34d399,#10b981);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px #10b98188)}
-#intro p{color:#94a3b8;margin:6px 0}
+#intro div{margin-top:14vh;text-align:center;animation:drop 2.6s ease forwards}
+#intro .klogo{width:112px;height:112px;margin:0 auto 10px;filter:drop-shadow(0 0 26px #10b98166)}
+#intro h1{margin:0;font-size:44px;letter-spacing:2px;background:linear-gradient(135deg,#f1f5f9,#94a3b8);-webkit-background-clip:text;background-clip:text;color:transparent}
+#intro p{color:#34d399;margin:2px 0 0;letter-spacing:6px;font-size:12px;text-transform:uppercase}
+#intro small{color:#64748b;display:block;margin-top:6px}
 @keyframes drop{0%{opacity:0;transform:translateY(-70px) scale(.9)}25%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-24px) scale(.96)}}
 
 /* Top bar */
 .top{display:flex;align-items:center;gap:8px}
-.icon{width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:#e2e8f0}
+.icon{width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:#e2e8f0;cursor:pointer;border:0}
 .icon:hover{background:#1f2937}.icon svg{width:22px;height:22px}
-.top .brand{flex:1;text-align:center;font-weight:800;font-size:15px;background:linear-gradient(135deg,#fbbf24,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top .brand{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:800;font-size:16px;background:linear-gradient(135deg,#fbbf24,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top .brand .klogo{width:24px;height:24px}
 
 /* Drawer */
 #overlay{position:fixed;inset:0;background:#000a;opacity:0;pointer-events:none;transition:.25s;z-index:20}
 #overlay.open{opacity:1;pointer-events:auto}
 #drawer{position:fixed;top:0;left:0;height:100dvh;width:min(320px,86vw);background:#0b1220;border-right:1px solid #14532d;z-index:21;transform:translateX(-105%);transition:.3s ease;display:flex;flex-direction:column;padding:16px;gap:12px}
 #drawer.open{transform:none;box-shadow:20px 0 50px #000a}
-#drawer h2{margin:4px 0;background:linear-gradient(135deg,#fbbf24,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+#drawer .dhead{display:flex;align-items:center;gap:10px}
+#drawer .dhead .klogo{width:34px;height:34px}
+#drawer h2{margin:0;font-size:22px;background:linear-gradient(135deg,#fbbf24,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
 #drawer small{color:#64748b}
 #history{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
 .h{display:flex;gap:8px;align-items:center;background:#111c2b;border:1px solid #ffffff14;border-radius:12px;padding:10px}
@@ -45,17 +54,18 @@ button.alt{background:#1f2937;color:#e2e8f0}button:disabled{opacity:.5}
 .m{flex:none;max-width:86%;padding:12px 14px;border-radius:18px 18px 18px 6px;background:#111c2bcc;border:1px solid #ffffff14;line-height:1.55;white-space:pre-wrap;word-break:break-word;align-self:flex-start;animation:up .35s}
 .me{align-self:flex-end;background:linear-gradient(135deg,#065f46,#047857);border-radius:18px 18px 6px 18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{padding:9px 12px;border-radius:999px;background:#111c2b;border:1px solid #14532d;color:#e2e8f0}
+.chip{padding:9px 12px;border-radius:999px;background:#111c2b;border:1px solid #14532d;color:#e2e8f0;cursor:pointer}
 
-/* ===== Action bar (from screenshot) ===== */
-.actions{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin:-6px 0 0 -4px;animation:up .35s}
-.act{width:34px;height:34px;padding:0;border:0;background:transparent;color:#94a3b8;border-radius:10px;display:grid;place-items:center;cursor:pointer;transition:.15s}
+/* ===== Action bar — overflow-proof ===== */
+.actions{display:flex;align-items:center;gap:0;max-width:100%;margin:-4px 2px 0;animation:up .35s}
+.act{width:31px;height:31px;flex:none;padding:0;border:0;background:transparent;color:#94a3b8;border-radius:9px;display:grid;place-items:center;cursor:pointer;transition:.15s}
 .act:hover{background:#1f2937;color:#e2e8f0}
 .act.on{color:#34d399}
-.act svg{width:18px;height:18px}
+.act svg{width:17px;height:17px}
 .act.rf{margin-left:auto}
-.usage{font-size:11px;color:#64748b;margin-left:4px;white-space:nowrap;user-select:none}
+.usage{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:#64748b;margin-left:3px;user-select:none}
 .usage b{color:#94a3b8;font-weight:600}
+@media (max-width:359px){.act{width:27px}.act svg{width:15px;height:15px}.usage{font-size:9.5px}}
 
 /* Toast */
 #toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(16px);background:#0b1220;border:1px solid #14532d;color:#e2e8f0;padding:10px 16px;border-radius:14px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 10px 30px #000a;max-width:86vw;text-align:center}
@@ -68,10 +78,10 @@ form{display:flex;gap:6px;align-items:center;background:#0b1220;border:1px solid
 #att{color:#fbbf24;font-size:13px;margin:4px 6px;cursor:pointer}
 .disclaimer{text-align:center;color:#64748b;font-size:11px;padding:8px 4px 2px}
 
-/* Thinking orb (inside reply bubble) */
+/* Koda face while thinking */
 .think{display:flex;align-items:center;gap:12px;color:#94a3b8}
-.orb{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#334155,#0f172a 70%);border:2px solid #fbbf24;box-shadow:0 0 18px rgba(251,191,36,.35);display:inline-flex;align-items:center;justify-content:center;gap:9px;animation:bob 1.6s ease-in-out infinite;flex:none}
-.orb .eye{width:7px;height:12px;border-radius:99px;background:#f1f5f9;animation:look 2.4s ease-in-out infinite,blink 3.2s infinite}
+.orb{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#334155,#0f172a 70%);border:2px solid #fbbf24;box-shadow:0 0 16px rgba(251,191,36,.35);display:inline-flex;align-items:center;justify-content:center;gap:8px;animation:bob 1.6s ease-in-out infinite;flex:none}
+.orb .eye{width:7px;height:11px;border-radius:99px;background:radial-gradient(circle at 40% 35%,#fef3c7,#fbbf24);animation:look 2.4s ease-in-out infinite,blink 3.2s infinite}
 @keyframes bob{50%{transform:translateY(-5px)}}
 @keyframes look{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
 @keyframes blink{0%,92%,100%{scale:1 1}95%{scale:1 .1}}
@@ -79,17 +89,41 @@ form{display:flex;gap:6px;align-items:center;background:#0b1220;border:1px solid
 </head>
 <body>
 
-<div id="intro"><div><h1>✨ Apex AI</h1><p>by Apex Task Studio</p></div></div>
+<!-- Koda logo, defined once, reused everywhere -->
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+  <symbol id="kodaMark" viewBox="0 0 100 100">
+    <defs>
+      <linearGradient id="kr" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#6ee7b7"/><stop offset=".45" stop-color="#10b981"/><stop offset="1" stop-color="#fbbf24"/>
+      </linearGradient>
+      <radialGradient id="kd"><stop offset="0" stop-color="#fef3c7"/><stop offset=".6" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></radialGradient>
+    </defs>
+    <path d="M77.6 26.9 A36 36 0 1 0 77.6 73.1" fill="none" stroke="url(#kr)" stroke-width="7" stroke-linecap="round"/>
+    <path d="M70 33 A26 26 0 1 0 70 67" fill="none" stroke="url(#kr)" stroke-width="2" opacity=".45" stroke-linecap="round"/>
+    <line x1="38" y1="50" x2="86" y2="50" stroke="url(#kr)" stroke-width="2.5" opacity=".85"/>
+    <path d="M88 50 l-8 -5 M88 50 l-8 5" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="44" cy="50" r="5.5" fill="url(#kd)"/>
+    <circle cx="61" cy="50" r="5.5" fill="url(#kd)"/>
+    <circle cx="27" cy="50" r="2.6" fill="#fbbf24" opacity=".65"/>
+    <circle cx="18" cy="50" r="1.7" fill="#fbbf24" opacity=".35"/>
+  </symbol>
+</svg>
+
+<div id="intro"><div>
+  <svg class="klogo"><use href="#kodaMark"/></svg>
+  <h1>Koda</h1><p>Apex AI</p><small>by Apex Task Studio</small>
+</div></div>
 <div id="overlay"></div>
 <div id="toast"></div>
 
 <aside id="drawer">
-  <h2>Apex AI</h2><small>apextaskstudio.space</small>
+  <div class="dhead"><svg class="klogo"><use href="#kodaMark"/></svg><h2>Koda</h2></div>
+  <small>apextaskstudio.space</small>
   <button id="newChat">+ New chat</button>
   <small>History</small>
   <div id="history">Loading...</div>
   <a href="/connect.html" style="color:#34d399;text-decoration:none">← Back to Apex</a>
-  <button id="plus">✨ Apex Plus</button>
+  <button id="plus">✨ Koda Plus</button>
 </aside>
 
 <main>
@@ -97,7 +131,7 @@ form{display:flex;gap:6px;align-items:center;background:#0b1220;border:1px solid
     <button class="icon" id="menu" aria-label="Menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
-    <span class="brand">Apex AI</span>
+    <span class="brand"><svg class="klogo"><use href="#kodaMark"/></svg>Koda</span>
     <button class="icon" id="newTop" aria-label="New chat">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
     </button>
@@ -110,10 +144,10 @@ form{display:flex;gap:6px;align-items:center;background:#0b1220;border:1px solid
     <button type="button" class="icon" id="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>
     <button type="button" class="icon" id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>
     <button type="button" id="pasteBtn">Paste</button>
-    <input id="text" maxlength="2000" placeholder="Ask Apex AI anything..." autocomplete="off">
+    <input id="text" maxlength="2000" placeholder="Ask Koda anything..." autocomplete="off">
     <button id="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </form>
-  <div class="disclaimer">Apex AI can make mistakes. Check important info. Don’t send passwords, PINs or IDs.</div>
+  <div class="disclaimer">Koda can make mistakes. Check important info. Don’t send passwords, PINs or IDs.</div>
   <input type="file" id="pick" accept="image/*" class="hide">
 </main>
 
@@ -122,17 +156,17 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const db=createClient('https://dwdtvasykhorrvmwmnhb.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
 const $=id=>document.getElementById(id);
 let chatId=null,file=null,recorder=null,busy=false,userName='there',lastReq=null;
-setTimeout(()=>$('intro')?.remove(),2500);
+setTimeout(()=>$('intro')?.remove(),2800);
 
-/* ---------- Usage tracking (now shown after the tank icon) ---------- */
+/* ---------- Usage (shown after the tank icon) ---------- */
 const DAILY_LIMIT=30;
-let usage=JSON.parse(localStorage.getItem('apexUsage')||'{}');
+let usage=JSON.parse(localStorage.getItem('kodaUsage')||'{}');
 if(usage.day!==new Date().toDateString())usage={day:new Date().toDateString(),msgs:0,tokens:0};
 const fmtTok=n=>n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':String(n);
 const usageStr=()=>`${usage.msgs}/${DAILY_LIMIT} · ${fmtTok(usage.tokens)} tok`;
 function bumpUsage(inLen,outLen){
   usage.msgs++;usage.tokens+=Math.ceil(inLen/4)+Math.ceil((outLen||0)/4);
-  localStorage.setItem('apexUsage',JSON.stringify(usage));
+  localStorage.setItem('kodaUsage',JSON.stringify(usage));
   document.querySelectorAll('.usage').forEach(u=>u.textContent=usageStr());
 }
 function toast(msg){
@@ -140,7 +174,7 @@ function toast(msg){
   clearTimeout(toast._x);toast._x=setTimeout(()=>t.classList.remove('show'),2600);
 }
 
-/* ---------- Icons (match the screenshot) ---------- */
+/* ---------- Icons ---------- */
 const S='viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const ICONS={
   copy:`<svg ${S}><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>`,
@@ -153,7 +187,7 @@ const ICONS={
   refresh:`<svg ${S}><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>`
 };
 
-/* ---------- Action bar under AI replies ---------- */
+/* ---------- Action bar ---------- */
 function attachActions(bubbleEl,getText,canRefresh){
   const bar=document.createElement('div');bar.className='actions';
   const mk=(svg,label)=>{const b=document.createElement('button');b.type='button';b.className='act';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=svg;bar.append(b);return b;};
@@ -192,10 +226,7 @@ function attachActions(bubbleEl,getText,canRefresh){
   tk.onclick=()=>toast(`Today: ${usage.msgs}/${DAILY_LIMIT} messages · ${usage.tokens.toLocaleString()} tokens. Resets at midnight.`);
   bar.append(tk,chip);
 
-  if(canRefresh){
-    const rf=mk(ICONS.refresh,'Try again');rf.classList.add('rf');
-    rf.onclick=regenerate;
-  }
+  if(canRefresh){const rf=mk(ICONS.refresh,'Try again');rf.classList.add('rf');rf.onclick=regenerate;}
   bubbleEl.after(bar);
 }
 
@@ -213,10 +244,10 @@ $('att').onclick=()=>attach(null);
 
 function greeting(){
   const h=new Date().getHours();
-  if(h>=5&&h<12)return `Good morning, ${userName}. Catching the worm early?`;
+  if(h>=5&&h<12)return `Good morning, ${userName}. Koda here — catching the worm early?`;
   if(h>=12&&h<17)return `Good afternoon, ${userName}. What are we building?`;
   if(h>=17&&h<22)return `Good evening, ${userName}. What’s on your mind?`;
-  return `Working late, ${userName}? I’m awake too.`;
+  return `Working late, ${userName}? Koda’s awake too.`;
 }
 function fresh(){
   chatId=null;lastReq=null;attach(null);drawer(false);$('msgs').replaceChildren();bubble(greeting());
@@ -307,7 +338,7 @@ async function ask(text,sent){
     bumpUsage((text||'').length,(data.text||'').length);
     attachActions(wait,()=>data.text,true);
   }else{
-    wait.textContent=data?.error||(error?'Could not reach Apex AI.':'No reply.');
+    wait.textContent=data?.error||(error?'Could not reach Koda.':'No reply.');
     $('text').value=text;if(sent)attach(sent,sent.mime==='audio/wav'?'Voice message':'Picture');
   }
   $('msgs').scrollTop=$('msgs').scrollHeight;
@@ -343,8 +374,8 @@ $('pasteBtn').onclick=async()=>{
 
 $('plus').onclick=async()=>{
   const {data:plan}=await db.from('ai_plans').select('until').gt('until',new Date().toISOString()).limit(1);
-  const active=plan?.[0]?'Your Plus is active until '+new Date(plan[0].until).toLocaleDateString()+'. Paying again adds 60 days.\n\n':'';
-  const phone=prompt(active+'Apex AI Plus: 50 messages a day for 60 days, KSh 550.\nEnter your M-Pesa number:');
+  const active=plan?.[0]?'Your Koda Plus is active until '+new Date(plan[0].until).toLocaleDateString()+'. Paying again adds 60 days.\n\n':'';
+  const phone=prompt(active+'Koda Plus: 50 messages a day for 60 days, KSh 550.\nEnter your M-Pesa number:');
   if(!phone)return;
   $('plus').disabled=true;
   const {data,error}=await db.functions.invoke('ai-pay',{body:{phone}});

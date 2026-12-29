@@ -1640,4 +1640,2170 @@ function applyProfileToUI() {
   if (!userProfile) return;
   const init = getInitials(userProfile.full_name);
   if (document.getElementById('headerAvatar')) document.getElementById('headerAvatar').textContent = init;
-  if (document.getElementById('headerName')) document.getElementById('headerName').textContent = userProfile.full_name.split('
+  if (document.getElementById('headerName')) document.getElementById('headerName').textContent = userProfile.full_name.split(' ')[0];
+  if (document.getElementById('headerPhone')) document.getElementById('headerPhone').textContent = userProfile.mpesa_phone || userProfile.email;
+  if (document.getElementById('withdrawPhone')) document.getElementById('withdrawPhone').value = userProfile.mpesa_phone || '';
+    // Check for Verified Badge
+    const badge = document.getElementById('proBadge');
+    if (badge) {
+        if (userProfile.is_verified) {
+            badge.classList.remove('hidden'); // Show the badge
+        } else {
+            badge.classList.add('hidden'); // Keep it hidden
+        }
+    }
+    if (window.ApexReferral) window.ApexReferral.sync();
+  if (!userProfile.mpesa_phone) openModal('phoneModal');
+}
+
+  async function savePhoneModal() {
+  const input = document.getElementById('phoneModalInput');
+  const err = document.getElementById('phoneModalErr');
+  const btn = document.getElementById('phoneModalBtn');
+  err.classList.add('hidden');
+  const v = input.value.trim();
+  if (v.replace(/\D/g, '').length < 9) { err.textContent = 'Enter a valid M-Pesa number.'; err.classList.remove('hidden'); return; }
+  btn.disabled = true;
+  try {
+    const { data, error } = await db.rpc('set_my_mpesa_phone', { p_phone: v });
+    if (error) throw error;
+    userProfile.mpesa_phone = data;
+    lsSet(STORAGE_KEYS.PROFILE, userProfile);
+    applyProfileToUI();
+    closeModal('phoneModal');
+    toast('✅ M-Pesa number saved.');
+  } catch (e) {
+    err.textContent = e.message || 'Could not save the number.';
+    err.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+  }
+}
+window.savePhoneModal = savePhoneModal;
+function switchAuthTab(tab) {
+  const tabLogin = document.getElementById('tabLogin');
+  const tabSignup = document.getElementById('tabSignup');
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+  const title = document.getElementById('authModalTitle');
+  const subtitle = document.getElementById('authModalSubtitle');
+
+  if (tab === 'login') {
+    tabLogin.className = 'flex-1 py-2.5 text-sm font-semibold text-white border-b-2 border-emerald-400';
+    tabSignup.className = 'flex-1 py-2.5 text-sm font-semibold text-emerald-300/50 border-b-2 border-transparent hover:text-white';
+    loginForm.classList.remove('hidden');
+    signupForm.classList.add('hidden');
+    title.textContent = 'Welcome back';
+    subtitle.textContent = 'Log in to your account';
+  } else {
+    tabSignup.className = 'flex-1 py-2.5 text-sm font-semibold text-white border-b-2 border-emerald-400';
+    tabLogin.className = 'flex-1 py-2.5 text-sm font-semibold text-emerald-300/50 border-b-2 border-transparent hover:text-white';
+    signupForm.classList.remove('hidden');
+    loginForm.classList.add('hidden');
+    title.textContent = 'Create your account';
+    subtitle.textContent = 'Sign up to start earning';
+  }
+}
+window.switchAuthTab = switchAuthTab;
+function togglePassword(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.textContent = '🙈';
+  } else {
+    input.type = 'password';
+    btn.textContent = '👁️';
+  }
+}
+window.togglePassword = togglePassword;
+// ============================================================
+// FORGOT PASSWORD FEATURE
+// ============================================================
+function openForgotPasswordModal() {
+  // Pre-fill email if the user just typed it in the login form
+  const loginEmail = document.getElementById('loginEmail').value.trim();
+  if (loginEmail) {
+    // We changed the ID to resetEmailOnly to match the new HTML
+    document.getElementById('resetEmailOnly').value = loginEmail; 
+  }
+  openModal('forgotPasswordModal');
+  }
+window.openForgotPasswordModal = openForgotPasswordModal;
+
+function submitPasswordResetRequest() {
+  const email = document.getElementById('resetEmailOnly').value.trim();
+  const msg = encodeURIComponent('Hi Apex Task Studio, I lost access to my email and need help resetting my password.' + (email ? ' My account email: ' + email : ''));
+  window.open('https://wa.me/254107246326?text=' + msg, '_blank');
+}
+window.submitPasswordResetRequest = submitPasswordResetRequest;
+
+// ============================================================
+// CHANGE PASSWORD (Inside Edit Profile)
+// ============================================================
+async function updateUserPassword() {
+  const newPass = document.getElementById('newPassword').value;
+  const confirmPass = document.getElementById('confirmNewPassword').value;
+
+  if (!newPass || !confirmPass) {
+    toast('Please fill in both password fields.', true);
+    return;
+  }
+  if (newPass.length < 6) {
+    toast('Password must be at least 6 characters.', true);
+    return;
+  }
+  if (newPass !== confirmPass) {
+    toast('Passwords do not match.', true);
+    return;
+  }
+
+  try {
+    // This securely updates the password for the currently logged-in user
+    const { error } = await db.auth.updateUser({ password: newPass });
+    if (error) throw error;
+    
+    toast('✅ Password updated successfully!');
+    // Clear the fields after a successful update
+    document.getElementById('newPassword').value = '';
+    document.getElementById('confirmNewPassword').value = '';
+  } catch (err) {
+    console.error('Password update failed:', err);
+    toast('Failed to update password: ' + err.message, true);
+  }
+}
+window.updateUserPassword = updateUserPassword;
+
+async function authLogout() {
+  try { await db.auth.signOut(); } catch (e) { console.warn(e); }
+  userProfile = null;
+  localStorage.removeItem(STORAGE_KEYS.PROFILE);
+  localStorage.removeItem(STORAGE_KEYS.WALLET);
+  localStorage.removeItem(STORAGE_KEYS.SUBMISSIONS);
+  localStorage.removeItem(STORAGE_KEYS.RESERVATIONS);
+  location.reload();
+}
+window.authLogout = authLogout;
+
+  // ============ LOAD PARTNER OFFERS FOR WORKERS ============
+async function loadWorkerOffers() {
+  const box = document.getElementById('workerOffersList');
+  if (!box) return;
+  
+  try {
+    const { data, error } = await db.from('partner_offers').select('*').eq('active', true).order('created_at', { ascending: false });
+    if (error) throw error;
+    
+    if (!data || !data.length) {
+      box.innerHTML = '<p class="text-xs text-emerald-300/50 text-center py-4">No partner offers available right now. Check back later!</p>';
+      return;
+    }
+    
+    box.innerHTML = data.map(o => `
+      <div class="glass rounded-xl p-4 border border-emerald-500/20">
+        <h3 class="text-base font-bold text-white mb-1">🤝 ${escapeHtml(o.name)}</h3>
+        <p class="text-xs text-emerald-100/60 mb-3">${escapeHtml(o.description || 'Apply to start earning through this partner.')}</p>
+        <span class="text-[10px] font-bold text-emerald-400 block mb-3">${escapeHtml(o.reward || '')}</span>
+        <a href="${escapeHtml(o.link)}" target="_blank" class="btn-primary w-full py-2.5 rounded-lg text-xs font-semibold text-center block no-underline">
+          Apply Now
+        </a>
+      </div>
+    `).join('');
+  } catch (e) {
+    console.error(e);
+    box.innerHTML = '<p class="text-xs text-red-400 text-center py-4">Error: ' + e.message + '</p>';
+  }
+}
+  function escapeHtml(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+window.loadWorkerOffers = loadWorkerOffers;
+
+
+// ---- SIGNUP ----
+document.getElementById('signupForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const full_name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const mpesa_phone = document.getElementById('signupPhone').value.trim();
+  const password = document.getElementById('signupPassword').value;
+     const referred_by = (localStorage.getItem('apx_ref_pending') || document.getElementById('signupReferral').value.trim()).toUpperCase();  
+
+  if (!full_name || !email || !mpesa_phone || !password) {
+    toast('Please fill in all fields.', true);
+    return;
+  }
+  if (mpesa_phone.replace(/\D/g, '').length < 9) {
+    toast('Enter a valid M-Pesa number.', true);
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    toast('Enter a valid email address.', true);
+    return;
+  }
+  if (password.length < 6) {
+    toast('Password must be at least 6 characters.', true);
+    return;
+  }
+
+  const btn = document.getElementById('signupBtn');
+  btn.disabled = true;
+ btn.textContent = 'Creating account...';
+  try {
+    const chk = await db.rpc('phone_available', { p_phone: mpesa_phone });
+    if (chk.data === false) {
+      toast('This M-Pesa number is already registered. One account per person.', true);
+      btn.disabled = false; btn.textContent = 'Create Account';
+      return;
+    }
+  } catch (e) {}
+
+  try {
+            const { data, error } = await db.auth.signUp({
+      email, password,
+      options: { emailRedirectTo: 'https://apextaskstudio.space/confirmed.html' }
+    });
+    if (error) throw error;
+
+    // This email is already registered
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      toast('This email is already registered. Please log in, or use Forgot Password.', true);
+      return;
+    }
+
+    // Email confirmation is ON: there is no session yet, so ask them to confirm
+    if (!data.session) {
+      const ins = await db.from('profiles').insert([{ full_name, email, mpesa_phone, referred_by }]);
+      if (ins.error && ins.error.code !== '23505') throw ins.error;
+      document.getElementById('confirmEmailAddr').textContent = email;
+      openModal('confirmEmailModal');
+      return;
+    }
+    if (error) throw error;
+
+    // Save profile to profiles table
+      const profile = { full_name, email, mpesa_phone, referred_by };
+    await db.from('profiles').insert([profile]);
+
+    userProfile = profile;
+    lsSet(STORAGE_KEYS.PROFILE, profile);
+    applyProfileToUI();
+
+    closeModal('authModal');
+    toast('✅ Account created! Welcome, ' + full_name.split(' ')[0] + '!');
+    await syncSubmissionsFromSupabase();
+    await loadTasks();
+  } catch (err) {
+    console.error(err);
+    toast('Signup failed: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create Account';
+  }
+});
+
+  // ---- GOOGLE SIGN IN ----
+async function signInWithGoogle() {
+  try {
+    const { error } = await db.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + '/' }
+    });
+    if (error) toast('Google sign-in failed: ' + error.message, true);
+  } catch (e) {
+    toast('Google sign-in failed: ' + (e.message || e), true);
+  }
+}
+window.signInWithGoogle = signInWithGoogle;
+// ---- LOGIN ----
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+
+  if (!email || !password) {
+    toast('Please enter email and password.', true);
+    return;
+  }
+
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  btn.textContent = 'Logging in...';
+
+  try {
+             const { data, error } = await db.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+
+    // Fetch profile from Supabase
+    const { data: profileData } = await db
+      .from('profiles')
+      .select('*')
+      .eq('email', email)
+      .maybeSingle();
+
+    if (profileData && profileData.full_name) {
+      const profile = {
+        full_name: profileData.full_name,
+        email: profileData.email,
+        mpesa_phone: profileData.mpesa_phone || ''
+      };
+      userProfile = profile;
+      lsSet(STORAGE_KEYS.PROFILE, profile);
+      applyProfileToUI();
+
+      closeModal('authModal');
+      toast('✅ Welcome back, ' + profile.full_name.split(' ')[0] + '!');
+            if (window.apexGoNext && window.apexGoNext()) return;
+      await syncSubmissionsFromSupabase();
+      await loadTasks();
+    } else {
+      toast('Account found but no profile. Contact support.', true);
+    }
+  } catch (err) {
+    console.error(err);
+    if (/not confirmed/i.test(err.message || '')) {
+      toast('Please confirm your email first. Check your inbox and spam folder.', true);
+      const rb = document.getElementById('resendBtn'); if (rb) rb.classList.remove('hidden');
+    } else {
+      toast('Login failed: ' + err.message, true);
+    }
+  
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Log In';
+  }
+});
+
+  document.getElementById('editProfileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const phone = document.getElementById('editPhone').value.trim();
+    if (!userProfile.mpesa_phone && phone) {
+      const { data, error } = await db.rpc('set_my_mpesa_phone', { p_phone: phone });
+      if (error) { toast(error.message, true); return; }
+      userProfile.mpesa_phone = data;
+      lsSet(STORAGE_KEYS.PROFILE, userProfile);
+      applyProfileToUI();
+      toast('✅ M-Pesa number saved.');
+    } else {
+      toast('To change your name, email or M-Pesa number, contact support.');
+    }
+    closeModal('editProfileModal');
+  });
+    
+
+  // ============================================================
+  // TASK AVAILABILITY
+  // ============================================================
+  function isTaskAvailable(task) {
+    if (task.alreadyTaken) return false;
+    const mySub = submissions.find(s => String(s.task_id) === String(task.id));
+    if (mySub) return false;
+    if (task.reserved_until && task.reserved_by) {
+      const reservedUntil = new Date(task.reserved_until).getTime();
+      const stillReserved = reservedUntil > Date.now();
+      const isMine = task.reserved_by === (userProfile?.full_name || '');
+      if (stillReserved && !isMine) return false;
+    }
+    return true;
+  }
+
+  // ============================================================
+  // RENDER TASKS
+  // ============================================================
+  function renderTasks() {
+    const grid = document.getElementById('taskGrid');
+    if (!grid) return;
+
+
+    let tasks = allTasks.filter(isTaskAvailable);
+    if (currentCategory !== 'All Work') {
+      tasks = tasks.filter(t => t.category === currentCategory);
+    }
+
+    if (tasks.length === 0) {
+      grid.innerHTML = '<div class="col-span-full text-center py-12 text-emerald-300/50 text-sm">No tasks available in this category right now.</div>';
+      return;
+    }
+
+    grid.innerHTML = tasks.map(task => {
+      const reserved = isReservedByMe(task.id);
+      const needsUnlock = false;
+      const hasAudio = task.audio_url && task.audio_url.length > 0;
+      const hasImg1 = task.image_url_1 && task.image_url_1.length > 0;
+      const hasImg2 = task.image_url_2 && task.image_url_2.length > 0;
+      const hasImages = hasImg1 || hasImg2;
+           const needsLang = task.required_language && task.required_language !== 'None';
+      const langOk = !needsLang || myLangs.includes(task.required_language); 
+
+      let assetButtons = '';
+      if (hasAudio) {
+        assetButtons += `
+          <a href="${esc(task.audio_url)}" download target="_blank" rel="noopener"
+             class="asset-btn btn-file" style="margin-top:0.5rem">
+            🎧 Download Audio (MP3)
+          </a>`;
+      }
+      if (hasImages) {
+        const urls = [];
+        if (hasImg1) urls.push(task.image_url_1);
+        if (hasImg2) urls.push(task.image_url_2);
+        assetButtons += `
+          <button onclick='viewImages(${JSON.stringify(urls)})' type="button"
+                  class="asset-btn btn-file" style="margin-top:0.5rem">
+            🖼 View ${urls.length} Image${urls.length > 1 ? 's' : ''}
+          </button>`;
+      }
+
+      return `
+        <div class="glass rounded-2xl p-5 transition hover:border-emerald-400/40">
+          <div class="flex justify-between items-start mb-3">
+            <div class="flex gap-1.5 flex-wrap">
+              <span class="badge badge-emerald">${esc(task.category)}</span>
+            
+            </div>
+            <span class="badge badge-cyan">Available</span>
+          </div>
+          <h3 class="text-white font-bold mb-2">${esc(task.title)}</h3>
+          <div class="flex items-center gap-3 text-xs text-emerald-300/60 mb-2">
+            <span>⏱ ${task.time || 5} min</span>
+                        ${needsLang ? '<span>🗣️ ' + esc(task.required_language) + '</span>' : ''}
+            
+          </div>
+          <p class="text-xs text-slate-400 mb-4 leading-relaxed whitespace-pre-line line-clamp-3">${esc(task.description || 'No description provided.')}</p>
+          ${assetButtons}
+          <div class="flex justify-between items-center pt-3 border-t border-emerald-500/10 mt-3">
+            <div>
+              <p class="text-xs text-emerald-300/50">PAYOUT</p>
+              <p class="text-2xl font-extrabold text-emerald-400">${fmtMoney(task.payout)}</p>
+            </div>
+                       ${langOk
+              ? `<button onclick="acceptAndStart('${task.id}')" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Start &amp; Submit</button>`
+              : `<a href="/language-verify.html" class="btn-ghost px-3 py-2 rounded-lg text-xs font-semibold no-underline">🔒 ${esc(task.required_language)} required</a>`}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ============================================================
+  // IMAGE VIEWER
+  // ============================================================
+  function viewImages(urls) {
+    if (!urls || urls.length === 0) return;
+    const html = urls.map((u, i) => `
+      <div class="mb-3">
+        <p class="text-xs text-emerald-300/60 mb-1">Image ${i + 1}</p>
+        <img src="${esc(u)}" alt="Task image ${i + 1}" class="w-full rounded-lg border border-emerald-500/20" />
+        <a href="${esc(u)}" download target="_blank" rel="noopener"
+           class="asset-btn btn-file mt-2">⬇️ Download Image ${i + 1}</a>
+      </div>
+    `).join('');
+    const w = window.open('', '_blank', 'width=600,height=800');
+    w.document.write(`
+      <html><head><title>Task Images</title>
+      <script src="https://cdn.tailwindcss.com"><\/script>
+      <style>body{background:#0a0f1a;color:#f1f5f9;padding:20px;font-family:sans-serif;}</style>
+      </head><body>
+        <h1 class="text-lg font-bold mb-4">🖼 Task Images</h1>
+        ${html}
+        <button onclick="window.close()" class="btn-primary w-full py-2 rounded-lg text-sm mt-4" style="background:#10b981;color:white;font-weight:600;padding:0.75rem;border-radius:0.5rem;width:100%;border:none;cursor:pointer;">Close</button>
+      </body></html>
+    `);
+  }
+  window.viewImages = viewImages;
+
+  // ============================================================
+  // TASK ACTIONS
+  // ============================================================
+  async function acceptAndStart(taskId) {
+    const task = allTasks.find(t => String(t.id) === String(taskId));
+    if (!task) return;
+        if (task.required_language && task.required_language !== 'None' && !myLangs.includes(task.required_language)) {
+      toast('Verify ' + task.required_language + ' first to do this task.', true); return;
+    }
+    await reserveTask(taskId);
+    openSubmissionModal(task);
+  }
+  window.acceptAndStart = acceptAndStart;
+
+  
+
+  // ============================================================
+  // SUBMISSION MODAL
+  // ============================================================
+  function openSubmissionModal(task) {
+    if (!userProfile) { openModal('authModal'); return; }
+    activeTaskForModal = task;
+    document.getElementById('modalCategory').textContent = task.category || 'General';
+    document.getElementById('modalTitle').textContent = task.title || 'Untitled';
+    document.getElementById('modalPayout').textContent = fmtMoney(task.payout);
+    document.getElementById('modalTime').textContent = (task.time || 5) + ' min';
+    document.getElementById('modalWorker').textContent = userProfile.full_name || 'You';
+    document.getElementById('modalDescription').textContent = task.description || 'No description provided.';
+    document.getElementById('modalProof').value = '';
+        const fieldsBox = document.getElementById('modalFields');
+    const fieldLabels = (task.submission_fields || '').split('\n').map(s => s.trim()).filter(Boolean);
+    fieldsBox.innerHTML = fieldLabels.map(l =>
+      `<div><label class="text-xs text-emerald-200/70 block mb-1.5 font-medium">${esc(l)}</label>` +
+      `<textarea data-field-label="${esc(l)}" rows="2" class="input-field resize-none"></textarea></div>`
+    ).join('');
+    fieldsBox.classList.toggle('hidden', fieldLabels.length === 0);
+    document.getElementById('modalProof').classList.toggle('hidden', fieldLabels.length > 0);
+    document.getElementById('modalProofLabel').classList.toggle('hidden', fieldLabels.length > 0);
+
+    const assetsEl = document.getElementById('modalAssets');
+    let assetsHtml = '';
+    if (task.audio_url) {
+      assetsHtml += `
+        <a href="${esc(task.audio_url)}" download target="_blank" rel="noopener" class="asset-btn btn-file">
+          🎧 Download Audio (MP3)
+        </a>`;
+    }
+    if (task.image_url_1 || task.image_url_2) {
+      const urls = [];
+      if (task.image_url_1) urls.push(task.image_url_1);
+      if (task.image_url_2) urls.push(task.image_url_2);
+      assetsHtml += `
+        <button onclick='viewImages(${JSON.stringify(urls)})' type="button" class="asset-btn btn-file">
+          🖼 View ${urls.length} Image${urls.length > 1 ? 's' : ''}
+        </button>`;
+    }
+    assetsEl.innerHTML = assetsHtml;
+
+    openModal('submissionModal');
+  }
+
+  async function submitTaskProof() {
+    if (!activeTaskForModal) return;
+    let proof = document.getElementById('modalProof').value.trim();
+    const fieldEls = document.querySelectorAll('#modalFields textarea[data-field-label]');
+    if (fieldEls.length) {
+      const parts = [];
+      let missing = false;
+      fieldEls.forEach(el => {
+        const v = el.value.trim();
+        if (!v) missing = true;
+        parts.push(el.getAttribute('data-field-label') + ':\n' + v);
+      });
+      if (missing) { toast('Please fill in every box.', true); return; }
+      proof = parts.join('\n\n');
+                           }
+    if (!proof) { toast('Please enter your proof before submitting.', true); return; }
+
+    const sub = {
+      task_id: activeTaskForModal.id,
+      task_title: activeTaskForModal.title,
+      payout: Number(activeTaskForModal.payout) || 0,
+      status: 'pending',
+      proof: proof,
+      submitted_at: new Date().toISOString()
+    };
+    submissions.push(sub);
+    saveSubmissions();
+    await clearReservation(activeTaskForModal.id);
+
+      const subRes = await db.from('submissions').insert([{
+      task_id: String(activeTaskForModal.id),
+      task_title: activeTaskForModal.title,
+      worker_name: userProfile.full_name || 'Anonymous',
+      worker_id: userProfile.email || '',
+      worker_email: userProfile.email || '',
+      worker_phone: userProfile.mpesa_phone || '',
+      proof: proof,
+      status: 'pending',
+      payout_usd: Number(activeTaskForModal.payout) || 0,
+      category: activeTaskForModal.category || '',
+      task_category: activeTaskForModal.category || ''
+    }]);
+    if (subRes.error) {
+      submissions.pop(); saveSubmissions();
+      toast(subRes.error.message || 'Could not submit this task.', true);
+      renderTasks();
+      return;
+    } 
+    closeModal('submissionModal');
+    updateUIStats();
+    renderTasks();
+    toast('✅ Task submitted! Pending review.');
+        refreshBalance();
+    activeTaskForModal = null;
+  }
+  window.submitTaskProof = submitTaskProof;
+
+  // ============================================================
+  // WITHDRAWAL
+  // ============================================================
+  function openWithdraw() {
+    if (!userProfile) { openModal('authModal'); return; }
+    const b = getCalculatedBalances();
+        if (b.availableBalanceUSD < minWithdraw) {
+      toast('Minimum withdrawal is ' + fmtMoney(minWithdraw) + '. Keep working!', true);
+      return;
+    }
+    document.getElementById('withdrawAvailable').textContent = fmtMoney(b.availableBalanceUSD);
+    document.getElementById('withdrawPhone').value = userProfile.mpesa_phone || '';
+        document.getElementById('withdrawAmount').value = Math.floor(b.availableBalanceUSD * 100) / 100;
+    document.getElementById('withdrawAmount').min = minWithdraw;
+    document.getElementById('withdrawMinNote').textContent = 'Minimum: ' + fmtMoney(minWithdraw) + ' · Processed within 24 hours';
+    openModal('withdrawModal');
+  }
+  window.openWithdraw = openWithdraw;
+
+    async function submitWithdrawal() {
+    const phone = document.getElementById('withdrawPhone').value.trim();
+    const amount = parseFloat(document.getElementById('withdrawAmount').value);
+
+    if (!phone || phone.length < 9) { toast('Enter a valid M-Pesa number.', true); return; }
+        if (!amount || amount < minWithdraw) { toast('Minimum amount is ' + fmtMoney(minWithdraw) + '.', true); return; }
+
+    const btn = document.getElementById('withdrawBtn');
+    btn.disabled = true;
+    try {
+      const { error } = await db.rpc('request_withdrawal', { p_amount: amount, p_phone: phone });
+      if (error) throw error;
+      closeModal('withdrawModal');
+      await refreshBalance();
+      toast('✅ Your withdrawal of ' + fmtMoney(amount) + ' is being processed.');
+    } catch (e) {
+      toast(e.message || 'Withdrawal failed.', true);
+    } finally {
+      btn.disabled = false;
+    }
+    }
+  window.submitWithdrawal = submitWithdrawal;
+
+  // ============================================================
+  // MY WORK HISTORY
+  // ============================================================
+  async function openHistory() {
+    openModal('historyModal');
+    const c = document.getElementById('historyContent');
+    c.innerHTML = '<div class="text-center py-8"><div class="loading-spinner"></div></div>';
+
+    let rows = [];
+    try {
+      if (userProfile?.full_name) {
+        const { data, error } = await db.from('submissions').select('*').eq('worker_name', userProfile.full_name).order('created_at', { ascending: false });
+        if (!error && data) rows = data;
+      }
+    } catch (e) { console.warn(e); }
+
+    if (rows.length === 0) rows = submissions;
+
+    if (rows.length === 0) {
+      c.innerHTML = '<p class="text-center text-emerald-300/50 py-8 text-sm">No submissions yet.</p>';
+      return;
+    }
+
+    c.innerHTML = `
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead>
+            <tr class="text-emerald-300/50 uppercase text-[10px] border-b border-emerald-500/15">
+              <th class="text-left py-2">Task Title</th>
+              <th class="text-left py-2">Payout</th>
+              <th class="text-left py-2">Status</th>
+              <th class="text-left py-2">Submitted</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => {
+              const status = (r.status || 'pending').toLowerCase();
+              const cls = status === 'accepted' || status === 'approved' ? 'badge-emerald' : status === 'rejected' ? 'badge-amber' : 'badge-cyan';
+              const date = r.submitted_at ? new Date(r.submitted_at).toLocaleDateString() : (r.created_at ? new Date(r.created_at).toLocaleDateString() : '—');
+              const payoutVal = Number(r.payout || r.payout_usd || 0);
+              return `
+                <tr class="border-b border-emerald-500/5">
+                  <td class="py-2 text-white">${esc(r.task_title || 'Untitled')}${status === 'needs_changes' ? `<div class="text-[11px] text-amber-300 mt-1">Fix needed: ${esc(r.review_note || '')}</div><button onclick="resubmitTask('${r.task_id}')" class="btn-primary px-3 py-1 rounded text-[11px] font-semibold mt-1">Fix &amp; resubmit</button>` : ''}</td>
+                  <td class="py-2 text-emerald-400 font-semibold">${fmtMoney(payoutVal)}</td>
+                  <td class="py-2"><span class="badge ${cls}">${status.replace('_', ' ')}</span></td>
+                  <td class="py-2 text-slate-400">${date}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+    function resubmitTask(taskId) {
+    const task = allTasks.find(t => String(t.id) === String(taskId));
+    if (!task) { toast('This task is no longer available.', true); return; }
+    closeModal('historyModal');
+    openSubmissionModal(task);
+  }
+  window.resubmitTask = resubmitTask;
+  window.openHistory = openHistory;
+
+  // ============================================================
+  // CATEGORY
+  // ============================================================
+  function setCategory(cat) {
+    currentCategory = cat;
+    document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`.cat-tab[data-cat="${cat}"]`)?.classList.add('active');
+    renderTasks();
+  }
+  window.setCategory = setCategory;
+
+  function scrollToTasks() {
+    document.getElementById('taskGrid').scrollIntoView({ behavior: 'smooth' });
+  }
+  window.scrollToTasks = scrollToTasks;
+async function loadAnnouncement() {
+  try {
+    const { data, error } = await db
+      .from('announcements')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (error) throw error;
+    const banner = document.getElementById('announcementBanner');
+    const text = document.getElementById('announcementText');
+    if (data && data.length > 0 && data[0].message) {
+      text.textContent = data[0].message;
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+  } catch (e) {
+    console.warn('Announcement load failed:', e);
+  }
+}
+
+  // ============================================================
+  // LOAD TASKS FROM SUPABASE
+  // ============================================================
+  async function loadTasks() {
+      await loadMyLangs();  
+    try {
+      const { data: tasks, error: taskErr } = await db
+        .from('tasks')
+        .select('*')
+        .eq('status', 'active')
+        .order('created_at', { ascending: false });
+      if (taskErr) throw taskErr;
+
+            const { data: takenRows, error: subErr } = await db.rpc('taken_task_ids');
+      if (subErr) throw subErr;
+      const takenTaskIds = new Set((takenRows || []).map(r => String(r.taken_id)));
+
+      allTasks = (tasks || []).map(t => ({
+        id: t.id,
+        title: t.title || 'Untitled',
+        category: t.category || 'Microtasks',
+        payout: Number(t.payout) || 0,
+        time: t.payout_time || t.time || 5,
+        description: t.description || '',
+        lock_fee: Number(t.lock_fee) || 0,
+        is_locked: !!t.is_locked,
+        status: t.status || 'active',
+        audio_url: t.audio_url || null,
+        image_url_1: t.image_url_1 || null,
+        image_url_2: t.image_url_2 || null,
+        reserved_until: t.reserved_until || null,
+        reserved_by: t.reserved_by || null,
+        submission_fields: t.submission_fields || '',
+              required_language: t.required_language || null,
+        alreadyTaken: takenTaskIds.has(String(t.id))
+      }));
+    } catch (e) {
+      console.error('Load failed:', e);
+      allTasks = [];
+    }
+    renderTasks();
+    updateUIStats();
+  }
+
+  // ============================================================
+  // SYNC SUBMISSIONS FROM SUPABASE
+  // ============================================================
+  async function syncSubmissionsFromSupabase() {
+        refreshBalance();
+    if (!userProfile?.full_name) return;
+    try {
+      const { data, error } = await db
+        .from('submissions')
+        .select('*')
+        .eq('worker_name', userProfile.full_name);
+      if (error) throw error;
+      if (!data || data.length === 0) return;
+
+      const supaMap = {};
+      data.forEach(s => {
+        const key = String(s.task_id) + '|' + (s.proof || '').slice(0, 20);
+        supaMap[key] = s;
+      });
+
+      const updated = submissions.map(local => {
+        const key = String(local.task_id) + '|' + (local.proof || '').slice(0, 20);
+        const remote = supaMap[key];
+        if (remote) {
+          return {
+            ...local,
+            status: (remote.status || local.status || 'pending').toLowerCase(),
+            payout: Number(remote.payout_usd) || Number(remote.payout) || local.payout || 0,
+            task_title: remote.task_title || local.task_title,
+            submitted_at: remote.created_at || remote.submitted_at || local.submitted_at
+          };
+        }
+        return local;
+      });
+
+      const localKeys = new Set(
+        submissions.map(s => String(s.task_id) + '|' + (s.proof || '').slice(0, 20))
+      );
+
+      data.forEach(remote => {
+        const key = String(remote.task_id) + '|' + (remote.proof || '').slice(0, 20);
+        if (!localKeys.has(key)) {
+          updated.push({
+            task_id: remote.task_id,
+            task_title: remote.task_title || 'Untitled',
+            payout: Number(remote.payout_usd) || Number(remote.payout) || 0,
+            status: (remote.status || 'pending').toLowerCase(),
+            proof: remote.proof || '',
+            submitted_at: remote.created_at || remote.submitted_at || new Date().toISOString()
+          });
+        }
+      });
+
+      submissions = updated;
+      saveSubmissions();
+      updateUIStats();
+      console.log('[Apex] Synced submissions from Supabase:', submissions.length);
+    } catch (e) {
+      console.warn('[Apex] Supabase sync failed, using local data:', e);
+    }
+  }
+
+  // ============================================================
+  // BOOTSTRAP
+  // ============================================================
+ document.addEventListener('DOMContentLoaded', async () => {
+  initWallet();
+  initSubmissions();
+  initReservations();
+  currentCurrency = lsGet(STORAGE_KEYS.CURRENCY, 'USD');
+  document.getElementById('currencySelector').value = currentCurrency;
+  await loadProfile();
+  updateUIStats();
+  await syncSubmissionsFromSupabase();
+  await loadAnnouncement();
+  await loadTasks();
+    // Hide loading screen smoothly after the site is ready
+  setTimeout(() => {
+    
+  }, 1200); 
+});
+
+    document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', e => {
+      if (e.target === o && o.id !== 'authModal' && o.id !== 'phoneModal') o.classList.add('hidden');
+    });
+  });
+  // Legal Gate Logic
+function acceptLegal() {
+    localStorage.setItem('apexLegalAccepted', 'true');
+    document.getElementById('legalGate').classList.add('hidden');
+}
+  window.acceptLegal = acceptLegal;
+
+// Check if they already accepted
+if(localStorage.getItem('apexLegalAccepted') === 'true') {
+    document.getElementById('legalGate').classList.add('hidden');
+}
+  // ============================================================
+// TWO-FACTOR AUTHENTICATION (2FA) LOGIC
+// ============================================================
+let mfaFactorId = null;
+
+async function startMfaSetup() {
+  try {
+    const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp' });
+    if (error) throw error;
+    
+    mfaFactorId = data.id;
+    // Display the QR code
+    document.getElementById('mfaQrCode').innerHTML = `<img src="${data.totp.qr_code}" alt="QR Code" />`;
+    document.getElementById('mfaSetupContainer').classList.remove('hidden');
+    document.getElementById('enable2faBtn').classList.add('hidden');
+  } catch (err) {
+    toast('Failed to start 2FA setup: ' + err.message, true);
+  }
+}
+
+async function verifyMfa() {
+  const code = document.getElementById('mfaCodeInput').value;
+  if (!code) { toast('Please enter the code.', true); return; }
+
+  try {
+    const { error } = await db.auth.mfa.challengeAndVerify({
+      factorId: mfaFactorId,
+      code: code
+    });
+    if (error) throw error;
+    
+    toast('✅ 2FA enabled successfully!');
+    document.getElementById('mfaSetupContainer').classList.add('hidden');
+    document.getElementById('enable2faBtn').textContent = '2FA Enabled ✅';
+    document.getElementById('enable2faBtn').classList.add('opacity-50', 'cursor-not-allowed');
+    document.getElementById('enable2faBtn').removeAttribute('onclick');
+  } catch (err) {
+    toast('Invalid code. Please try again.', true);
+  }
+}
+
+// Make them accessible to the HTML buttons
+window.startMfaSetup = startMfaSetup;
+window.verifyMfa = verifyMfa;
+</script>
+  <div id="installBar" class="hidden fixed left-3 right-3 z-[60] glass rounded-xl p-3 flex items-center gap-3" style="bottom:4.75rem;">
+  <span class="text-xl">⚡</span>
+  <div class="flex-1 min-w-0">
+    <p class="text-xs font-bold text-white">Install Apex Task Studio</p>
+    <p id="installHint" class="text-[10px] text-emerald-300/60">Add it to your home screen for quick access.</p>
+  </div>
+  <button id="installBtn" class="btn-primary px-3 py-2 rounded-lg text-xs font-semibold">Install</button>
+  <button id="installClose" class="text-emerald-300/60 hover:text-white text-xl leading-none">&times;</button>
+  </div>
+   <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-3 left-3 right-3 z-50 pointer-events-none">
+    <div class="max-w-md mx-auto flex justify-around items-center h-16 px-2 rounded-full bg-slate-900/90 backdrop-blur-lg border border-emerald-500/30 pointer-events-auto" style="box-shadow: 0 10px 40px rgba(0,0,0,0.55);">
+      
+      <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="flex flex-col items-center justify-center w-full h-full text-emerald-400 hover:text-white transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+        <span class="text-[10px] font-bold">Home</span>
+      </button>
+
+      <button onclick="scrollToTasks()" class="flex flex-col items-center justify-center w-full h-full text-emerald-300/60 hover:text-white transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+        <span class="text-[10px] font-bold">Tasks</span>
+      </button>
+
+      <button onclick="openWithdraw()" class="flex flex-col items-center justify-center w-full h-full text-emerald-300/60 hover:text-white transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+        <span class="text-[10px] font-bold">Wallet</span>
+      </button>
+
+            <button onclick="goReferrals()" class="flex flex-col items-center justify-center w-full h-full text-emerald-300/60 hover:text-white transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path></svg>
+        <span class="text-[10px] font-bold">Referrals</span>
+            </button>
+      <button onclick="openEditProfile()" class="flex flex-col items-center justify-center w-full h-full text-emerald-300/60 hover:text-white transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+        <span class="text-[10px] font-bold">Profile</span>
+      </button>
+
+    </div>
+  </nav>
+  <script>
+(function () {
+  const bar = document.getElementById('installBar');
+  const btn = document.getElementById('installBtn');
+  const closeBtn = document.getElementById('installClose');
+  const hint = document.getElementById('installHint');
+  let deferredPrompt = null;
+
+  // Register the service worker (needed for install on Android)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+  if (isStandalone) return; // already installed, show nothing
+
+  // Remember "dismissed" for 7 days
+  const KEY = 'apexInstallDismissed';
+  function dismissedRecently() {
+    try {
+      const t = Number(localStorage.getItem(KEY) || 0);
+      return t && Date.now() - t < 7 * 24 * 60 * 60 * 1000;
+    } catch (e) { return false; }
+  }
+  function showBar() { if (!dismissedRecently()) bar.classList.remove('hidden'); }
+  function hideBar() { bar.classList.add('hidden'); }
+
+  closeBtn.addEventListener('click', () => {
+    try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+    hideBar();
+  });
+
+  // Android Chrome / Samsung Internet: real install prompt
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    showBar();
+  });
+
+  btn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    hideBar();
+  });
+
+  window.addEventListener('appinstalled', hideBar);
+
+  // iPhone / iPad: no install prompt exists, so show the manual steps
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIOS) {
+    btn.classList.add('hidden');
+    hint.textContent = 'Tap the Share icon, then "Add to Home Screen".';
+    showBar();
+  }
+})();
+  </script>
+
+<script>
+(function () {
+  const L = document.getElementById('landingScreen');
+  let loggedIn = false;
+
+  async function checkSession() {
+    try {
+      const { data: { session } } = await window.supabaseClient.auth.getSession();
+      loggedIn = !!session;
+    } catch (e) { loggedIn = false; }
+  }
+
+  function setHeader() {
+    document.getElementById('landingAuthBtns').classList.toggle('hidden', loggedIn);
+    document.getElementById('landingCloseBtn').classList.toggle('hidden', !loggedIn);
+  }
+
+  window.openLanding = async function () {
+    await checkSession();
+    setHeader();
+    L.classList.remove('hidden');
+    L.scrollTop = 0;
+  };
+
+  window.closeLanding = function () { L.classList.add('hidden'); };
+
+  window.landingGo = function (tab) {
+    closeLanding();
+    if (window.openModal) openModal('authModal');
+    if (window.switchAuthTab) switchAuthTab(tab);
+  };
+
+  window.landingSteps = function () {
+    document.getElementById('landingSteps').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Show the landing screen to visitors who are not logged in
+  document.addEventListener('DOMContentLoaded', async () => {
+    // Coming back from Google? Wait until that sign-in has finished before deciding.
+    const cameBackFromGoogle = /[?&#](code|access_token|error_description|error)=/.test(location.search + location.hash);
+    if (cameBackFromGoogle && !window.apexAuthDone) {
+      await new Promise(function (resolve) {
+        window.addEventListener('apex-auth-ready', resolve, { once: true });
+        setTimeout(resolve, 8000);
+      });
+    }
+    await checkSession();
+    if (!loggedIn) openLanding();
+  });
+})();
+</script> 
+  <!-- ═══════════ APEX REFERRAL PROGRAM — WORKER SIDE ═══════════ -->
+<div id="apxRefCard" class=" w-full max-w-3xl mx-auto my-6 px-4">
+  <div class="rounded-2xl border border-emerald-500/30 bg-slate-900/90 p-5 shadow-lg shadow-emerald-500/10">
+    <div class="flex items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg">🤝</div>
+        <div>
+          <h3 class="text-white font-bold text-base leading-tight">Referral Programme</h3>
+                   <p class="text-slate-400 text-xs">Earn commission on work your friends and their friends complete.</p>
+        </div>
+      </div>
+      <span id="apxRefStatus" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border border-slate-600 text-slate-300 whitespace-nowrap">Locked</span>
+    </div>
+    <div id="apxRefBody"></div>
+  </div>
+</div>
+
+
+
+<div id="apxToast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[1000] px-4 py-3 rounded-xl text-sm font-semibold shadow-2xl border max-w-[92vw] text-center"></div>
+
+<script>
+(function () {
+  /* ── CHANGE THESE TWO VALUES ONLY ── */
+   const CFG = {
+    COMMISSION_RATE: 5
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const bridge = () => window.ApexBridge || null;
+  const getDB = () => {
+    const b = bridge();
+    if (b && b.db) return b.db;
+    try { if (typeof db !== 'undefined' && db) return db; } catch (e) {}
+    return window.db || null;
+  };
+  var userProfile = null;
+  const pullProfile = () => {
+    const b = bridge();
+    if (b && b.profile) userProfile = b.profile;
+    else if (window.userProfile) userProfile = window.userProfile;
+    return userProfile;
+  };
+  const LS_PENDING = 'apx_ref_pending';
+  let busy = false, pollTimer = null;
+
+  function toast(msg, ok) {
+    const t = $('apxToast'); if (!t) return;
+    t.textContent = msg;
+    t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[1000] px-4 py-3 rounded-xl text-sm font-semibold shadow-2xl border max-w-[92vw] text-center ' +
+      (ok ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-red-500 text-white border-red-300');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hidden'), 4200);
+  }
+
+  function myLink(code) {
+    const u = new URL(location.href);
+    u.search = ''; u.hash = '';
+    u.searchParams.set('ref', code);
+    return u.toString();
+  }
+
+  /* Capture ?ref=CODE from the link and auto-fill */
+function lockPendingRef() {
+  const code = localStorage.getItem(LS_PENDING);
+  if (!code) return;
+  const refInput = document.getElementById('signupReferral');
+  if (refInput) {
+    refInput.value = code;
+    refInput.readOnly = true;
+    refInput.setAttribute('aria-readonly', 'true');
+    refInput.classList.add('opacity-70', 'cursor-not-allowed');
+    refInput.title = 'Locked: you joined through a friend\'s invite link';
+  }
+}
+
+try {
+  const r = new URLSearchParams(location.search).get('ref');
+  if (r) {
+    const code = r.trim().toUpperCase();
+    localStorage.setItem(LS_PENDING, code);
+    lockPendingRef();
+    if (window.switchAuthTab) window.switchAuthTab('signup');
+  }
+} catch (e) {}
+
+document.addEventListener('DOMContentLoaded', lockPendingRef);
+
+  /* Add optional referral field to the signup form */
+    function injectSignupField() {
+    const sf = $('signupForm');
+    if (!sf) return;
+    lockPendingRef();
+    sf.addEventListener('submit', () => {
+      const saved = localStorage.getItem(LS_PENDING);
+      const input = $('signupReferral');
+      const v = saved || (input ? (input.value || '').trim().toUpperCase() : '');
+      if (v && input) input.value = v;
+      if (v) localStorage.setItem(LS_PENDING, v);
+    }, true);
+  }
+
+    async function ensureProfileRow() {
+    pullProfile();
+    if (!userProfile || userProfile.id) return;
+    const d = getDB();
+    const { data } = await d.from('profiles').select('*').eq('email', userProfile.email).maybeSingle();
+    if (data) Object.assign(userProfile, data);
+  }
+
+  async function ensureCode() {
+    const d = getDB();
+    if (userProfile.referral_code) return userProfile.referral_code;
+    let lastError = null;
+    for (let i = 0; i < 3; i++) {
+      const code = 'APX' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      const { data, error } = await d.from('profiles')
+        .update({ referral_code: code })
+        .eq('email', userProfile.email)
+        .select('referral_code');
+      if (!error && data && data.length) { userProfile.referral_code = code; return code; }
+      lastError = error || new Error('Your profile was not updated (permission blocked)');
+    }
+    throw new Error('Could not create your code: ' + lastError.message);
+  }
+
+  async function latestRequest() {
+    const d = getDB();
+    const { data } = await d.from('referral_requests')
+      .select('*').eq('profile_id', userProfile.id)
+      .order('created_at', { ascending: false }).limit(1);
+    return data && data[0] ? data[0] : null;
+  }
+  async function render() {
+    const body = $('apxRefBody'), pill = $('apxRefStatus');
+    const cardEl = $('apxRefCard'), promo = $('apxPromoBanner');
+
+    if (cardEl) cardEl.classList.remove('hidden');
+    if (promo) promo.classList.add('hidden');
+
+    if (pill) {
+      pill.textContent = '✅ Active';
+      pill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 whitespace-nowrap';
+    }
+
+    const d = getDB();
+    let st = null;
+    try {
+      const r = await d.rpc('my_referral_stats');
+      if (!r.error) st = r.data;
+    } catch (e) {}
+
+    const rates = ((st && st.rates) || []).filter(function (x) { return x.active; });
+    const levels = (st && st.levels) || [];
+    const total = st ? Number(st.total || 0) : 0;
+    let jobsTotal = 0;
+    try { const jr = await d.rpc('my_referral_job_total'); if (!jr.error) jobsTotal = Number(jr.data || 0); } catch (e) {}
+
+    const rows = rates.map(function (r) {
+      const lv = levels.find(function (l) { return l.level === r.level; }) || { friends: 0, earned: 0 };
+      return '<div class="flex items-center justify-between text-xs py-2 border-b border-slate-700/60">' +
+        '<span class="text-slate-300">Level ' + r.level + ' <span class="text-slate-500">(' + r.pct + '%)</span></span>' +
+        '<span class="text-slate-400">' + lv.friends + ' people</span>' +
+        '<span class="font-bold text-emerald-400">$' + Number(lv.earned).toFixed(2) + '</span></div>';
+    }).join('');
+
+    const link = myLink(userProfile.referral_code || '');
+    const msg = encodeURIComponent('Join Apex Task Studio and start earning! Register with my link: ' + link);
+
+    body.innerHTML =
+      '<div class="rounded-xl bg-slate-800/80 border border-slate-700 p-3 text-center mb-3"><p class="text-2xl font-extrabold text-emerald-400">$' + total.toFixed(2) + '</p><p class="text-[11px] text-slate-400 mt-0.5">Commission earned' + (jobsTotal > 0 ? ' · $' + jobsTotal.toFixed(2) + ' from jobs' : '') + '</p></div>' +
+      (rows ? '<div class="rounded-xl bg-slate-800/50 border border-slate-700 px-3 mb-4">' + rows + '</div>' : '') +
+      '<label class="block text-xs font-semibold text-slate-400 mb-1.5">YOUR REFERRAL LINK</label>' +
+      '<div class="flex gap-2 mb-3">' +
+        '<input id="apxLinkBox" readonly value="' + link + '" class="flex-1 min-w-0 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 px-3 py-2.5 text-xs" />' +
+        '<button data-apx-copy class="shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition text-slate-950 font-bold px-4 text-sm">Copy</button>' +
+      '</div>' +
+      '<div class="flex gap-2">' +
+        '<a href="https://wa.me/?text=' + msg + '" target="_blank" rel="noopener" class="flex-1 text-center rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 text-[#25D366] hover:bg-[#25D366]/25 transition font-semibold py-2.5 text-sm">Share on WhatsApp</a>' +
+        '<button data-apx-share class="flex-1 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 hover:border-emerald-500 transition font-semibold py-2.5 text-sm">More options</button>' +
+      '</div>' +
+      '<p class="text-slate-500 text-[11px] mt-3">Level 1 is people who join with your link, level 2 is people they invite, level 3 is people those invite. Apex pays the commission when their work is approved, or when a job payment is released to them. On jobs, total commission is limited to half of Apex fee, so the rates shown are maximums. It is not taken from their pay, and it is not guaranteed. Free to join. Your code: <b class="text-slate-300">' + (userProfile.referral_code || '') + '</b></p>';
+  }
+  async function maybeClaim(fresh) {
+    const d = getDB();
+    const code = localStorage.getItem(LS_PENDING);
+    const doneKey = 'apx_claimed_' + userProfile.id;
+    if (!code || localStorage.getItem(doneKey)) return;
+    if (fresh.referred_by) { localStorage.setItem(doneKey, '1'); localStorage.removeItem(LS_PENDING); return; }
+    if (userProfile.referral_code && code === userProfile.referral_code) { localStorage.removeItem(LS_PENDING); return; }
+        const { data, error } = await d.rpc('claim_referral', { ref_code: code, me_id: userProfile.id });
+    if (error) return;
+       if (data && data.ok) {
+        localStorage.setItem(doneKey, '1');
+        localStorage.removeItem(LS_PENDING);
+        toast('🎉 Referral applied — your friend is now linked to your account.', true);
+        sync();
+    } else if (data && (data.msg === 'invalid_code' || data.msg === 'self_referral')) {
+      localStorage.removeItem(LS_PENDING);
+    }
+  }
+
+  async function sync() {
+    const d = getDB(), card = $('apxRefCard');
+    if (!card) return;
+    pullProfile();
+    if (!userProfile || !d) { setTimeout(sync, 2000); return; }
+    if (busy) return;
+    busy = true;
+    try {
+            await ensureProfileRow();
+      const { data: fresh } = await d.from('profiles').select('*').eq('id', userProfile.id).single();
+      if (fresh) {
+        Object.assign(userProfile, fresh);
+        try { if (typeof lsSet === 'function' && typeof STORAGE_KEYS !== 'undefined') lsSet(STORAGE_KEYS.PROFILE, userProfile); } catch (e) {}
+        const badge = $('proBadge');
+        if (badge) badge.classList.toggle('hidden', !fresh.is_verified);
+      }
+              await ensureCode();
+        await maybeClaim(fresh || {});
+        card.classList.remove('hidden');
+        await render();
+      } catch (e) {
+        card.classList.remove('hidden');
+        await render();
+    } finally { busy = false; }
+  }
+
+
+
+    function placeCard() {
+    const card = $('apxRefCard');
+    const banner = $('apxPromoBanner');
+    if (banner && banner.parentElement) { banner.insertAdjacentElement('afterend', card); return; }
+    (document.querySelector('main') || document.body).appendChild(card);
+    }
+
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-apx-open],[data-apx-close],[data-apx-copy],[data-apx-share]');
+    if (t) {
+      if (t.hasAttribute('data-apx-open')) {
+        
+        $('apxRefModal').classList.remove('hidden');
+      } else if (t.hasAttribute('data-apx-close')) {
+        $('apxRefModal').classList.add('hidden');
+      } else if (t.hasAttribute('data-apx-copy')) {
+        const link = $('apxLinkBox') ? $('apxLinkBox').value : '';
+        try { await navigator.clipboard.writeText(link); toast('🔗 Link copied!', true); }
+        catch (err) { $('apxLinkBox').select(); document.execCommand('copy'); toast('🔗 Link copied!', true); }
+      } else if (t.hasAttribute('data-apx-share')) {
+        const link = $('apxLinkBox') ? $('apxLinkBox').value : '';
+        if (navigator.share) navigator.share({ title: 'Apex Task Studio', text: 'Join Apex Task Studio and start earning!', url: link }).catch(() => {});
+        else { try { await navigator.clipboard.writeText(link); toast('🔗 Link copied — paste it anywhere!', true); } catch (err) {} }
+      }
+      return;
+    }
+  
+  });
+
+  window.addEventListener('load', () => {
+    placeCard();
+    sync();
+  });
+
+  window.ApexReferral = { sync };
+})();
+</script>
+ <!-- ═══════════ APEX TRUST LAYER v3 — shows inside the landing screen ═══════════ -->
+<style>
+  #apxTrust .apx-rev{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+  #apxTrust .apx-rev.apx-in{opacity:1;transform:none}
+  #apxTrust .apx-card{transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
+  #apxTrust .apx-card:hover{transform:translateY(-3px);border-color:rgba(45,212,191,.45);box-shadow:0 10px 30px -12px rgba(16,185,129,.35)}
+  #apxTrust .apx-faq-a{max-height:0;overflow:hidden;transition:max-height .45s ease}
+  #apxTrust .apx-faq.apx-open .apx-faq-a{max-height:420px}
+  #apxTrust .apx-faq.apx-open .apx-chev{transform:rotate(45deg)}
+  #apxTrust .apx-chev{transition:transform .3s ease}
+</style>
+
+<div id="apxTrust" class="hidden w-full mx-auto pb-10 space-y-6">
+
+  <div class="apx-rev rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex items-start gap-3">
+    <span class="text-2xl shrink-0">🛡️</span>
+    <p class="text-sm text-emerald-100"><b class="text-white">Apex Task Studio is free to join.</b> Registering, doing tasks and withdrawing cost nothing.The only paid extra is the optional Apex Pro plan, and you never need it to work or cash out.  If anyone else asks you to pay, report it to <a href="mailto:support@apextaskstudio.space" class="underline text-emerald-300">support@apextaskstudio.space</a>.</p>
+  </div>
+
+  <section class="apx-rev rounded-2xl border border-slate-700/70 bg-slate-900/80 p-6">
+    <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-teal-300 bg-teal-500/10 border border-teal-500/30 rounded-full px-3 py-1 mb-4">About Apex Task Studio</span>
+    <h2 class="text-2xl font-extrabold text-white leading-tight mb-4">Remote work, based in Kenya.</h2>
+    <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+      <p>Apex Task Studio is a remote microtask platform based in Kenya. Workers complete small jobs such as <b class="text-white">audio transcription, data annotation and surveys</b>, and are paid to M-Pesa for approved work. RLHF &amp; AI training and Microtasks are coming soon.</p>
+      <p>Businesses pay us for completed work, every submission is reviewed by our QA team, and approved earnings are added to your balance.</p>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
+      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1">⚖️</p><p class="text-white font-bold text-sm">Clear pay</p><p class="text-slate-400 text-xs mt-1">The payout is shown before you start a task.</p></div>
+      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1">📲</p><p class="text-white font-bold text-sm">M-Pesa payouts</p><p class="text-slate-400 text-xs mt-1">Processed within 24 hours.</p></div>
+      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1">🧑‍💻</p><p class="text-white font-bold text-sm">Support</p><p class="text-slate-400 text-xs mt-1">Reach us by email or WhatsApp.</p></div>
+      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1">🔒</p><p class="text-white font-bold text-sm">Privacy</p><p class="text-slate-400 text-xs mt-1">We never sell your data.</p></div>
+    </div>
+  </section>
+
+  <section class="apx-rev rounded-2xl border border-slate-700/70 bg-slate-900/80 p-6">
+    <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-full px-3 py-1 mb-4">Questions, answered</span>
+    <div class="space-y-2">
+      <div class="apx-faq rounded-xl border border-slate-700 bg-slate-800/60 overflow-hidden"><button class="apx-faq-q w-full flex items-center justify-between gap-3 text-left px-4 py-3 text-sm font-semibold text-white">Do I pay anything to join or work?<span class="apx-chev text-emerald-400 text-lg shrink-0">+</span></button><div class="apx-faq-a px-4 text-xs text-slate-300 leading-relaxed"><p class="pb-4">No. Creating an account, doing tasks and requesting withdrawals are free.</p></div></div>
+      <div class="apx-faq rounded-xl border border-slate-700 bg-slate-800/60 overflow-hidden"><button class="apx-faq-q w-full flex items-center justify-between gap-3 text-left px-4 py-3 text-sm font-semibold text-white">How does referring friends work?<span class="apx-chev text-emerald-400 text-lg shrink-0">+</span></button><div class="apx-faq-a px-4 text-xs text-slate-300 leading-relaxed"><p class="pb-4">It is free for everyone. Share your personal link from the Home page. When people who joined through it complete approved work, you earn a small commission paid by Apex, not taken from their pay. Earnings are not guaranteed.</p></div></div>
+      <div class="apx-faq rounded-xl border border-slate-700 bg-slate-800/60 overflow-hidden"><button class="apx-faq-q w-full flex items-center justify-between gap-3 text-left px-4 py-3 text-sm font-semibold text-white">How and when do I get paid?<span class="apx-chev text-emerald-400 text-lg shrink-0">+</span></button><div class="apx-faq-a px-4 text-xs text-slate-300 leading-relaxed"><p class="pb-4">Approved work is added to your balance. Withdrawals go to your registered M-Pesa number and are processed within 24 hours. The minimum withdrawal is $1.00.</p></div></div>
+      <div class="apx-faq rounded-xl border border-slate-700 bg-slate-800/60 overflow-hidden"><button class="apx-faq-q w-full flex items-center justify-between gap-3 text-left px-4 py-3 text-sm font-semibold text-white">What happens if my work is rejected?<span class="apx-chev text-emerald-400 text-lg shrink-0">+</span></button><div class="apx-faq-a px-4 text-xs text-slate-300 leading-relaxed"><p class="pb-4">Work that does not meet the task guidelines is rejected and is not paid. Read the full rules in the Terms &amp; Conditions.</p></div></div>
+      <div class="apx-faq rounded-xl border border-slate-700 bg-slate-800/60 overflow-hidden"><button class="apx-faq-q w-full flex items-center justify-between gap-3 text-left px-4 py-3 text-sm font-semibold text-white">What data do you collect?<span class="apx-chev text-emerald-400 text-lg shrink-0">+</span></button><div class="apx-faq-a px-4 text-xs text-slate-300 leading-relaxed"><p class="pb-4">Your name, email, phone and M-Pesa number, used only to create your account and process payments. We do not sell your data.</p></div></div>
+      <div class="apx-faq rounded-xl border border-slate-700 bg-slate-800/60 overflow-hidden"><button class="apx-faq-q w-full flex items-center justify-between gap-3 text-left px-4 py-3 text-sm font-semibold text-white">Who do I contact if something feels wrong?<span class="apx-chev text-emerald-400 text-lg shrink-0">+</span></button><div class="apx-faq-a px-4 text-xs text-slate-300 leading-relaxed"><p class="pb-4">Email support@apextaskstudio.space or WhatsApp +254 107 246 326. We never ask for your password or OTP codes.</p></div></div>
+    </div>
+    <div class="flex flex-col sm:flex-row gap-3 mt-6">
+      <a href="mailto:support@apextaskstudio.space" class="flex-1 text-center rounded-xl bg-emerald-500 hover:bg-emerald-400 transition text-slate-950 font-bold py-3 text-sm">✉️ Email support</a>
+      <a href="https://wa.me/254107246326" target="_blank" rel="noopener" class="flex-1 text-center rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 text-[#25D366] hover:bg-[#25D366]/25 transition font-bold py-3 text-sm">💬 WhatsApp support</a>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  function place() {
+    var wrap = document.getElementById('apxTrust');
+    var host = document.querySelector('#landingScreen > .max-w-6xl');
+    if (!wrap || !host) return;
+    host.insertBefore(wrap, host.lastElementChild);
+    wrap.classList.remove('hidden');
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('apx-in'); io.unobserve(x.target); } });
+    }, { threshold: 0.1 });
+    wrap.querySelectorAll('.apx-rev').forEach(function (el) { io.observe(el); });
+  }
+  document.addEventListener('click', function (e) {
+    var q = e.target.closest('.apx-faq-q');
+    if (q && q.closest('#apxTrust')) q.parentElement.classList.toggle('apx-open');
+  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place);
+  else place();
+})();
+</script> 
+  <script>
+(function () {
+  const S = document.getElementById('hireScreen');
+
+  window.openHire = function () { S.classList.remove('hidden'); S.scrollTop = 0; };
+  window.closeHire = function () { S.classList.add('hidden'); };
+  window.hireScrollForm = function () {
+    document.getElementById('hireForm').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  function showErr(msg) {
+    const e = document.getElementById('hireErr');
+    e.textContent = msg; e.classList.remove('hidden');
+  }
+
+  window.submitHire = async function () {
+    const v = (id) => document.getElementById(id).value.trim();
+    document.getElementById('hireErr').classList.add('hidden');
+
+    if (v('hireWebsite')) { // hidden spam trap: bots fill it, people don't
+      document.getElementById('hireFields').classList.add('hidden');
+      document.getElementById('hireDone').classList.remove('hidden');
+      return;
+    }
+
+    const name = v('hireName'), phone = v('hirePhone'), email = v('hireEmail');
+    const service = document.getElementById('hireService').value;
+       const typed = v('hireDetails'), deadline = v('hireDeadline');
+    const langs = Array.from(document.querySelectorAll('input[name="hireLang"]:checked')).map(c => c.value).join(', ');
+    const outFmt = document.getElementById('hireFormat') ? document.getElementById('hireFormat').value : '';
+    const details = 'Languages: ' + (langs || 'not specified') + '\nOutput format: ' + outFmt + '\nVolume: ' + deadline + '\n\n' + typed;
+
+    if (name.length < 2) return showErr('Please enter your name or business name.');
+    if (!phone && !email) return showErr('Please add a phone number or an email.');
+    if (phone && phone.replace(/\D/g, '').length < 9) return showErr('Enter a valid phone number.');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showErr('Enter a valid email address.');
+     if (typed.length < 10) return showErr('Please describe what you need (at least 10 characters).');
+
+    const btn = document.getElementById('hireSubmitBtn');
+    btn.disabled = true; btn.textContent = 'Sending...';
+    try {
+      const { error } = await window.supabaseClient.from('client_requests').insert([{
+        name, phone: phone || null, email: email || null,
+        service, details, deadline: deadline || null
+      }]);
+      if (error) throw error;
+      ['hireName', 'hirePhone', 'hireEmail', 'hireDetails', 'hireDeadline'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('hireFields').classList.add('hidden');
+      document.getElementById('hireDone').classList.remove('hidden');
+    } catch (e) {
+      showErr('Could not send: ' + (e && e.message ? e.message : e));
+    } finally {
+      btn.disabled = false; btn.textContent = 'Send request';
+    }
+  };
+})();
+  </script>
+  <script>
+window.goReferrals = function () {
+  var card = document.getElementById('apxRefCard');
+  if (card) {
+    card.classList.remove('hidden');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  var banner = document.getElementById('apxPromoBanner');
+  if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+  </script>
+  
+<script>
+(function () {
+  var CHECK = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"></path></svg>';
+
+  function readProfile() {
+    var b = window.ApexBridge;
+    if (b && b.profile) return b.profile;
+    try { return JSON.parse(localStorage.getItem('apexTaskStudioProfile') || 'null'); }
+    catch (e) { return null; }
+  }
+
+  function update() {
+    var p = readProfile();
+    var n = document.getElementById('homeName');
+    var a = document.getElementById('homeAvatar');
+    var v = document.getElementById('homeBadge');
+    var oldBadge = document.getElementById('proBadge');
+    var verified = !!(p && p.is_verified) || !!(oldBadge && !oldBadge.classList.contains('hidden'));
+
+    if (p && p.full_name) {
+      if (n) n.textContent = p.full_name.trim().split(/\s+/)[0].toUpperCase();
+      if (a) {
+        a.textContent = p.full_name.trim().split(/\s+/).map(function (w) { return w[0]; }).join('').toUpperCase().slice(0, 2);
+      }
+    }
+
+    if (v) {
+      if (!v.getAttribute('data-ready')) {
+        v.className = 'inline-flex items-center justify-center rounded-full text-white shrink-0';
+        v.style.cssText = 'width:20px;height:20px;background:linear-gradient(135deg,#10b981 0%,#06b6d4 100%);box-shadow:0 2px 10px rgba(16,185,129,0.45);';
+        v.innerHTML = CHECK;
+        v.setAttribute('data-ready', '1');
+      }
+      v.style.display = verified ? 'inline-flex' : 'none';
+    }
+  }
+
+  window.addEventListener('load', update);
+  setInterval(update, 1500);
+})();
+</script>
+  <script>
+  // Auto-open Login Modal if URL has ?login=true
+  window.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('login') === 'true') {
+      if (!window.ApexBridge || !window.ApexBridge.profile) {
+        if (window.openModal) window.openModal('authModal');
+        if (window.switchAuthTab) window.switchAuthTab('login');
+        setTimeout(function () { if (window.closeLanding) window.closeLanding(); }, 1000);
+      }
+    }
+  });
+  </script>
+  <!--Start of Tawk.to Script (loads only when someone taps "Chat with support")-->
+<script type="text/javascript">
+var Tawk_API = Tawk_API || {}, Tawk_LoadStart = new Date();
+Tawk_API.customStyle = {
+  visibility: {
+    desktop: { position: 'br', xOffset: 20, yOffset: 20 },
+    mobile:  { position: 'br', xOffset: 12, yOffset: 84 }
+  }
+};
+(function () {
+  var loading = false, ready = false, wantOpen = false, KEY = 'apexTawkUsed';
+
+  function inject() {
+    if (loading) return;
+    loading = true;
+    var s1 = document.createElement('script'), s0 = document.getElementsByTagName('script')[0];
+    s1.async = true;
+    s1.src = 'https://embed.tawk.to/6b0351a903765d3cb39b060c/1k82fe03v';
+    s1.charset = 'UTF-8';
+    s1.setAttribute('crossorigin', '*');
+    s0.parentNode.insertBefore(s1, s0);
+  }
+
+  Tawk_API.onLoad = function () {
+    ready = true;
+    // tell support who is writing
+    try {
+      var p = window.ApexBridge && window.ApexBridge.profile;
+      if (p && p.email && Tawk_API.setAttributes) Tawk_API.setAttributes({ name: p.full_name || '', email: p.email }, function () {});
+    } catch (e) {}
+    if (wantOpen) { wantOpen = false; Tawk_API.showWidget(); Tawk_API.maximize(); }
+    else { Tawk_API.hideWidget(); }
+  };
+  Tawk_API.onChatMinimized = function () { Tawk_API.hideWidget(); };
+  Tawk_API.onChatStarted = function () { try { localStorage.setItem(KEY, '1'); } catch (e) {} };
+  Tawk_API.onChatMessageAgent = function () {
+    Tawk_API.showWidget();
+    if (window.toast) window.toast('💬 Support replied. Tap the chat bubble.');
+  };
+
+  window.openSupportChat = function () {
+    try { if (window.closeModal) window.closeModal('helpModal'); } catch (e) {}
+    if (ready) { Tawk_API.showWidget(); Tawk_API.maximize(); return; }
+    wantOpen = true;
+    if (window.toast) window.toast('Opening support chat…');
+    inject();
+  };
+
+  // people who already chatted once get support's replies even before they tap the button
+  window.addEventListener('load', function () {
+    var used = false;
+    try { used = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    if (used) setTimeout(inject, 4000);
+  });
+})();
+</script>
+<!--End of Tawk.to Script-->
+ 
+  <script>
+(function () {
+  var LS = 'apexNotifSeen';          // the old per-phone setting, used once to carry your old "seen" over
+  var MIG = 'apexNotifMigrated';
+  var items = [];
+  var reads = {};                    // key -> time (ms) it was marked as read
+  var knownKeys = null;              // alerts already shown, so only new ones pop up
+  var channel = null, loading = false;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  function ms(t) { return new Date(t).getTime(); }
+  function ago(ts) {
+    var m = Math.floor((Date.now() - ms(ts)) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + ' h ago';
+    return Math.floor(h / 24) + ' d ago';
+  }
+  function isRead(i) { var r = reads[i.key]; return !!r && r >= ms(i.created_at); }
+  function unread() { return items.filter(function (i) { return !isRead(i); }); }
+
+  function renderBadge() {
+    var b = document.getElementById('notifBadge');
+    if (!b) return;
+    var n = unread().length;
+    b.textContent = n > 9 ? '9+' : String(n);
+    b.classList.toggle('hidden', n === 0);
+  }
+
+  function renderList() {
+    var box = document.getElementById('notifList');
+    if (!box) return;
+    if (!items.length) {
+      box.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">No notifications yet.</p>';
+      return;
+    }
+    var n = unread().length;
+    var head = n
+      ? '<button type="button" data-n-all class="btn-ghost w-full rounded-lg py-2 text-xs font-semibold">✓ Mark all as read (' + n + ')</button>'
+      : '<p class="text-[11px] text-emerald-300/70 text-center py-1">You are all caught up ✓</p>';
+    box.innerHTML = head + items.map(function (i, idx) {
+      var read = isRead(i);
+      return '<div class="rounded-xl p-3" style="background:' + (read ? 'rgba(255,255,255,0.03)' : 'rgba(16,185,129,0.12)') +
+        ';border:1px solid ' + (read ? 'rgba(255,255,255,0.08)' : 'rgba(16,185,129,0.35)') + ';' + (read ? 'opacity:.75;' : '') + '">' +
+        '<div class="flex items-start justify-between gap-2"><p class="text-xs font-bold text-white">' + esc(i.title) + '</p>' +
+        (read ? '' : '<span class="mt-1 shrink-0 w-2 h-2 rounded-full bg-emerald-400"></span>') + '</div>' +
+        (i.body ? '<p class="text-xs text-slate-300 mt-1 whitespace-pre-line">' + esc(i.body) + '</p>' : '') +
+        (i.link ? '<a href="' + esc(i.link) + '" data-n-open="' + idx + '" class="btn-primary block text-center rounded-lg py-2 text-xs mt-2 no-underline">' + esc(i.linkLabel || 'Open') + ' →</a>' : '') +
+        '<div class="flex items-center justify-between mt-1.5"><p class="text-[10px] text-slate-500">' + ago(i.created_at) + '</p>' +
+        (read ? '' : '<button type="button" data-n-read="' + idx + '" class="text-[11px] text-emerald-300 underline">Mark as read</button>') +
+        '</div></div>';
+    }).join('');
+  }
+
+  async function markRead(list) {
+    var client = window.supabaseClient;
+    if (!client || !list.length) return;
+    var keys = [];
+    for (var k = 0; k < list.length; k++) {
+      var i = list[k];
+      if (!i) continue;
+      reads[i.key] = Math.max(Date.now(), ms(i.created_at) + 1);   // shows as read at once
+      if (i.chatApp) {
+        try { await client.rpc('mark_chat_read', { p_app: i.chatApp }); } catch (e) {}
+      } else {
+        keys.push(i.key);
+      }
+    }
+    if (keys.length) {
+      try { await client.rpc('mark_notifications_read', { p_keys: keys.slice(0, 100) }); } catch (e) {}
+    }
+    renderBadge();
+    renderList();
+  }
+
+  async function load() {
+    var client = window.supabaseClient;
+    var p = window.ApexBridge && window.ApexBridge.profile;
+    if (!client || !p || loading) return;
+    loading = true;
+    try {
+      var uid = null;
+      try { var s = await client.auth.getSession(); uid = s.data.session && s.data.session.user.id; } catch (e) {}
+      if (!uid) return;
+      var list = [];
+
+      try {
+        var r = await client.from('notifications').select('id,title,body,created_at')
+          .order('created_at', { ascending: false }).limit(20);
+        (r.data || []).forEach(function (n) { list.push({ key: 'n-' + n.id, title: n.title, body: n.body, created_at: n.created_at }); });
+      } catch (e) {}
+
+      try {
+        var a = await client.from('announcements').select('id,message,created_at')
+          .eq('is_active', true).order('created_at', { ascending: false }).limit(1);
+        if (a.data && a.data[0]) list.push({ key: 'ann-' + a.data[0].id, title: '📢 Announcement', body: a.data[0].message, created_at: a.data[0].created_at });
+      } catch (e) {}
+
+      try {
+        var v = await client.from('va_applications')
+          .select('interview_status,interview_attempts,attempts_allowed,interview_finished_at,created_at')
+          .eq('user_id', uid).limit(1);
+        var r2 = v.data && v.data[0];
+        if (r2 && r2.interview_status === 'completed') {
+          list.push({ key: 'va-pass', title: '🎉 Interview passed!', body: 'You can now view and apply for virtual assistant jobs.',
+            link: '/va-jobs.html', linkLabel: 'Open VA Jobs', created_at: r2.interview_finished_at || r2.created_at });
+        } else if (r2 && r2.interview_status === 'failed') {
+          var left = (r2.attempts_allowed == null ? 3 : r2.attempts_allowed) - (r2.interview_attempts || 0);
+          list.push({ key: 'va-fail', title: 'Interview result',
+            body: left > 0 ? 'Unfortunately you did not pass this time. You can redo your interview. Retakes left: ' + left + '.'
+                           : 'Unfortunately you did not pass. You have used all your free attempts. Contact support to unlock more.',
+            link: left > 0 ? '/va-apply.html' : 'https://wa.me/254107246326',
+            linkLabel: left > 0 ? 'Redo interview' : 'Contact support',
+            created_at: r2.interview_finished_at || r2.created_at });
+        }
+      } catch (e) {}
+
+      try {
+        var ch = await client.rpc('my_unread_chats');
+        (ch.data || []).forEach(function (c) {
+          var prev = String(c.last_body || '');
+          if (prev.length > 90) prev = prev.slice(0, 90) + '…';
+          list.push({
+            key: 'chat-' + c.application_id, chatApp: c.application_id,
+            title: '💬 ' + (c.unread > 1 ? c.unread + ' new messages from ' : 'New message from ') + (c.other_name || 'your chat'),
+            body: (c.job_title ? c.job_title + ': ' : '') + prev,
+            link: '/chat.html?app=' + c.application_id, linkLabel: 'Open chat', created_at: c.last_at
+          });
+        });
+      } catch (e) {}
+
+      try {
+        var hd = await client.from('job_applications').select('id,updated_at,client_jobs(job_title)')
+          .eq('worker_id', uid).eq('status', 'hired').order('updated_at', { ascending: false }).limit(3);
+        (hd.data || []).forEach(function (h) {
+          list.push({ key: 'hired-' + h.id, title: '🎉 You were hired!',
+            body: 'You were hired for: ' + ((h.client_jobs && h.client_jobs.job_title) || 'a job') + '.',
+            link: '/chat.html?app=' + h.id, linkLabel: 'Open chat', created_at: h.updated_at });
+        });
+      } catch (e) {}
+
+      try {
+        var ea = await client.rpc('my_escrow_alerts');
+        (ea.data || []).forEach(function (x) {
+          var t = null, b = '';
+          if (x.status === 'funded' && x.my_role === 'worker') { t = '💰 Job paid'; b = 'The client has paid and Apex holds the money for "' + x.job_title + '". You can start.'; }
+          else if (x.status === 'delivered' && x.my_role === 'client') { t = '📦 Work delivered'; b = 'Check "' + x.job_title + '", then approve or open a dispute.'; }
+          else if (x.status === 'released' && x.my_role === 'worker') { t = '💸 Payment released'; b = 'You were paid for "' + x.job_title + '". It is in your balance.'; }
+          else if (x.status === 'released' && x.my_role === 'client') { t = '✅ Payment released'; b = 'The payment for "' + x.job_title + '" was released to the worker.'; }
+          else if (x.status === 'disputed') { t = '⚠️ Dispute open'; b = 'Apex is reviewing "' + x.job_title + '".'; }
+          else if (x.status === 'nudged') { t = '⏰ Please update this job'; b = 'Apex is checking in on "' + x.job_title + '". Please reply in the chat, deliver the work, or open a dispute if there is a problem.'; }
+          else if (x.status === 'refunded') { t = '↩️ Payment refunded'; b = (x.my_role === 'client' ? 'Apex will send your refund by M-Pesa for "' : 'The client was refunded for "') + x.job_title + '".'; }
+          if (t) list.push({ key: 'esc-' + x.application_id + '-' + x.status, title: t, body: b,
+            link: '/escrow.html?app=' + x.application_id, linkLabel: 'Open', created_at: x.at });
+        });
+      } catch (e) {}
+
+      // what this account has already read
+      try {
+        var rr = await client.rpc('my_notification_reads');
+        reads = {};
+        (rr.data || []).forEach(function (x) { reads[x.key] = ms(x.read_at); });
+      } catch (e) {}
+
+      // one-time: carry over what this phone had already seen
+      var seen = 0, migrated = false;
+      try { seen = Number(localStorage.getItem(LS) || 0); migrated = localStorage.getItem(MIG) === '1'; } catch (e) {}
+      if (!migrated && seen) {
+        var oldKeys = list.filter(function (i) { return !i.chatApp && ms(i.created_at) <= seen; })
+          .map(function (i) { return i.key; }).slice(0, 100);
+        if (oldKeys.length) {
+          try {
+            await client.rpc('mark_notifications_read', { p_keys: oldKeys });
+            oldKeys.forEach(function (k) { reads[k] = Date.now(); });
+          } catch (e) {}
+        }
+        try { localStorage.setItem(MIG, '1'); } catch (e) {}
+      }
+
+      // read alerts older than a week disappear
+      var cutoff = Date.now() - 7 * 86400000;
+      list = list.filter(function (i) { return !(isRead(i) && ms(i.created_at) < cutoff); });
+      list.sort(function (x, y) { return ms(y.created_at) - ms(x.created_at); });
+      list = list.slice(0, 30);
+
+      // a small pop-up for alerts that arrive while the site is open
+      if (knownKeys && window.toast) {
+        var shown = 0;
+        list.forEach(function (i) {
+          if (!isRead(i) && !knownKeys[i.key + '|' + i.created_at] && shown < 2) {
+            shown++;
+            window.toast(i.title + (i.body ? ': ' + String(i.body).slice(0, 60) : ''));
+          }
+        });
+      }
+      knownKeys = knownKeys || {};
+      list.forEach(function (i) { knownKeys[i.key + '|' + i.created_at] = 1; });
+
+      items = list;
+      renderBadge();
+      var panel = document.getElementById('notifPanel');
+      if (panel && !panel.classList.contains('hidden')) renderList();
+      listen();
+    } finally {
+      loading = false;
+    }
+  }
+
+  // new messages show up straight away while the site is open
+  function listen() {
+    var client = window.supabaseClient;
+    if (channel || !client || !client.channel) return;
+    try {
+      channel = client.channel('apex-notif')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, function () { load(); })
+        .subscribe();
+    } catch (e) {}
+  }
+
+  window.toggleNotifs = function () {
+    var panel = document.getElementById('notifPanel');
+    if (!panel) return;
+    if (panel.classList.contains('hidden')) {
+      renderList();
+      panel.classList.remove('hidden');
+      load();
+    } else {
+      panel.classList.add('hidden');
+    }
+  };
+
+  document.addEventListener('click', async function (e) {
+    var box = document.getElementById('notifList');
+    if (box && box.contains(e.target)) {
+      if (e.target.closest('[data-n-all]')) { await markRead(unread()); return; }
+      var one = e.target.closest('[data-n-read]');
+      if (one) { await markRead([items[Number(one.getAttribute('data-n-read'))]]); return; }
+      var open = e.target.closest('[data-n-open]');
+      if (open) {
+        e.preventDefault();
+        var it = items[Number(open.getAttribute('data-n-open'))];
+        var href = open.getAttribute('href');
+        if (it && !isRead(it)) await markRead([it]);
+        location.href = href;
+        return;
+      }
+    }
+    var panel = document.getElementById('notifPanel');
+    if (!panel || panel.classList.contains('hidden')) return;
+    if (panel.contains(e.target) || e.target.closest('#notifBtn')) return;
+    panel.classList.add('hidden');
+  });
+
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+
+  window.addEventListener('load', function () {
+    setTimeout(load, 1500);
+    setTimeout(load, 5000);
+    setInterval(load, 60000);
+  });
+})();
+    async function sendAutomatedResetEmail() {
+  const email = document.getElementById('resetEmailOnly').value.trim();
+  const btn = document.getElementById('resetEmailBtn');
+
+  if (!email) {
+    toast('Please enter your email address.', true);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Sending link...';
+
+  try {
+    // Using window.supabaseClient to ensure it works in any script tag
+    const { error } = await window.supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + '/reset.html',
+    });
+
+    if (error) throw error;
+
+    toast('✅ Reset link sent! Check your email inbox.', false);
+    closeModal('forgotPasswordModal');
+    document.getElementById('resetEmailOnly').value = '';
+  } catch (err) {
+    toast('Failed: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Send Reset Link';
+  }
+}
+window.sendAutomatedResetEmail = sendAutomatedResetEmail;
+</script>
+ <script>
+window.resendConfirmation = async function () {
+  var modal = document.getElementById('confirmEmailModal');
+  var email = (modal && !modal.classList.contains('hidden'))
+    ? document.getElementById('confirmEmailAddr').textContent
+    : document.getElementById('loginEmail').value;
+  email = (email || '').trim();
+  if (!email) { alert('Type your email in the email box first.'); return; }
+  try {
+    var r = await window.supabaseClient.auth.resend({
+      type: 'signup',
+      email: email,
+      options: { emailRedirectTo: 'https://apextaskstudio.space/confirmed.html' }
+    });
+    if (r.error) throw r.error;
+    alert('Confirmation email sent. Check your inbox and spam folder.');
+  } catch (e) {
+    alert('Could not resend: ' + (e && e.message ? e.message : e));
+  }
+};
+</script> 
+  <script>
+(function () {
+  var OK = ['/client-post.html', '/va-jobs.html', '/va-apply.html', '/client-dashboard.html', '/chat.html', '/apex-pro.html', '/language-verify.html','/reviewer-test.html','/escrow.html','/connect.html','/market.html'];
+  var n = new URLSearchParams(location.search).get('next');
+  if (n && OK.indexOf(n) !== -1) localStorage.setItem('apexNext', n + '|' + Date.now());
+
+  window.apexGoNext = function () {
+    var v = localStorage.getItem('apexNext');
+    if (!v) return false;
+    localStorage.removeItem('apexNext');
+    var p = v.split('|');
+    if (OK.indexOf(p[0]) === -1 || Date.now() - Number(p[1]) > 3600000) return false;
+    location.href = p[0];
+    return true;
+  };
+
+  // already logged in? go straight there
+  window.addEventListener('load', async function () {
+    if (!localStorage.getItem('apexNext')) return;
+    try {
+      var s = await window.supabaseClient.auth.getSession();
+      if (s.data.session) window.apexGoNext();
+    } catch (e) {}
+  });
+})();
+</script>
+  <style>
+  .apx-wave { display:flex; align-items:center; justify-content:center; gap:3px; height:64px; margin:22px auto 0; max-width:420px; }
+  .apx-wave i { display:block; width:4px; height:100%; border-radius:4px; background:linear-gradient(180deg,#34d399,#22d3ee); transform:scaleY(.15); animation:apxWave 1.2s ease-in-out infinite; }
+  .apx-wave.paused i { animation-play-state:paused; }
+  @keyframes apxWave { 0%,100% { transform:scaleY(.15); } 50% { transform:scaleY(1); } }
+  @media (prefers-reduced-motion: reduce) { .apx-wave i { animation:none; transform:scaleY(.4); } }
+</style>
+<script>
+(function () {
+  function buildWave(el, n) {
+    if (!el) return;
+    el.innerHTML = '';
+    for (var i = 0; i < n; i++) {
+      var b = document.createElement('i');
+      b.style.height = (25 + 75 * Math.sin(Math.PI * i / (n - 1))) + '%';
+      b.style.animationDuration = (0.7 + Math.random() * 0.9).toFixed(2) + 's';
+      b.style.animationDelay = (-Math.random() * 1.5).toFixed(2) + 's';
+      el.appendChild(b);
+    }
+  }
+  buildWave(document.getElementById('apxWave'), 48);
+  buildWave(document.getElementById('apxDemoWave'), 36);
+
+  window.openHireChooser = function () { document.getElementById('hireChooser').classList.remove('hidden'); };
+  window.closeHireChooser = function () { document.getElementById('hireChooser').classList.add('hidden'); };
+
+  // ----- Try a sample transcription (uses the phone's own voice) -----
+  var SENTENCES = [
+    'The meeting has been moved to Thursday at ten thirty.',
+    'Please send the invoice to the client before Friday.',
+    'Our new office opens next Monday near the main market.'
+  ];
+  var current = '';
+  var wave = document.getElementById('apxDemoWave');
+  var playBtn = document.getElementById('apxPlay');
+  var input = document.getElementById('apxDemoInput');
+  var result = document.getElementById('apxDemoResult');
+  var canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+
+  if (playBtn) {
+    if (!canSpeak) {
+      playBtn.disabled = true;
+      playBtn.textContent = 'Audio not supported on this browser';
+    }
+    playBtn.addEventListener('click', function () {
+      if (!canSpeak) return;
+      if (!current) current = SENTENCES[Math.floor(Math.random() * SENTENCES.length)];
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(current);
+      u.lang = 'en-US'; u.rate = 0.85;
+      u.onstart = function () { wave.classList.remove('paused'); playBtn.textContent = '🔊 Playing...'; };
+      u.onend = u.onerror = function () { wave.classList.add('paused'); playBtn.textContent = '▶ Play again'; };
+      window.speechSynthesis.speak(u);
+    });
+  }
+
+  function words(s) { return s.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean); }
+  function dist(a, b) {
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) d[i] = [i];
+    for (j = 1; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++)
+      for (j = 1; j <= b.length; j++)
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+
+  var checkBtn = document.getElementById('apxCheck');
+  if (checkBtn) checkBtn.addEventListener('click', function () {
+    result.classList.remove('hidden');
+    if (!current) { result.innerHTML = '<span class="text-amber-300">Press play first, then type what you hear.</span>'; return; }
+    var a = words(input.value), b = words(current);
+    if (!a.length) { result.innerHTML = '<span class="text-amber-300">Type what you heard, then tap check.</span>'; return; }
+    var acc = Math.max(0, Math.round(100 * (1 - dist(a, b) / Math.max(a.length, b.length, 1))));
+    var head = acc >= 90 ? '✅ Great ear! ' + acc + '% accurate.' : '👂 ' + acc + '% accurate. Close, listen again next time.';
+    result.innerHTML =
+      '<p class="font-bold ' + (acc >= 90 ? 'text-emerald-300' : 'text-amber-300') + '">' + head + '</p>' +
+      '<p class="text-xs text-slate-300 mt-1">The audio said: “' + current + '”</p>' +
+      '<p class="text-xs text-slate-300 mt-2">Real tasks work the same way and are paid per approved task.</p>' +
+      '<button onclick="landingGo(\'signup\')" class="btn-primary w-full py-2.5 rounded-lg text-sm mt-3">Create a free account to start earning</button>';
+    current = '';
+    input.value = '';
+    playBtn.textContent = '▶ Try another sentence';
+  });
+})();
+</script>
+<script>
+(function () {
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  // sample job buttons: remember where to go after login
+  window.landingGoNext = function (tab, next) {
+    try { localStorage.setItem('apexNext', next + '|' + Date.now()); } catch (e) {}
+    window.landingGo(tab);
+  };
+
+  // latest client jobs on Home
+  async function loadHomeJobs() {
+    var c = window.supabaseClient;
+    var wrap = document.getElementById('homeJobsWrap'), box = document.getElementById('homeJobs');
+    if (!c || !wrap || !box) return;
+    try {
+      var s = await c.auth.getSession();
+      if (!s.data.session) { wrap.classList.add('hidden'); return; }
+      var r = await c.from('client_jobs').select('id,job_title,category,budget,client_name')
+        .eq('status', 'active').order('created_at', { ascending: false }).limit(3);
+      wrap.classList.remove('hidden');
+      if (!r.data || !r.data.length) {
+        box.innerHTML = '<a href="/va-jobs.html" class="glass rounded-2xl p-4 block no-underline text-xs text-emerald-300/70 md:col-span-3">No client jobs right now. Tap to check the job board.</a>';
+        return;
+      }
+      box.innerHTML = r.data.map(function (j) {
+        return '<a href="/va-jobs.html" class="glass rounded-2xl p-4 block no-underline">' +
+          '<span class="badge badge-emerald">' + esc(j.category) + '</span>' +
+          '<p class="text-sm font-bold text-white mt-2">' + esc(j.job_title) + '</p>' +
+          '<p class="text-xs text-emerald-300/70 mt-1">Client: ' + esc(j.client_name) + '</p>' +
+          '<p class="text-sm font-extrabold text-emerald-400 mt-2">' + esc(j.budget) + '</p></a>';
+      }).join('');
+    } catch (e) {}
+  }
+  window.addEventListener('load', function () {
+    setTimeout(loadHomeJobs, 1500);
+    setTimeout(loadHomeJobs, 5000);
+    setInterval(loadHomeJobs, 30000);
+  });
+})();
+// ---- SAMPLE DATASET + LIVE LANGUAGES ----
+// Paste the JSON from /language-review.html (Build sample JSON) over this object when you have real verified samples.
+window.APEX_SAMPLE = {
+  dataset_metadata: {
+    vendor: "Apex Task Studio (apextaskstudio.space)",
+    project_type: "Native_Speaker_Translation_Sample",
+    note: "Illustrative sample, not client data",
+    quality_assurance: { pipeline: "Native speaker review" }
+  },
+  languages: [
+    { language: "Kikuyu", dialect: "", segments: [
+      { english: "Hey, I sent that payment via M-Pesa, but it still has not reflected in the system.",
+        translation: "Nĩatya, ndatũma mbeca ilia na mpesa na ndiraciona kwĩ system." }
+    ] }
+  ]
+};
+
+(function () {
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  function rows() {
+    var out = [];
+    (window.APEX_SAMPLE.languages || []).forEach(function (l) {
+      (l.segments || []).forEach(function (s) {
+        out.push({ language: l.language, dialect: l.dialect || '', english: s.english, translation: s.translation });
+      });
+    });
+    return out;
+  }
+  function renderSample() {
+    var c = document.getElementById('sampleJsonCode');
+    if (c) c.textContent = JSON.stringify(window.APEX_SAMPLE, null, 2);
+    var tb = document.getElementById('sampleTableBody');
+    if (tb) tb.innerHTML = rows().map(function (r) {
+      return '<tr class="border-b border-slate-800"><td class="p-2 whitespace-nowrap">' + esc(r.language) +
+        (r.dialect ? '<br><span class="text-slate-500">' + esc(r.dialect) + '</span>' : '') + '</td>' +
+        '<td class="p-2">' + esc(r.english) + '</td><td class="p-2">' + esc(r.translation) + '</td></tr>';
+    }).join('');
+  }
+
+  window.switchSampleTab = function (tab) {
+    document.getElementById('sampleJsonView').classList.toggle('hidden', tab !== 'json');
+    document.getElementById('sampleTableView').classList.toggle('hidden', tab !== 'table');
+    document.getElementById('tabSampleJson').className = tab === 'json'
+      ? 'px-4 py-2 text-xs font-bold text-white border-b-2 border-emerald-400'
+      : 'px-4 py-2 text-xs font-semibold text-emerald-300/50 hover:text-white';
+    document.getElementById('tabSampleTable').className = tab === 'table'
+      ? 'px-4 py-2 text-xs font-bold text-white border-b-2 border-emerald-400'
+      : 'px-4 py-2 text-xs font-semibold text-emerald-300/50 hover:text-white';
+  };
+
+  function cell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+  window.downloadSample = function (format) {
+    var content, mime;
+    if (format === 'json') {
+      content = JSON.stringify(window.APEX_SAMPLE, null, 2);
+      mime = 'application/json';
+    } else {
+      content = '\ufeff' + 'Language,Dialect,English,Translation\n' +
+        rows().map(function (r) { return [cell(r.language), cell(r.dialect), cell(r.english), cell(r.translation)].join(','); }).join('\n');
+      mime = 'text/csv;charset=utf-8';
+    }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+    a.download = 'apex_sample_dataset.' + format;
+    a.click();
+  };
+
+  var LANGS = ['Kiswahili', 'Kikuyu', 'Dholuo', 'Kalenjin', 'Kamba', 'Luhya', 'Kisii', 'Meru', 'Somali', 'Sheng'];
+  async function loadLangs() {
+    var counts = {};
+    try {
+      var r = await window.supabaseClient.rpc('verified_language_counts');
+      (r.data || []).forEach(function (x) { counts[x.language] = Number(x.speakers); });
+    } catch (e) {}
+    var verified = LANGS.filter(function (l) { return counts[l] > 0; }).length;
+    var el = document.getElementById('hvLangCount');
+    if (el) el.textContent = String(verified);
+    var m = document.getElementById('langMatrix');
+    if (m) m.innerHTML = LANGS.map(function (l) {
+      var n = counts[l] || 0;
+      return '<div class="bg-slate-800/50 p-3 rounded-lg border ' + (n ? 'border-emerald-500/40' : 'border-slate-700') + '">' +
+        '<p class="text-sm font-bold text-white">' + esc(l) + '</p>' +
+        (n ? '<p class="text-[11px] text-emerald-300 mt-1">✔ ' + n + ' verified speaker' + (n === 1 ? '' : 's') + '</p>'
+           : '<p class="text-[11px] text-slate-400 mt-1">Recruiting verified speakers</p>') + '</div>';
+    }).join('');
+  }
+
+  window.addEventListener('load', function () { renderSample(); loadLangs(); });
+})(); 
+</script>  
+    <script type="module" src="/push.js"></script>
+<script src="/holiday.js"></script>    
+</body>
+          </html>

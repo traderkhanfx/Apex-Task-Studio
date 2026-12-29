@@ -55,6 +55,7 @@
     <div class="row" id="logout" style="color:#fca5a5">Log out <span>›</span></div>
   </div>
 </main>
+<script src="/captcha.js"></script>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const db = createClient('https://dwdtvasykhorrvmwmnhb.supabase.co',
@@ -85,6 +86,7 @@ $('sound').checked = localStorage.getItem('apxMute') !== '1';
 $('sound').onchange = () => localStorage.setItem('apxMute', $('sound').checked ? '0' : '1');
 $('words').value = localStorage.getItem('apxHidden') || '';
 $('words').oninput = () => localStorage.setItem('apxHidden', $('words').value);
+window.apxGuard(db);
 $('reset').onclick = async () => {
   const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/reset.html' });
   alert(error ? error.message : 'A reset link was sent to ' + email);

@@ -135,6 +135,128 @@ window.apxGuard(window.supabaseClient);
   50% { opacity: 1; transform: scale(1.2) rotate(5deg); }
   100% { opacity: 1; transform: scale(1) rotate(0deg); }
   }
+  /* ============ ASK KODA POPUP WIDGET ============ */
+.koda-fab {
+  position: fixed;
+  right: 1rem;
+  bottom: 5.75rem;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 1rem 0.65rem 0.75rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #0f172a 0%, #111827 100%);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba(16, 185, 129, 0.25);
+  color: #f8fafc;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.koda-fab:hover {
+  transform: translateY(-2px);
+  border-color: #34d399;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.75), 0 0 26px rgba(16, 185, 129, 0.4);
+}
+.koda-fab-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.koda-popup {
+  position: fixed;
+  right: 1rem;
+  bottom: 5.75rem;
+  z-index: 160;
+  width: min(410px, calc(100vw - 2rem));
+  height: min(600px, calc(100vh - 7rem));
+  background: rgba(11, 17, 30, 0.97);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 1.25rem;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.82);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: kodaPopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes kodaPopIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.koda-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.koda-msg-user {
+  align-self: flex-end;
+  max-width: 84%;
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  color: #041311;
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  padding: 0.6rem 0.85rem;
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+.koda-msg-bot {
+  align-self: flex-start;
+  max-width: 88%;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  padding: 0.65rem 0.85rem;
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+.koda-chip {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.35rem 0.65rem;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: #6ee7b7;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.koda-chip:hover {
+  background: rgba(16, 185, 129, 0.22);
+  color: #ffffff;
+}
+.koda-dots span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: #34d399;
+  animation: kodaBounce 1.2s infinite ease-in-out both;
+}
+.koda-dots span:nth-child(1) { animation-delay: -0.32s; }
+.koda-dots span:nth-child(2) { animation-delay: -0.16s; }
+@keyframes kodaBounce {
+  0%, 80%, 100% { transform: scale(0.4); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
 </style>
 </head>
 <body>

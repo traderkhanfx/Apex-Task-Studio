@@ -389,6 +389,140 @@ function reelFrame(url){
 }
 async function askApexMention(txt){
  try{
+   // ===== RESTORED FEATURES (paste inside your module script) =====
+STORY_EMOJIS.splice(0, STORY_EMOJIS.length, '🔥', '❤️', '😂', '💯', '👏'); // the database allows only these
+
+// the verified seal with its tick
+document.head.insertAdjacentHTML('beforeend', `<style>.vb{width:15px;height:15px;border-radius:0;background:url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#f59e0b" d="M12 1l3 2.2 3.7.1 1.2 3.5 3 2.2-1.1 3.5 1.1 3.5-3 2.2-1.2 3.5-3.7.1L12 23l-3-2.2-3.7-.1-1.2-3.5-3-2.2 1.1-3.5-1.1-3.5 3-2.2 1.2-3.5 3.7-.1z"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')}") center/contain no-repeat}</style>`);
+
+// shrink photos before upload, to save storage
+uploadMedia = async function (bucket, file) {
+  let body = file, ext = 'jpg';
+  try {
+    const pic = await createImageBitmap(file), k = Math.min(1, 1080 / pic.width);
+    const cv = document.createElement('canvas'); cv.width = pic.width * k; cv.height = pic.height * k;
+    cv.getContext('2d').drawImage(pic, 0, 0, cv.width, cv.height);
+    body = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.78)) || file;
+  } catch { ext = (file.name?.split('.').pop() || 'jpg').toLowerCase(); }
+  const path = `${sessionUser.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+  const { error } = await db.storage.from(bucket).upload(path, body, { contentType: body.type || 'image/jpeg' });
+  if (error) throw error;
+  return db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+};
+
+// @apex replies in comments
+askApexMention = async function (text) {
+  const { data } = await db.functions.invoke('apex-ai', { body: { conversation: [{ role: 'user', text }] } });
+  if (!data?.text) showErr(data?.error || 'Apex AI is unavailable right now.');
+  return data?.text || '';
+};
+
+openUserListModal = function (title, uids) {
+  const list = [...new Set(uids)];
+  $('profileBox').innerHTML = `<div class="row" style="justify-content:space-between"><b>${escapeHtml(title)} (${list.length})</b><button class="alt sm" id="closeModal">Close</button></div>` +
+    (list.map(uid => { const p = profileOf(uid); return `<div class="card flex" style="cursor:pointer" data-open="${uid}"><img class="avatar" src="${p.avatar_url || BLANK_AVATAR}"><div class="grow"><b>@${escapeHtml(p.nickname)}</b>${badgeHtml(p)}<div class="muted">${escapeHtml(p.skills || 'Builder')}</div></div></div>`; }).join('') || '<p class="muted">No one yet.</p>');
+  $('profileModal').classList.remove('hide');
+  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+  $('profileBox').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openProfileModal(el.dataset.open));
+};
+
+openProfileModal = async function (uid, tab = 'posts') {
+  try {
+    db.rpc('st_view', { p_owner: uid }).then(() => {});
+    await loadProfilesCache();
+    const p = profileOf(uid), isMe = uid === sessionUser.id;
+    const followers = followsRows.filter(f => f.following_id === uid).map(f => f.follower_id);
+    const following = followsRows.filter(f => f.follower_id === uid).map(f => f.following_id);
+    const [{ data: posts }, { data: likes }] = await Promise.all([
+      db.from('cn_posts').select('*').eq('author_id', uid).order('created_at', { ascending: false }).limit(20),
+      db.from('cn_post_likes').select('post_id').eq('user_id', uid)]);
+    const ids = (likes || []).map(l => l.post_id);
+    const liked = ids.length ? (await db.from('cn_posts').select('*').in('id', ids).order('created_at', { ascending: false })).data || [] : [];
+    $('profileBox').innerHTML = `
+      <div class="row" style="justify-content:space-between">
+        <div class="row"><img class="avatar" style="width:64px;height:64px" src="${p.avatar_url || BLANK_AVATAR}">
+          <div>${p.display_name ? `<b>${escapeHtml(p.display_name)}</b><br>` : ''}<b>@${escapeHtml(p.nickname)}</b>${badgeHtml(p)}<div class="muted">${escapeHtml(p.skills || 'Builder')}</div></div></div>
+        <button class="alt sm" id="closeModal">Close</button>
+      </div>
+      <div class="row" style="margin:10px 0;flex-wrap:wrap">
+        <button class="alt sm" id="pFollowers">${followers.length} Backers</button>
+        <button class="alt sm" id="pFollowing">${following.length} Backing</button>
+        <button class="alt sm" id="pBoosts">${liked.length} Boosts</button>
+      </div>
+      <p style="margin:8px 0;white-space:pre-wrap">${escapeHtml(p.bio || 'No bio yet.')}</p>
+      ${isMe ? `
+        <div class="row"><input id="editNick" value="${escapeHtml(p.nickname)}" maxlength="20"><button class="alt sm" id="renameBtn">Change</button></div>
+        <div class="muted">Once every 30 days. A verified account is reviewed again after a change.</div>
+        <input id="editName" maxlength="40" value="${escapeHtml(p.display_name || '')}" placeholder="Your name (shown on your profile only)">
+        <input id="editSkills" value="${escapeHtml(p.skills || '')}" placeholder="Skills">
+        <textarea id="editBio" placeholder="Your bio">${escapeHtml(p.bio || '')}</textarea>
+        <label class="file-btn">Change photo<input type="file" id="editAvatar" accept="image/*" hidden></label>
+        <button id="saveProfileBtn">Save Profile</button>
+        <a href="/verify.html" style="display:block;margin-top:10px"><span class="vb"></span> Get Apex Verified</a>
+        <div id="switchBox" class="row" style="flex-wrap:wrap;margin-top:8px"></div>` : `
+        <div class="row" style="flex-wrap:wrap">
+          <button id="followBtn" class="${isFollowing(uid) ? 'alt' : ''}">${isFollowing(uid) ? 'Backing' : isFollowedBy(uid) ? 'Back back' : 'Back'}</button>
+          ${isFollowing(uid) ? '<button id="dmFromProfile">Message</button>' : '<span class="muted">Back them to send a message</span>'}
+          <button class="alt sm" id="fakeBtn">Report fake</button>
+        </div>`}
+      <div class="row" style="margin-top:12px"><button class="alt sm" id="tabPosts">Posts (${(posts || []).length})</button><button class="alt sm" id="tabLiked">Boosted (${liked.length})</button></div>
+      <div id="profileList"></div>`;
+
+    const draw = (which) => {
+      const list = which === 'posts' ? posts || [] : liked;
+      $('profileList').innerHTML = list.map(x => `<div class="card">${which === 'posts' ? '' : `<b>@${escapeHtml(profileOf(x.author_id).nickname)}</b>`}<div class="post-body">${renderTags(x.body || '')}</div>${x.image_url ? `<img class="post-img" src="${x.image_url}">` : ''}<div class="muted">${ago(x.created_at)}</div></div>`).join('') || '<p class="muted">Nothing here yet.</p>';
+      $('profileList').querySelectorAll('[data-tag]').forEach(el => el.onclick = (e) => { e.preventDefault(); $('profileModal').classList.add('hide'); setTagFilter(el.dataset.tag); });
+    };
+    draw(tab);
+    $('profileModal').classList.remove('hide');
+    $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+    $('pFollowers').onclick = () => openUserListModal('Backers', followers);
+    $('pFollowing').onclick = () => openUserListModal('Backing', following);
+    $('pBoosts').onclick = $('tabLiked').onclick = () => draw('likes');
+    $('tabPosts').onclick = () => draw('posts');
+
+    if (!isMe) {
+      $('followBtn').onclick = async () => { await toggleFollow(uid); openProfileModal(uid, tab); loadFeed(); };
+      $('dmFromProfile')?.addEventListener('click', () => { $('profileModal').classList.add('hide'); openChat(p.nickname); });
+      $('fakeBtn').onclick = async () => {
+        const why = prompt('Who is this account pretending to be?');
+        if (why) { await rpc('pf_report', { p_user: uid, why }); alert('Thank you. We will check it.'); }
+      };
+      return;
+    }
+    $('renameBtn').onclick = async () => {
+      const nick = $('editNick').value.trim();
+      if (!nick || nick === myNick || !confirm('Change your nickname to @' + nick + '? You cannot change it again for 30 days.')) return;
+      const { error } = await db.rpc('pf_rename', { p: nick });
+      if (error) return alert(error.message);
+      location.reload();
+    };
+    $('saveProfileBtn').onclick = async () => {
+      try {
+        const f = $('editAvatar').files[0];
+        const avatar_url = f ? await uploadMedia('post-media', f) : p.avatar_url || '';
+        const { error } = await db.from('cn_profiles').upsert({ user_id: sessionUser.id, nickname: myNick,
+          display_name: $('editName').value.trim(), bio: $('editBio').value.trim(), skills: $('editSkills').value.trim(),
+          avatar_url, updated_at: new Date().toISOString() });
+        if (error) throw error;
+        await loadProfilesCache(); openProfileModal(uid); loadFeed();
+      } catch (e) { alert(e.message || String(e)); }
+    };
+    $('editAvatar').onchange = () => { if ($('editAvatar').files[0]) alert('Photo chosen. Tap Save Profile.'); };
+    loadMyHubs().then((hubs) => {
+      if (!hubs.length || !$('switchBox')) return;
+      $('switchBox').textContent = 'Switch profile: ';
+      for (const h of [{ id: '', name: '@' + myNick }, ...hubs]) {
+        const b = document.createElement('button'); b.textContent = h.name;
+        b.className = 'sm' + (String(h.id) === (localStorage.getItem('apxAs') || '') ? '' : ' alt');
+        b.onclick = () => { localStorage.setItem('apxAs', h.id); if (h.id) location.href = '/hubs.html?hub=' + h.id; else $('profileModal').classList.add('hide'); };
+        $('switchBox').append(b);
+      }
+    });
+  } catch (e) { showErr(e.message || String(e)); }
+};
+// ===== END OF RESTORED FEATURES =====
+
   const{data:{session}}=await db.auth.getSession();
   const r=await fetch(APEX_FN_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(session?.access_token||SUPABASE_ANON)},body:JSON.stringify({message:txt})});
   const d=await r.json();return d.reply||d.answer||d.text||'';

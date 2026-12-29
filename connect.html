@@ -830,7 +830,7 @@ $('savedBtn').onclick=()=>{
  const wrap=$('devsList');
  try{
   await loadProfilesCache();
-  const[{data:sites,[STRIPPED] Promise.all([
+  const[{data:sites, Promise.all([
    db.from('dev_sites').select('*').order('created_at',{ascending:false}),
    db.from('dev_site_reviews').select('*').order('created_at',{ascending:false})]);
   if(sErr)throw sErr;

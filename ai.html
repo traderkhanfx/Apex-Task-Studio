@@ -25,7 +25,7 @@ button.alt{background:#1f2937;color:#e2e8f0}button:disabled{opacity:.5}
 .top{display:flex;align-items:center;gap:8px}
 .icon{width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:#e2e8f0}
 .icon:hover{background:#1f2937}.icon svg{width:22px;height:22px}
-.top span{flex:1}
+.top .brand{flex:1;text-align:center;font-weight:800;font-size:15px;background:linear-gradient(135deg,#fbbf24,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
 
 /* Drawer */
 #overlay{position:fixed;inset:0;background:#000a;opacity:0;pointer-events:none;transition:.25s;z-index:20}
@@ -47,24 +47,41 @@ button.alt{background:#1f2937;color:#e2e8f0}button:disabled{opacity:.5}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{padding:9px 12px;border-radius:999px;background:#111c2b;border:1px solid #14532d;color:#e2e8f0}
 
+/* ===== Action bar (from screenshot) ===== */
+.actions{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin:-6px 0 0 -4px;animation:up .35s}
+.act{width:34px;height:34px;padding:0;border:0;background:transparent;color:#94a3b8;border-radius:10px;display:grid;place-items:center;cursor:pointer;transition:.15s}
+.act:hover{background:#1f2937;color:#e2e8f0}
+.act.on{color:#34d399}
+.act svg{width:18px;height:18px}
+.act.rf{margin-left:auto}
+.usage{font-size:11px;color:#64748b;margin-left:4px;white-space:nowrap;user-select:none}
+.usage b{color:#94a3b8;font-weight:600}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(16px);background:#0b1220;border:1px solid #14532d;color:#e2e8f0;padding:10px 16px;border-radius:14px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 10px 30px #000a;max-width:86vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
 form{display:flex;gap:6px;align-items:center;background:#0b1220;border:1px solid #14532d;border-radius:22px;padding:6px}
 #text{flex:1;min-width:0;padding:11px;border:0;background:transparent;color:#fff;font-size:16px;outline:0}
+#pasteBtn{background:#1e293b;color:#e2e8f0;border:0;border-radius:99px;padding:8px 12px;cursor:pointer;font-size:13px;flex:none}
 .rec{background:#dc2626!important;color:#fff!important}
 #att{color:#fbbf24;font-size:13px;margin:4px 6px;cursor:pointer}
 .disclaimer{text-align:center;color:#64748b;font-size:11px;padding:8px 4px 2px}
 
-/* Apex loader */
-.apex-load{display:flex;align-items:center;gap:10px;color:#94a3b8}
-.apex-load svg{width:26px;height:26px;animation:spinA 1.4s ease-in-out infinite}
-.apex-load path{stroke-dasharray:60;stroke-dashoffset:60;animation:drawA 1.4s ease-in-out infinite}
-@keyframes drawA{50%{stroke-dashoffset:0}100%{stroke-dashoffset:-60}}
-@keyframes spinA{50%{transform:rotate(180deg) scale(.85)}100%{transform:rotate(360deg)}}
+/* Thinking orb (inside reply bubble) */
+.think{display:flex;align-items:center;gap:12px;color:#94a3b8}
+.orb{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#334155,#0f172a 70%);border:2px solid #fbbf24;box-shadow:0 0 18px rgba(251,191,36,.35);display:inline-flex;align-items:center;justify-content:center;gap:9px;animation:bob 1.6s ease-in-out infinite;flex:none}
+.orb .eye{width:7px;height:12px;border-radius:99px;background:#f1f5f9;animation:look 2.4s ease-in-out infinite,blink 3.2s infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes look{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+@keyframes blink{0%,92%,100%{scale:1 1}95%{scale:1 .1}}
 </style>
 </head>
 <body>
 
 <div id="intro"><div><h1>✨ Apex AI</h1><p>by Apex Task Studio</p></div></div>
 <div id="overlay"></div>
+<div id="toast"></div>
 
 <aside id="drawer">
   <h2>Apex AI</h2><small>apextaskstudio.space</small>
@@ -79,7 +96,8 @@ form{display:flex;gap:6px;align-items:center;background:#0b1220;border:1px solid
   <div class="top">
     <button class="icon" id="menu" aria-label="Menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-    </button><span></span>
+    </button>
+    <span class="brand">Apex AI</span>
     <button class="icon" id="newTop" aria-label="New chat">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
     </button>
@@ -91,6 +109,7 @@ form{display:flex;gap:6px;align-items:center;background:#0b1220;border:1px solid
   <form id="form">
     <button type="button" class="icon" id="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>
     <button type="button" class="icon" id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>
+    <button type="button" id="pasteBtn">Paste</button>
     <input id="text" maxlength="2000" placeholder="Ask Apex AI anything..." autocomplete="off">
     <button id="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </form>
@@ -102,234 +121,245 @@ form{display:flex;gap:6px;align-items:center;background:#0b1220;border:1px solid
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const db=createClient('https://dwdtvasykhorrvmwmnhb.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
 const $=id=>document.getElementById(id);
-let chatId=null,file=null,recorder=null,busy=false,userName='there';
-setTimeout(()=>$('intro').remove(),2500);
+let chatId=null,file=null,recorder=null,busy=false,userName='there',lastReq=null;
+setTimeout(()=>$('intro')?.remove(),2500);
 
+/* ---------- Usage tracking (now shown after the tank icon) ---------- */
+const DAILY_LIMIT=30;
+let usage=JSON.parse(localStorage.getItem('apexUsage')||'{}');
+if(usage.day!==new Date().toDateString())usage={day:new Date().toDateString(),msgs:0,tokens:0};
+const fmtTok=n=>n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':String(n);
+const usageStr=()=>`${usage.msgs}/${DAILY_LIMIT} · ${fmtTok(usage.tokens)} tok`;
+function bumpUsage(inLen,outLen){
+  usage.msgs++;usage.tokens+=Math.ceil(inLen/4)+Math.ceil((outLen||0)/4);
+  localStorage.setItem('apexUsage',JSON.stringify(usage));
+  document.querySelectorAll('.usage').forEach(u=>u.textContent=usageStr());
+}
+function toast(msg){
+  const t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toast._x);toast._x=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ---------- Icons (match the screenshot) ---------- */
+const S='viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const ICONS={
+  copy:`<svg ${S}><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>`,
+  check:`<svg ${S}><path d="M20 6 9 17l-5-5"/></svg>`,
+  up:`<svg ${S}><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>`,
+  down:`<svg ${S}><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>`,
+  speak:`<svg ${S}><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+  share:`<svg ${S}><path d="m14 5 7 7-7 7"/><path d="M21 12H10a6 6 0 0 0-6 6"/></svg>`,
+  tank:`<svg ${S}><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>`,
+  refresh:`<svg ${S}><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>`
+};
+
+/* ---------- Action bar under AI replies ---------- */
+function attachActions(bubbleEl,getText,canRefresh){
+  const bar=document.createElement('div');bar.className='actions';
+  const mk=(svg,label)=>{const b=document.createElement('button');b.type='button';b.className='act';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=svg;bar.append(b);return b;};
+
+  const copy=mk(ICONS.copy,'Copy');
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(getText());
+      copy.innerHTML=ICONS.check;copy.classList.add('on');
+      setTimeout(()=>{copy.innerHTML=ICONS.copy;copy.classList.remove('on')},1400);
+    }catch{toast('Copy not allowed here')}
+  };
+
+  const up=mk(ICONS.up,'Good response'),down=mk(ICONS.down,'Bad response');
+  up.onclick=()=>{up.classList.toggle('on');down.classList.remove('on')};
+  down.onclick=()=>{down.classList.toggle('on');up.classList.remove('on')};
+
+  const sp=mk(ICONS.speak,'Read aloud');
+  let speaking=false;
+  sp.onclick=()=>{
+    if(!('speechSynthesis'in window))return toast('Speech not supported');
+    if(speaking){speechSynthesis.cancel();speaking=false;sp.classList.remove('on');return}
+    const u=new SpeechSynthesisUtterance(getText());u.rate=1.05;
+    u.onend=()=>{speaking=false;sp.classList.remove('on')};
+    speechSynthesis.cancel();speechSynthesis.speak(u);speaking=true;sp.classList.add('on');
+  };
+
+  const sh=mk(ICONS.share,'Share');
+  sh.onclick=async()=>{
+    const t=getText();
+    try{if(navigator.share)await navigator.share({text:t});
+      else{await navigator.clipboard.writeText(t);toast('Copied — paste anywhere to share')}}catch{}
+  };
+
+  const tk=mk(ICONS.tank,'Daily usage');
+  const chip=document.createElement('span');chip.className='usage';chip.textContent=usageStr();
+  tk.onclick=()=>toast(`Today: ${usage.msgs}/${DAILY_LIMIT} messages · ${usage.tokens.toLocaleString()} tokens. Resets at midnight.`);
+  bar.append(tk,chip);
+
+  if(canRefresh){
+    const rf=mk(ICONS.refresh,'Try again');rf.classList.add('rf');
+    rf.onclick=regenerate;
+  }
+  bubbleEl.after(bar);
+}
+
+/* ---------- Core ---------- */
 const drawer=open=>{$('drawer').classList.toggle('open',open);$('overlay').classList.toggle('open',open);if(open)loadHistory()};
 $('menu').onclick=()=>drawer(true);
 $('overlay').onclick=()=>drawer(false);
 
 function bubble(text,mine){
- const d=document.createElement('div');d.className='m'+(mine?' me':'');d.textContent=text;
- $('msgs').append(d);$('msgs').scrollTop=$('msgs').scrollHeight;return d;
+  const d=document.createElement('div');d.className='m'+(mine?' me':'');d.textContent=text;
+  $('msgs').append(d);$('msgs').scrollTop=$('msgs').scrollHeight;return d;
 }
 function attach(f,label){file=f;$('att').textContent=f?label+' attached — tap to remove':''}
 $('att').onclick=()=>attach(null);
 
 function greeting(){
- const h=new Date().getHours();
- if(h>=5&&h<12)return `Good morning, ${userName}. Catching the worm early?`;
- if(h>=12&&h<17)return `Good afternoon, ${userName}. What are we building?`;
- if(h>=17&&h<22)return `Good evening, ${userName}. What’s on your mind?`;
- return `Working late, ${userName}? I’m awake too.`;
+  const h=new Date().getHours();
+  if(h>=5&&h<12)return `Good morning, ${userName}. Catching the worm early?`;
+  if(h>=12&&h<17)return `Good afternoon, ${userName}. What are we building?`;
+  if(h>=17&&h<22)return `Good evening, ${userName}. What’s on your mind?`;
+  return `Working late, ${userName}? I’m awake too.`;
 }
 function fresh(){
- chatId=null;attach(null);drawer(false);$('msgs').replaceChildren();bubble(greeting());
- const chips=document.createElement('div');chips.className='chips';
- ['Help me write something','Explain this simply','Give me business ideas','Help with homework'].forEach(t=>{
-  const c=document.createElement('button');c.className='chip';c.textContent=t;
-  c.onclick=()=>{$('text').value=t;$('text').focus()};chips.append(c);
- });
- $('msgs').append(chips);
+  chatId=null;lastReq=null;attach(null);drawer(false);$('msgs').replaceChildren();bubble(greeting());
+  const chips=document.createElement('div');chips.className='chips';
+  ['Help me write something','Explain this simply','Give me business ideas','Help with homework'].forEach(t=>{
+    const c=document.createElement('button');c.className='chip';c.textContent=t;
+    c.onclick=()=>{$('text').value=t;$('text').focus()};chips.append(c);
+  });
+  $('msgs').append(chips);
 }
 $('newChat').onclick=()=>{if(!busy)fresh()};
 $('newTop').onclick=()=>{if(!busy)fresh()};
 
 async function loadHistory(){
- const {data}=await db.from('ai_chats').select('id,title').order('id',{ascending:false}).limit(50);
- $('history').replaceChildren(...(data||[]).map(c=>{
-  const row=document.createElement('div');row.className='h';
-  const t=document.createElement('span');t.textContent=c.title||'Untitled chat';t.onclick=()=>openChat(c.id);
-  const x=document.createElement('button');x.className='alt';x.textContent='Delete';
-  x.onclick=async()=>{if(!confirm('Delete this chat?'))return;await db.from('ai_chats').delete().eq('id',c.id);row.remove();if(chatId===c.id)fresh()};
-  row.append(t,x);return row;
- }));
- if(!data?.length)$('history').textContent='No saved chats yet.';
+  const {data}=await db.from('ai_chats').select('id,title').order('id',{ascending:false}).limit(50);
+  $('history').replaceChildren(...(data||[]).map(c=>{
+    const row=document.createElement('div');row.className='h';
+    const t=document.createElement('span');t.textContent=c.title||'Untitled chat';t.onclick=()=>openChat(c.id);
+    const x=document.createElement('button');x.className='alt';x.textContent='Delete';
+    x.onclick=async()=>{if(!confirm('Delete this chat?'))return;await db.from('ai_chats').delete().eq('id',c.id);row.remove();if(chatId===c.id)fresh()};
+    row.append(t,x);return row;
+  }));
+  if(!data?.length)$('history').textContent='No saved chats yet.';
 }
 async function openChat(id){
- const {data}=await db.from('ai_messages').select('role,text').eq('chat_id',id).order('id');
- chatId=id;drawer(false);$('msgs').replaceChildren();
- (data||[]).forEach(m=>bubble(m.text,m.role==='user'));
+  const {data}=await db.from('ai_messages').select('role,text').eq('chat_id',id).order('id');
+  chatId=id;lastReq=null;drawer(false);$('msgs').replaceChildren();
+  (data||[]).forEach(m=>{const b=bubble(m.text,m.role==='user');if(m.role!=='user')attachActions(b,()=>m.text,false)});
 }
 
 const base64=blob=>new Promise(done=>{const r=new FileReader();r.onload=()=>done(r.result.split(',')[1]);r.readAsDataURL(blob)});
 $('photo').onclick=()=>$('pick').click();
 $('pick').onchange=async()=>{
- const f=$('pick').files[0];$('pick').value='';if(!f)return;
- try{
-  const img=await createImageBitmap(f),k=Math.min(1,1280/Math.max(img.width,img.height));
-  const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',0.8));
-  attach({mime:'image/jpeg',data:await base64(blob)},'Picture');
- }catch{alert('Could not read that picture.')}
+  const f=$('pick').files[0];$('pick').value='';if(!f)return;
+  try{
+    const img=await createImageBitmap(f),k=Math.min(1,1280/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',0.8));
+    attach({mime:'image/jpeg',data:await base64(blob)},'Picture');
+  }catch{alert('Could not read that picture.')}
 };
 
 async function toWav(blob){
- const ac=new AudioContext();const src=await ac.decodeAudioData(await blob.arrayBuffer());ac.close();
- const off=new OfflineAudioContext(1,Math.ceil(src.duration*16000),16000);
- const n=off.createBufferSource();n.buffer=src;n.connect(off.destination);n.start();
- const pcm=(await off.startRendering()).getChannelData(0);
- const v=new DataView(new ArrayBuffer(44+pcm.length*2));
- const str=(o,s)=>[...s].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
- str(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);str(8,'WAVEfmt ');
- v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
- v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
- str(36,'data');v.setUint32(40,pcm.length*2,true);
- pcm.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));
- return new Blob([v],{type:'audio/wav'});
+  const ac=new AudioContext();const src=await ac.decodeAudioData(await blob.arrayBuffer());ac.close();
+  const off=new OfflineAudioContext(1,Math.ceil(src.duration*16000),16000);
+  const n=off.createBufferSource();n.buffer=src;n.connect(off.destination);n.start();
+  const pcm=(await off.startRendering()).getChannelData(0);
+  const v=new DataView(new ArrayBuffer(44+pcm.length*2));
+  const str=(o,s)=>[...s].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
+  str(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);str(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  str(36,'data');v.setUint32(40,pcm.length*2,true);
+  pcm.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));
+  return new Blob([v],{type:'audio/wav'});
 }
 $('mic').onclick=async()=>{
- if(recorder)return recorder.stop();
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const chunks=[],rec=new MediaRecorder(stream);
-  rec.ondataavailable=e=>chunks.push(e.data);
-  const timer=setTimeout(()=>rec.state==='recording'&&rec.stop(),60000);
-  rec.onstop=async()=>{
-   clearTimeout(timer);recorder=null;$('mic').classList.remove('rec');
-   stream.getTracks().forEach(t=>t.stop());
-   try{attach({mime:'audio/wav',data:await base64(await toWav(new Blob(chunks,{type:rec.mimeType})))},'Voice message')}
-   catch{alert('Could not process the recording.')}
-  };
-  rec.start();recorder=rec;$('mic').classList.add('rec');
-  $('att').textContent='Recording… tap mic again to stop';
- }catch{alert('Allow the microphone to record.')}
+  if(recorder)return recorder.stop();
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const chunks=[],rec=new MediaRecorder(stream);
+    rec.ondataavailable=e=>chunks.push(e.data);
+    const timer=setTimeout(()=>rec.state==='recording'&&rec.stop(),60000);
+    rec.onstop=async()=>{
+      clearTimeout(timer);recorder=null;$('mic').classList.remove('rec');
+      stream.getTracks().forEach(t=>t.stop());
+      try{attach({mime:'audio/wav',data:await base64(await toWav(new Blob(chunks,{type:rec.mimeType})))},'Voice message')}
+      catch{alert('Could not process the recording.')}
+    };
+    rec.start();recorder=rec;$('mic').classList.add('rec');
+    $('att').textContent='Recording… tap mic again to stop';
+  }catch{alert('Allow the microphone to record.')}
 };
 
+async function ask(text,sent){
+  const wait=bubble('');
+  const words=['Thinking…','Working on it…','Writing…','Almost there…'];let wi=0;
+  const show=()=>wait.innerHTML=`<span class="think"><span class="orb"><span class="eye"></span><span class="eye"></span></span><span>${words[wi++%words.length]}</span></span>`;
+  show();const rot=setInterval(show,1600);
+  $('text').value='';attach(null);
+
+  const {data,error}=await db.functions.invoke('apex-ai',{body:{chat_id:chatId,text,file:sent}});
+  clearInterval(rot);
+
+  if(data?.text){
+    chatId=data.chat_id;wait.textContent=data.text;
+    bumpUsage((text||'').length,(data.text||'').length);
+    attachActions(wait,()=>data.text,true);
+  }else{
+    wait.textContent=data?.error||(error?'Could not reach Apex AI.':'No reply.');
+    $('text').value=text;if(sent)attach(sent,sent.mime==='audio/wav'?'Voice message':'Picture');
+  }
+  $('msgs').scrollTop=$('msgs').scrollHeight;
+}
+
 $('form').onsubmit=async e=>{
- e.preventDefault();
- const text=$('text').value.trim();
- if(busy||recorder||(!text&&!file))return;
- busy=true;$('send').disabled=true;document.querySelector('.chips')?.remove();
- const sent=file,label=sent?(sent.mime==='audio/wav'?'Voice message ':'Picture '):'';
- const mine=bubble(label+text,true),wait=bubble('',false);
- const words=['Thinking...','Working on it...','Writing...','Almost there...'];
- let wi=0;
- const show=()=>wait.innerHTML=`<span class="apex-load"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 L21 20 L3 20 Z" stroke="#34d399" stroke-width="2.5" stroke-linejoin="round"/></svg>${words[wi++%words.length]}</span>`;
- show();const rot=setInterval(show,1600);
- $('text').value='';attach(null);
- const {data,error}=await db.functions.invoke('apex-ai',{body:{chat_id:chatId,text,file:sent}});
- clearInterval(rot);
- if(data?.text){chatId=data.chat_id;wait.textContent=data.text}
- else{wait.textContent=data?.error||(error?'Could not reach Apex AI.':'No reply.');$('text').value=text;if(sent)attach(sent,label.trim());mine.remove()}
- $('msgs').scrollTop=$('msgs').scrollHeight;
- busy=false;$('send').disabled=false;$('text').focus();
+  e.preventDefault();
+  const text=$('text').value.trim();
+  if(busy||recorder||(!text&&!file))return;
+  busy=true;$('send').disabled=true;document.querySelector('.chips')?.remove();
+  const sent=file,label=sent?(sent.mime==='audio/wav'?'Voice message ':'Picture '):'';
+  bubble(label+text,true);
+  lastReq={text,file:sent};
+  await ask(text,sent);
+  busy=false;$('send').disabled=false;$('text').focus();
+};
+
+async function regenerate(){
+  if(busy||!lastReq)return;
+  const last=[...document.querySelectorAll('.m:not(.me)')].pop();
+  if(!last)return;
+  busy=true;$('send').disabled=true;
+  const bar=last.nextElementSibling?.classList.contains('actions')?last.nextElementSibling:null;
+  last.remove();bar?.remove();
+  await ask(lastReq.text,lastReq.file);
+  busy=false;$('send').disabled=false;
+}
+
+$('pasteBtn').onclick=async()=>{
+  try{$('text').value+=await navigator.clipboard.readText();$('text').focus()}
+  catch{toast('Long-press the box and tap Paste')}
 };
 
 $('plus').onclick=async()=>{
- const {data:plan}=await db.from('ai_plans').select('until').gt('until',new Date().toISOString()).limit(1);
- const active=plan?.[0]?'Your Plus is active until '+new Date(plan[0].until).toLocaleDateString()+'. Paying again adds 60 days.\n\n':'';
- const phone=prompt(active+'Apex AI Plus: 50 messages a day for 60 days, KSh 550.\nEnter your M-Pesa number:');
- if(!phone)return;
- $('plus').disabled=true;
- const {data,error}=await db.functions.invoke('ai-pay',{body:{phone}});
- $('plus').disabled=false;
- alert(data?.ok?'Check your phone and enter your M-Pesa PIN.':data?.error||error?.message||'Payment failed.');
+  const {data:plan}=await db.from('ai_plans').select('until').gt('until',new Date().toISOString()).limit(1);
+  const active=plan?.[0]?'Your Plus is active until '+new Date(plan[0].until).toLocaleDateString()+'. Paying again adds 60 days.\n\n':'';
+  const phone=prompt(active+'Apex AI Plus: 50 messages a day for 60 days, KSh 550.\nEnter your M-Pesa number:');
+  if(!phone)return;
+  $('plus').disabled=true;
+  const {data,error}=await db.functions.invoke('ai-pay',{body:{phone}});
+  $('plus').disabled=false;
+  alert(data?.ok?'Check your phone and enter your M-Pesa PIN.':data?.error||error?.message||'Payment failed.');
 };
 
 const {data:{session}}=await db.auth.getSession();
 if(!session)location.href='/index.html?login=true&next=/connect.html';
 else{
- const u=session.user;
- userName=u.user_metadata?.full_name?.split(' ')[0]||u.user_metadata?.name?.split(' ')[0]||u.email?.split('@')[0]||'there';
- userName=userName[0].toUpperCase()+userName.slice(1);
- fresh();
+  const u=session.user;
+  userName=u.user_metadata?.full_name?.split(' ')[0]||u.user_metadata?.name?.split(' ')[0]||u.email?.split('@')[0]||'there';
+  userName=userName[0].toUpperCase()+userName.slice(1);
+  fresh();
 }
 </script>
-<style>
-#usageBar{position:sticky;top:0;z-index:50;padding:6px 12px;font-size:12px;color:#94a3b8;background:rgba(7,11,18,.85);backdrop-filter:blur(8px)}
-#usageTrack{height:4px;background:#1e293b;border-radius:99px;margin-top:4px;overflow:hidden}
-#usageFill{height:100%;width:0;background:linear-gradient(90deg,#34d399,#fbbf24);transition:width .4s}
-.copyBtn{display:block;margin-top:6px;background:none;border:0;color:#94a3b8;font-size:12px;cursor:pointer;padding:2px 0}
-#pasteBtn{background:#1e293b;color:#e2e8f0;border:0;border-radius:99px;padding:8px 12px;cursor:pointer}
-#orbWrap{display:none;flex-direction:column;align-items:center;gap:8px;padding:18px;color:#94a3b8;font-size:13px}
-#orb{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#334155,#0f172a 70%);border:2px solid #fbbf24;box-shadow:0 0 24px rgba(251,191,36,.35);display:flex;align-items:center;justify-content:center;gap:14px;animation:bob 1.6s ease-in-out infinite}
-.eye{width:10px;height:16px;border-radius:99px;background:#f1f5f9;animation:look 2.4s ease-in-out infinite,blink 3.2s infinite}
-@keyframes bob{50%{transform:translateY(-6px)}}
-@keyframes look{0%,100%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
-@keyframes blink{0%,92%,100%{scale:1 1}95%{scale:1 .1}}
-</style>
-
-<div id="usageBar"><span id="usageText"></span><div id="usageTrack"><div id="usageFill"></div></div></div>
-<div id="orbWrap"><div id="orb"><span class="eye"></span><span class="eye"></span></div><span id="orbText">Thinking…</span></div>
-
-<script>
-const DAILY_LIMIT=30; // change to your real limit
-const today=new Date().toDateString();
-let usage=JSON.parse(localStorage.getItem('apexUsage')||'{}');
-if(usage.day!==today)usage={day:today,msgs:0,tokens:0};
-
-function drawUsage(){
-  localStorage.setItem('apexUsage',JSON.stringify(usage));
-  document.getElementById('usageText').textContent=
-    `${usage.msgs}/${DAILY_LIMIT} messages today · ~${usage.tokens.toLocaleString()} tokens used`;
-  document.getElementById('usageFill').style.width=
-    Math.min(100,usage.msgs/DAILY_LIMIT*100)+'%';
-}
-drawUsage();
-document.body.prepend(document.getElementById('usageBar'));
-
-const input=document.querySelector('textarea,input[type="text"]');
-const form=input?.closest('form')||document.querySelector('form');
-const msgs=document.getElementById('msgs')||document.body;
-
-// Paste button
-if(input){
-  const paste=document.createElement('button');
-  paste.type='button';paste.id='pasteBtn';paste.textContent='Paste';
-  paste.onclick=async()=>{
-    try{input.value+=await navigator.clipboard.readText();input.focus()}
-    catch{alert('Long-press the box and tap Paste')}
-  };
-  input.before(paste);
-}
-
-// Copy buttons on every new bubble
-new MutationObserver(()=>{
-  msgs.querySelectorAll(':scope > *').forEach(b=>{
-    if(b.dataset.copy||!b.textContent.trim())return;
-    b.dataset.copy=1;
-    const btn=document.createElement('button');
-    btn.className='copyBtn';btn.textContent='⧉ Copy';
-    btn.onclick=async()=>{
-      await navigator.clipboard.writeText(b.innerText.replace('⧉ Copy','').trim());
-      btn.textContent='✓ Copied';setTimeout(()=>btn.textContent='⧉ Copy',1500);
-    };
-    b.append(btn);
-  });
-}).observe(msgs,{childList:true});
-
-// Orb + counting on send
-let orbTimer,wordTimer;
-form?.addEventListener('submit',()=>{
-  const sent=input?.value||'';
-  usage.msgs++;
-  usage.tokens+=Math.ceil(sent.length/4);
-  drawUsage();
-
-  const before=msgs.children.length;
-  orbTimer=setTimeout(()=>{
-    const wrap=document.getElementById('orbWrap');
-    msgs.append(wrap);wrap.style.display='flex';
-    wrap.scrollIntoView({behavior:'smooth'});
-    const words=['Thinking…','Working on it…','Almost there…'];let i=0;
-    wordTimer=setInterval(()=>document.getElementById('orbText').textContent=words[++i%3],2200);
-  },2500);
-
-  const done=new MutationObserver(()=>{
-    if(msgs.children.length>before+1){ // your msg + Apex reply
-      clearTimeout(orbTimer);clearInterval(wordTimer);
-      document.getElementById('orbWrap').style.display='none';
-      const reply=msgs.lastElementChild?.innerText||'';
-      usage.tokens+=Math.ceil(reply.length/4);drawUsage();
-      done.disconnect();
-    }
-  });
-  done.observe(msgs,{childList:true});
-  setTimeout(()=>{clearTimeout(orbTimer);clearInterval(wordTimer);
-    document.getElementById('orbWrap').style.display='none';done.disconnect()},120000);
-});
-</script>  
 </body>
 </html>

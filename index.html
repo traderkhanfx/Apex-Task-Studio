@@ -3928,7 +3928,181 @@ window.APEX_SAMPLE = {
   window.addEventListener('load', function () { renderSample(); loadLangs(); });
 })(); 
 </script>  
+    <!-- ============ ASK KODA FLOATING LAUNCHER & POPUP ============ -->
+<button id="kodaFabBtn" onclick="openKodaPopup()" class="koda-fab" aria-label="Ask Koda">
+  <span class="koda-fab-icon">
+    <svg width="18" height="18" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 4L30 11V25L18 32L6 25V11L18 4Z" stroke="#041311" stroke-width="2.6" fill="rgba(255,255,255,0.25)"/>
+      <path d="M13 12V24M13 18L22 12M16.5 16L23 24" stroke="#041311" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </span>
+  <span>Ask Koda</span>
+</button>
+
+<div id="kodaPopup" class="koda-popup hidden" role="dialog" aria-label="Ask Koda AI Assistant">
+  <!-- Header -->
+  <div class="flex items-center justify-between px-4 py-3 border-b border-emerald-500/20" style="background: rgba(15, 23, 42, 0.95);">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);">
+        <svg width="20" height="20" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 4L30 11V25L18 32L6 25V11L18 4Z" stroke="#041311" stroke-width="2.5" fill="rgba(255,255,255,0.2)"/>
+          <path d="M13 12V24M13 18L22 12M16.5 16L23 24" stroke="#041311" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <h3 class="text-sm font-extrabold text-white leading-none">Koda</h3>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Apex AI</span>
+        </div>
+        <p class="text-[11px] text-emerald-300/65 mt-0.5">Tasks, M-Pesa payouts &amp; work help</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button onclick="clearKodaChat()" title="Clear chat" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800">Clear</button>
+      <button onclick="closeKodaPopup()" aria-label="Close Koda" class="text-emerald-300 hover:text-white text-2xl leading-none px-1">&times;</button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div id="kodaMessages" class="koda-messages"></div>
+
+  <!-- Quick Prompts -->
+  <div class="px-3 py-2 border-t border-emerald-500/15 flex gap-1.5 overflow-x-auto" style="scrollbar-width: none;">
+    <button type="button" onclick="sendKodaPrompt('How do I withdraw my earnings via M-Pesa?')" class="koda-chip">💸 M-Pesa payout</button>
+    <button type="button" onclick="sendKodaPrompt('How do I pass a transcription or annotation task?')" class="koda-chip">🎧 Task tips</button>
+    <button type="button" onclick="sendKodaPrompt('How does the referral commission work?')" class="koda-chip">🤝 Referrals</button>
+    <button type="button" onclick="sendKodaPrompt('How do I become a certified VA or verify my language?')" class="koda-chip">🗣️ Verify skills</button>
+  </div>
+
+  <!-- Input Bar -->
+  <form id="kodaForm" class="p-3 border-t border-emerald-500/20 flex items-center gap-2" style="background: rgba(10, 15, 26, 0.95);">
+    <input id="kodaInput" type="text" placeholder="Ask Koda anything..." autocomplete="off" class="input-field !py-2.5 !px-3.5 text-xs flex-1" />
+    <button id="kodaSendBtn" type="submit" class="btn-primary px-4 py-2.5 rounded-lg text-xs font-bold shrink-0">Send</button>
+  </form>
+</div>
+
     <script type="module" src="/push.js"></script>
-<script src="/holiday.js"></script>    
+<script src="/holiday.js"></script>  
+    <script>
+(function () {
+  const KODA_KEY = 'apexKodaHistory';
+  const popup = document.getElementById('kodaPopup');
+  const fab = document.getElementById('kodaFabBtn');
+  const box = document.getElementById('kodaMessages');
+  const form = document.getElementById('kodaForm');
+  const input = document.getElementById('kodaInput');
+  const sendBtn = document.getElementById('kodaSendBtn');
+
+  let history = [];
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KODA_KEY) || '[]');
+    if (Array.isArray(saved)) history = saved;
+  } catch (e) {}
+
+  function saveHistory() {
+    try { sessionStorage.setItem(KODA_KEY, JSON.stringify(history.slice(-20))); } catch (e) {}
+  }
+
+  function renderMessages() {
+    if (!box) return;
+    if (!history.length) {
+      const firstName = (window.ApexBridge && window.ApexBridge.profile && window.ApexBridge.profile.full_name)
+        ? window.ApexBridge.profile.full_name.trim().split(/\s+/)[0]
+        : 'there';
+      box.innerHTML =
+        '<div class="koda-msg-bot">👋 Hey ' + firstName + '! I\'m <b>Koda</b>, your Apex Task Studio assistant.\n\nAsk me how tasks are reviewed, how M-Pesa withdrawals work, or paste a tricky prompt and I\'ll help you structure a clean submission.</div>';
+      return;
+    }
+    box.innerHTML = history.map(function (m) {
+      const cls = m.role === 'user' ? 'koda-msg-user' : 'koda-msg-bot';
+      const safe = String(m.content || '').replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+      return '<div class="' + cls + '">' + safe + '</div>';
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  window.openKodaPopup = function () {
+    popup.classList.remove('hidden');
+    fab.classList.add('hidden');
+    renderMessages();
+    setTimeout(function () { input && input.focus(); }, 60);
+  };
+
+  window.closeKodaPopup = function () {
+    popup.classList.add('hidden');
+    fab.classList.remove('hidden');
+  };
+
+  window.clearKodaChat = function () {
+    history = [];
+    saveHistory();
+    renderMessages();
+  };
+
+  window.sendKodaPrompt = function (text) {
+    if (!text) return;
+    input.value = text;
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+  };
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const text = (input.value || '').trim();
+    if (!text || sendBtn.disabled) return;
+
+    history.push({ role: 'user', content: text });
+    saveHistory();
+    input.value = '';
+    renderMessages();
+
+    const typing = document.createElement('div');
+    typing.className = 'koda-msg-bot koda-dots';
+    typing.innerHTML = '<span></span><span></span><span></span>';
+    box.appendChild(typing);
+    box.scrollTop = box.scrollHeight;
+
+    sendBtn.disabled = true;
+    sendBtn.textContent = '...';
+
+    try {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase client not ready');
+
+      const p = (window.ApexBridge && window.ApexBridge.profile) || {};
+      const { data, error } = await client.functions.invoke('apex-ai', {
+        body: {
+          message: text,
+          messages: history.slice(-10),
+          user: {
+            name: p.full_name || '',
+            email: p.email || ''
+          }
+        }
+      });
+
+      if (error) throw error;
+      const reply = (data && (data.reply || data.response || data.text || data.message)) || 'I received your message, please try again in a moment.';
+      typing.remove();
+      history.push({ role: 'assistant', content: reply });
+      saveHistory();
+      renderMessages();
+    } catch (err) {
+      typing.remove();
+      history.push({
+        role: 'assistant',
+        content: '⚠️ Could not reach Koda right now (' + (err.message || 'network error') + '). Please try again.'
+      });
+      saveHistory();
+      renderMessages();
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send';
+    }
+  });
+})();
+</script>
+
 </body>
           </html>

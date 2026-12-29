@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Automations - Koda</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f1f5f9;font-family:Inter,system-ui,sans-serif;min-height:100dvh;background:radial-gradient(600px 400px at 20% 0%,#064e3b55,transparent),radial-gradient(600px 400px at 90% 10%,#f59e0b33,transparent),#070b12}
+.hide{display:none!important}
+button{font-family:inherit;cursor:pointer}
+main{max-width:760px;margin:auto;padding:12px;min-height:100dvh}
+a{color:#34d399;text-decoration:none}
+
+/* Top bar */
+.top{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:10;background:linear-gradient(#070b12 70%,transparent);padding:6px 0 10px}
+.icon{width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:#e2e8f0;cursor:pointer;border:0}
+.icon:hover{background:#1f2937}.icon svg{width:22px;height:22px}
+.top .brand{flex:1;text-align:center;font-weight:800;font-size:16px;background:linear-gradient(135deg,#fbbf24,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Hero — floating icons like the reference */
+.hero{text-align:center;padding:26px 12px 8px}
+.floaty{position:relative;height:150px;margin-bottom:4px}
+.fi{position:absolute;left:50%;top:50%;width:64px;height:64px;border-radius:22px;border:1px solid #ffffff1c;display:grid;place-items:center;background:linear-gradient(160deg,#0f172a,#0b1220);box-shadow:0 14px 34px #0008,0 0 24px #10b98122;animation:float 5s ease-in-out infinite}
+.fi svg{width:30px;height:30px;color:#34d399}
+.fi.f1{margin-left:-78px;margin-top:8px;transform:rotate(-9deg);animation-delay:0s}
+.fi.f2{margin-left:-10px;margin-top:-46px;animation-delay:.7s}
+.fi.f3{margin-left:38px;margin-top:-4px;transform:rotate(8deg);animation-delay:1.3s}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -11px}}
+.hero h1{margin:6px 0 8px;font-size:34px;font-weight:800;letter-spacing:.3px;background:linear-gradient(135deg,#f1f5f9,#94a3b8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0 auto 18px;max-width:460px;color:#94a3b8;line-height:1.55;font-size:15px}
+.create{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border:0;border-radius:999px;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800;font-size:15px;box-shadow:0 10px 30px #10b98133}
+.create svg{width:18px;height:18px}
+
+/* Section titles */
+h2.sec{margin:30px 4px 12px;font-size:15px;font-weight:800;color:#e2e8f0;display:flex;align-items:center;gap:8px}
+h2.sec small{color:#64748b;font-weight:500}
+
+/* Templates grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{position:relative;text-align:left;background:#0b1220cc;border:1px solid #14532d88;border-radius:18px;padding:16px;cursor:pointer;transition:.18s;overflow:hidden;color:#f1f5f9}
+.card:hover{border-color:#10b981;transform:translateY(-2px);box-shadow:0 14px 34px #0009}
+.card .ic{width:40px;height:40px;border-radius:13px;background:#064e3b44;border:1px solid #14532d;display:grid;place-items:center;margin-bottom:12px}
+.card .ic svg{width:20px;height:20px;color:#34d399}
+.card b{display:block;font-size:15px;margin-bottom:5px}
+.card p{margin:0;color:#94a3b8;font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .go{position:absolute;top:14px;right:14px;color:#34d399;opacity:0;transition:.18s}
+.card:hover .go{opacity:1}
+.card.feat::after{content:"POPULAR";position:absolute;top:13px;right:14px;font-size:9px;letter-spacing:1px;font-weight:800;color:#fbbf24;border:1px solid #fbbf2455;border-radius:99px;padding:3px 7px;background:#fbbf2412}
+.card.feat:hover::after{opacity:0}
+
+/* My automations */
+.auto{display:flex;align-items:center;gap:12px;background:#111c2b;border:1px solid #ffffff14;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.auto .st{width:38px;height:38px;flex:none;border-radius:12px;background:#064e3b44;border:1px solid #14532d;display:grid;place-items:center}
+.auto .st svg{width:18px;height:18px;color:#34d399}
+.auto .mid{flex:1;min-width:0}
+.auto .mid b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auto .mid small{color:#64748b;font-size:12px}
+.auto .runs{margin-left:auto;font-size:11px;color:#94a3b8;background:#0b1220;border:1px solid #14532d;border-radius:99px;padding:5px 9px;white-space:nowrap;flex:none}
+.empty{color:#64748b;text-align:center;font-size:13px;padding:18px;border:1px dashed #14532d;border-radius:14px}
+.switch{position:relative;width:40px;height:22px;flex:none;background:#1f2937;border-radius:99px;border:1px solid #334155;transition:.2s;padding:0}
+.switch.on{background:#065f46;border-color:#10b981}
+.switch i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#94a3b8;transition:.2s}
+.switch.on i{left:20px;background:#34d399}
+.del{background:transparent;border:0;color:#64748b;padding:6px;border-radius:9px}
+.del:hover{background:#7f1d1d33;color:#f87171}
+.del svg{width:17px;height:17px}
+
+/* Modal */
+#ov{position:fixed;inset:0;background:#000a;opacity:0;pointer-events:none;transition:.22s;z-index:40}
+#ov.open{opacity:1;pointer-events:auto}
+#md{position:fixed;inset:0;z-index:41;display:grid;place-items:end center;pointer-events:none}
+#sheet{width:100%;max-width:560px;background:#0b1220;border:1px solid #14532d;border-top-left-radius:24px;border-top-right-radius:24px;padding:18px 18px 24px;transform:translateY(105%);transition:.28s ease;max-height:88dvh;overflow-y:auto;pointer-events:auto}
+@media(min-width:600px){#md{place-items:center}#sheet{border-radius:24px;transform:translateY(24px) scale(.97);opacity:0;max-width:520px}}
+#ov.open~#md #sheet,#md.open #sheet{transform:none;opacity:1}
+#sheet h3{margin:2px 0 2px;font-size:20px;background:linear-gradient(135deg,#fbbf24,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+#sheet .sub{color:#64748b;font-size:13px;margin:0 0 14px}
+.grab{width:40px;height:4px;border-radius:99px;background:#334155;margin:0 auto 14px}
+label{display:block;font-size:12px;color:#94a3b8;margin:12px 0 5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+input,select,textarea{width:100%;background:#111c2b;border:1px solid #ffffff1a;border-radius:12px;color:#f1f5f9;padding:11px 12px;font-size:15px;font-family:inherit;outline:0}
+input:focus,select:focus,textarea:focus{border-color:#10b981}
+textarea{min-height:90px;resize:vertical;line-height:1.5}
+.row{display:flex;gap:10px}
+.row>div{flex:1}
+.save{width:100%;margin-top:18px;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800;font-size:15px}
+.ghost{width:100%;margin-top:8px;padding:11px;border-radius:14px;background:#1f2937;color:#e2e8f0;border:0;font-weight:700}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(16px);background:#0b1220;border:1px solid #14532d;color:#e2e8f0;padding:10px 16px;border-radius:14px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 10px 30px #000a;max-width:86vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.note{margin:18px 4px;color:#475569;font-size:12px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div id="ov"></div>
+<div id="toast"></div>
+
+<main>
+  <div class="top">
+    <a class="icon" href="/connect.html" aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <span class="brand">Automations</span>
+    <button class="icon" id="plusTop" aria-label="New automation">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+
+  <div class="hero">
+    <div class="floaty">
+      <span class="fi f1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+      <span class="fi f2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 9h18M9 14l2 2 4-4"/></svg></span>
+      <span class="fi f3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M8 15h3"/></svg></span>
+    </div>
+    <h1>Set it and forget it</h1>
+    <p>Automate work on a schedule or when conditions are met, and stay hands-off. Koda runs it for you and saves the result to your chats.</p>
+    <button class="create" id="plusHero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Create new</button>
+  </div>
+
+  <h2 class="sec">My automations <small id="autoCount"></small></h2>
+  <div id="mine"></div>
+
+  <h2 class="sec">Templates</h2>
+  <div class="grid" id="grid"></div>
+
+  <p class="note">Automations run in the cloud on your schedule and drop results straight into Koda chats.<br>Built by Apex Task Studio · apex task studio</p>
+</main>
+
+<div id="md"><div id="sheet">
+  <div class="grab"></div>
+  <h3 id="mTitle">New automation</h3>
+  <p class="sub" id="mSub">Koda will run this for you on a schedule.</p>
+  <label>Automation name</label>
+  <input id="fName" maxlength="60" placeholder="e.g. Morning research digest">
+  <label>Instruction — what should Koda do each run?</label>
+  <textarea id="fPrompt" maxlength="1500" placeholder="e.g. Find 3 new papers on renewable energy published this week and summarise them."></textarea>
+  <div class="row">
+    <div>
+      <label>Repeats</label>
+      <select id="fFreq">
+        <option value="daily">Every day</option>
+        <option value="weekdays">Weekdays</option>
+        <option value="weekly">Every week</option>
+        <option value="monthly">Every month</option>
+      </select>
+    </div>
+    <div>
+      <label>At (your time)</label>
+      <input id="fTime" type="time" value="08:00">
+    </div>
+  </div>
+  <button class="save" id="saveBtn">Save automation</button>
+  <button class="ghost" id="cancelBtn">Cancel</button>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._x);toast._x=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ---------- Templates ---------- */
+const TPL=[
+ {n:'Academic research monitor',d:'Keep track of new research and developments in your field of study.',p:'Search for new research and developments in my field (ask me which field on first run) and summarise the 3 most important items.',ic:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>'},
+ {n:'Study schedule organiser',d:'Organise your study schedule and upcoming deadlines.',p:'Review my upcoming deadlines and build a realistic study schedule for the coming week, broken into daily blocks.',ic:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 9h18M8 14h3M8 17h6"/>'},
+ {n:'Research note summariser',d:'Summarise long articles or research papers into concise notes.',p:'Take the article or paper I send you and summarise it into concise bullet-point notes with key quotes and citations.',feat:1},
+ {n:'Organisation mention tracker',d:'Track mentions of specific groups or organisations in the news.',p:'Search today\'s news for mentions of the organisations I care about and give me a short digest with links.',ic:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>'},
+ {n:'Study quiz generator',d:'Create practice questions to test your knowledge on a topic.',p:'Generate 10 practice quiz questions on the topic I specify, with answers hidden at the bottom so I can self-test first.'},
+ {n:'Resource finder',d:'Find relevant resources for your current research projects.',p:'Find 5 high-quality resources (papers, datasets, tools) relevant to my current research project and explain why each is useful.'},
+ {n:'Essay outline builder',d:'Break your essay topic into a clear, structured outline.',p:'Turn my essay topic into a detailed outline with sections, key arguments, and sources to look up.',ic:'<path d="M4 6h16M4 12h16M4 18h10"/>'},
+ {n:'Interest trend alert',d:'Get alerted when topics you follow start trending.',p:'Check whether the topics I follow are trending today and alert me with a short summary of what changed.',ic:'<path d="m3 17 6-6 4 4 7-7"/><path d="M14 8h7v7"/>'}
+];
+$('grid').innerHTML=TPL.map((t,i)=>`
+ <button class="card${t.feat?' feat':''}" data-i="${i}">
+   <span class="go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+   <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t.ic||'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'}</svg></span>
+   <b>${t.n}</b><p>${t.d}</p>
+ </button>`).join('');
+
+/* ---------- My automations (localStorage) ---------- */
+const KEY='kodaAutomations';
+let mine=JSON.parse(localStorage.getItem(KEY)||'[]');
+const save=()=>localStorage.setItem(KEY,JSON.stringify(mine));
+
+const FREQ={daily:'Daily',weekdays:'Weekdays',weekly:'Weekly',monthly:'Monthly'};
+function renderMine(){
+  $('autoCount').textContent=mine.length?`(${mine.length})`:'';
+  if(!mine.length){$('mine').innerHTML='<div class="empty">No automations yet — pick a template below or create your own.</div>';return}
+  $('mine').innerHTML=mine.map((a,i)=>`
+   <div class="auto">
+     <span class="st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+     <span class="mid"><b>${a.n}</b><small>${(a.p||'').slice(0,60)}${(a.p||'').length>60?'…':''}</small></span>
+     <span class="runs">${FREQ[a.f]||'Daily'} · ${a.t||'08:00'}</span>
+     <button class="switch${a.on?' on':''}" data-tg="${i}" title="Toggle"><i></i></button>
+     <button class="del" data-rm="${i}" title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/></svg></button>
+   </div>`).join('');
+}
+document.addEventListener('click',e=>{
+  const tg=e.target.closest('[data-tg]'),rm=e.target.closest('[data-rm]');
+  if(tg){mine[+tg.dataset.tg].on=!mine[+tg.dataset.tg].on;save();renderMine();toast(mine[+tg.dataset.tg].on?'Automation turned on':'Automation paused')}
+  if(rm){mine.splice(+rm.dataset.rm,1);save();renderMine();toast('Automation deleted')}
+});
+
+/* ---------- Modal ---------- */
+const open=()=>{$('ov').classList.add('open');$('md').classList.add('open')};
+const close=()=>{$('ov').classList.remove('open');$('md').classList.remove('open')};
+$('ov').onclick=close;$('cancelBtn').onclick=close;
+$('plusTop').onclick=()=>fill(null);$('plusHero').onclick=()=>fill(null);
+$('grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)fill(TPL[+c.dataset.i])});
+
+function fill(t){
+  $('mTitle').textContent=t?('Use template: '+t.n):'New automation';
+  $('mSub').textContent=t?t.d:'Koda will run this for you on a schedule.';
+  $('fName').value=t?t.n:'';$('fPrompt').value=t?t.p:'';
+  $('fTime').value='08:00';$('fFreq').value='daily';
+  open();setTimeout(()=>$('fName').focus(),350);
+}
+$('saveBtn').onclick=()=>{
+  const n=$('fName').value.trim(),p=$('fPrompt').value.trim();
+  if(!n||!p)return toast('Give it a name and an instruction first');
+  mine.unshift({n,p,f:$('fFreq').value,t:$('fTime').value||'08:00',on:true,created:Date.now()});
+  save();renderMine();close();
+  toast('Automation saved — Koda will handle it from here');
+};
+
+renderMine();
+</script>
+</body>
+</html>

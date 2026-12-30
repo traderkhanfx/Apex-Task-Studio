@@ -260,6 +260,24 @@ window.apxGuard(window.supabaseClient);
 </style>
 </head>
 <body>
+ <svg style="position:absolute;width:0;height:0" aria-hidden="true">
+  <symbol id="kodaMark" viewBox="0 0 100 100">
+    <defs>
+      <linearGradient id="kr" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#6ee7b7"/><stop offset=".45" stop-color="#10b981"/><stop offset="1" stop-color="#fbbf24"/>
+      </linearGradient>
+      <radialGradient id="kd"><stop offset="0" stop-color="#fef3c7"/><stop offset=".6" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></radialGradient>
+    </defs>
+    <path d="M77.6 26.9 A36 36 0 1 0 77.6 73.1" fill="none" stroke="url(#kr)" stroke-width="7" stroke-linecap="round"/>
+    <path d="M70 33 A26 26 0 1 0 70 67" fill="none" stroke="url(#kr)" stroke-width="2" opacity=".45" stroke-linecap="round"/>
+    <line x1="38" y1="50" x2="86" y2="50" stroke="url(#kr)" stroke-width="2.5" opacity=".85"/>
+    <path d="M88 50 l-8 -5 M88 50 l-8 5" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="44" cy="50" r="5.5" fill="url(#kd)"/>
+    <circle cx="61" cy="50" r="5.5" fill="url(#kd)"/>
+    <circle cx="27" cy="50" r="2.6" fill="#fbbf24" opacity=".65"/>
+    <circle cx="18" cy="50" r="1.7" fill="#fbbf24" opacity=".35"/>
+  </symbol>
+ </svg> 
   <!-- ============ FULL-SCREEN SPLASH PRELOADER ============ -->
 <div id="apexSplash">
   <div class="splash-content">
@@ -4095,6 +4113,36 @@ window.APEX_SAMPLE = {
   });
 })();
 </script>
+<!-- Floating Koda button -->
+<button id="kodaFab" aria-label="Ask Koda">
+  <svg class="klogo"><use href="#kodaMark"/></svg>
+  <span>Ask Koda</span>
+</button>
 
+<!-- Koda chat modal -->
+<div id="kodaModal" class="hide">
+  <div class="khead">
+    <div class="khead-left">
+      <svg class="klogo"><use href="#kodaMark"/></svg>
+      <div>
+        <div class="kname">Koda</div>
+        <div class="kstatus">Apex AI · Online</div>
+      </div>
+    </div>
+    <button id="kodaClose" aria-label="Close">✕</button>
+  </div>
+  <div id="kodaMsgs"></div>
+  <div class="kchips">
+    <button>💸 M-Pesa payout</button>
+    <button>🎧 Task tips</button>
+    <button>🤝 Referrals</button>
+    <button>🗣️ Verify skills</button>
+  </div>
+  <form id="kodaForm">
+    <input id="kodaText" maxlength="1000" placeholder="Ask Koda anything..." autocomplete="off">
+    <button type="submit">↑</button>
+  </form>
+  <div class="kdisc">Koda can make mistakes. Check important info.</div>
+</div>
 </body>
           </html>

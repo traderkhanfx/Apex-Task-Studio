@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Reel check</title>
+<style>body{margin:0;padding:14px;background:#000;color:#eee;font:14px/1.5 monospace;word-break:break-word}pre{white-space:pre-wrap}iframe{width:100%;height:120px;border:1px solid #444}</style>
+</head>
+<body>
+<b>Screenshot this whole page and send it.</b>
+<pre id="out"></pre>
+<div id="frames"></div>
+<script>
+const out = document.getElementById('out');
+const say = t => { out.textContent += t + '\n\n'; };
+document.addEventListener('securitypolicyviolation', e =>
+  say('BLOCKED: ' + e.blockedURI + '\nby rule: ' + e.violatedDirective));
+
+(async () => {
+  say('Service worker in control: ' + (navigator.serviceWorker?.controller ? 'YES' : 'no'));
+  try {
+    const r = await fetch('/reels.html?check=' + Date.now(), { cache: 'no-store' });
+    const csp = r.headers.get('content-security-policy') || '(none)';
+    say('reels.html status: ' + r.status + '\nserver: ' + r.headers.get('server'));
+    say('frame rules received:\n' + (csp.match(/frame-src[^;,]*/g) || ['(no frame-src)']).join('\n'));
+    const html = await r.text();
+    say('rule inside the page itself: ' + (/http-equiv=["']?content-security-policy/i.test(html) ? 'YES' : 'no'));
+  } catch (e) { say('Could not check: ' + e.message); }
+  for (const src of ['https://www.instagram.com/reel/test/embed/', 'https://www.tiktok.com/player/v1/7000000000000000000']) {
+    const f = document.createElement('iframe'); f.src = src;
+    document.getElementById('frames').append(f);
+  }
+})();
+</script>
+</body>
+</html>

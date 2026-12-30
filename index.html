@@ -3930,11 +3930,8 @@ window.APEX_SAMPLE = {
 </script>  
     <!-- ============ ASK KODA FLOATING LAUNCHER & POPUP ============ -->
 <button id="kodaFabBtn" onclick="openKodaPopup()" class="koda-fab" aria-label="Ask Koda">
-  <span class="koda-fab-icon">
-    <svg width="18" height="18" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M18 4L30 11V25L18 32L6 25V11L18 4Z" stroke="#041311" stroke-width="2.6" fill="rgba(255,255,255,0.25)"/>
-      <path d="M13 12V24M13 18L22 12M16.5 16L23 24" stroke="#041311" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
+  <span class="koda-fab-icon" style="overflow:hidden;background:#050b08;">
+    <img src="/koda-icon.png" alt="Koda" style="width:100%;height:100%;object-fit:cover;display:block;">
   </span>
   <span>Ask Koda</span>
 </button>
@@ -3943,11 +3940,8 @@ window.APEX_SAMPLE = {
   <!-- Header -->
   <div class="flex items-center justify-between px-4 py-3 border-b border-emerald-500/20" style="background: rgba(15, 23, 42, 0.95);">
     <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);">
-        <svg width="20" height="20" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M18 4L30 11V25L18 32L6 25V11L18 4Z" stroke="#041311" stroke-width="2.5" fill="rgba(255,255,255,0.2)"/>
-          <path d="M13 12V24M13 18L22 12M16.5 16L23 24" stroke="#041311" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: #050b08; overflow:hidden;">
+        <img src="/koda-icon.png" alt="Koda" style="width:100%;height:100%;object-fit:cover;display:block;">
       </div>
       <div>
         <div class="flex items-center gap-1.5">
@@ -4071,19 +4065,17 @@ window.APEX_SAMPLE = {
       if (!client) throw new Error('Supabase client not ready');
 
       const p = (window.ApexBridge && window.ApexBridge.profile) || {};
+      // Same contract as connect.html / ai.html — the edge function expects
+      // { conversation: [{ role, text }] } and returns { text }
+      const conversation = history.slice(-10).map(function (m) {
+        return { role: m.role === 'assistant' ? 'assistant' : 'user', text: m.content };
+      });
       const { data, error } = await client.functions.invoke('apex-ai', {
-        body: {
-          message: text,
-          messages: history.slice(-10),
-          user: {
-            name: p.full_name || '',
-            email: p.email || ''
-          }
-        }
+        body: { conversation: conversation }
       });
 
       if (error) throw error;
-      const reply = (data && (data.reply || data.response || data.text || data.message)) || 'I received your message, please try again in a moment.';
+      const reply = (data && (data.text || data.reply || data.response)) || 'I received your message, please try again in a moment.';
       typing.remove();
       history.push({ role: 'assistant', content: reply });
       saveHistory();

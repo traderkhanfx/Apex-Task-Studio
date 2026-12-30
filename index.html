@@ -208,7 +208,7 @@ window.apxGuard(window.supabaseClient);
   <div class="modal-content">
     <div class="flex items-center gap-3 mb-5">
       <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);">
-        <span class="text-2xl">⚡</span>
+        <span class="text-2xl"><i class="fa-solid fa-bolt text-emerald-400"></i></span>
       </div>
       <div>
         <h2 class="text-lg font-bold text-white" id="authModalTitle">Welcome to Apex Task Studio</h2>
@@ -217,7 +217,7 @@ window.apxGuard(window.supabaseClient);
     </div>
 
     <div class="mb-4 p-3 rounded-lg" style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3);">
-  <p class="text-[11px] text-emerald-400/90 leading-tight">👋 Welcome to Apex! Please use your real name to build your permanent worker profile. Note: One account per person helps us keep the platform fair for everyone.</p>
+  <p class="text-[11px] text-emerald-400/90 leading-tight"><i class="fa-solid fa-hand"></i> Welcome to Apex! Please use your real name to build your permanent worker profile. Note: One account per person helps us keep the platform fair for everyone.</p>
     </div>
 
     <!-- Tabs -->
@@ -246,7 +246,7 @@ window.apxGuard(window.supabaseClient);
         <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Password</label>
         <div class="relative">
   <input type="password" id="loginPassword" placeholder="Enter your password" required class="input-field pr-12" />
-  <button type="button" onclick="togglePassword('loginPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-300/60 hover:text-emerald-300 text-lg">👁️</button>
+  <button type="button" onclick="togglePassword('loginPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-300/60 hover:text-emerald-300 text-lg"><i class="fa-solid fa-eye"></i></button>
 </div>
 <div class="text-right mt-1.5">
         <button type="button" onclick="openForgotPasswordModal()" class="text-xs text-emerald-400 hover:text-emerald-300 underline">Forgot Password?</button>
@@ -262,7 +262,7 @@ window.apxGuard(window.supabaseClient);
       <div>
         <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Full Legal Name</label>
         <input type="text" id="signupName" placeholder="Enter your full legal name" required class="input-field" />
-        <p class="text-[10px] text-amber-400/80 mt-1.5 leading-tight">⚠️ This becomes your permanent account ID. Use the name on your ID.</p>
+        <p class="text-[10px] text-amber-400/80 mt-1.5 leading-tight"><i class="fa-solid fa-triangle-exclamation"></i> This becomes your permanent account ID. Use the name on your ID.</p>
       </div>
       <div>
         <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Email Address</label>
@@ -276,7 +276,7 @@ window.apxGuard(window.supabaseClient);
         <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Password</label>
         <div class="relative">
   <input type="password" id="signupPassword" placeholder="At least 6 characters" required class="input-field pr-12" />
-  <button type="button" onclick="togglePassword('signupPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-300/60 hover:text-emerald-300 text-lg">👁️</button>
+  <button type="button" onclick="togglePassword('signupPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-300/60 hover:text-emerald-300 text-lg"><i class="fa-solid fa-eye"></i></button>
 </div>
       </div>
       <div>
@@ -293,7 +293,7 @@ window.apxGuard(window.supabaseClient);
 <div id="confirmEmailModal" class="modal-overlay hidden">
   <div class="modal-content text-center">
     <div class="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-4" style="background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);">
-      <span class="text-3xl">📧</span>
+      <span class="text-3xl"><i class="fa-solid fa-envelope text-emerald-400"></i></span>
     </div>
     <h2 class="text-lg font-bold text-white">Confirm your email</h2>
     <p class="text-sm text-emerald-100/80 mt-2">We sent a confirmation link to</p>
@@ -309,7 +309,7 @@ window.apxGuard(window.supabaseClient);
   <div class="modal-content">
     <div class="flex justify-between items-start mb-4">
       <div>
-        <h2 class="text-lg font-bold text-white">🔐 Reset Password</h2>
+        <h2 class="text-lg font-bold text-white"><i class="fa-solid fa-lock"></i> Reset Password</h2>
         <p class="text-xs text-emerald-300/60 mt-0.5">Enter your email to receive a reset link.</p>
       </div>
       <button onclick="closeModal('forgotPasswordModal')" class="text-emerald-300 hover:text-white text-2xl">&times;</button>
@@ -317,7 +317,7 @@ window.apxGuard(window.supabaseClient);
     
     <div class="space-y-3">
       <div class="p-3 mb-2 rounded-lg" style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2);">
-        <p class="text-[11px] text-emerald-400/90 leading-tight">✨ We will send a secure password reset link to your email address. Check your inbox and spam folder.</p>
+        <p class="text-[11px] text-emerald-400/90 leading-tight"><i class="fa-solid fa-wand-magic-sparkles"></i> We will send a secure password reset link to your email address. Check your inbox and spam folder.</p>
       </div>
       
       <div>
@@ -350,7 +350,7 @@ window.apxGuard(window.supabaseClient);
       <div>
         <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Full Name</label>
         <input type="text" id="editName" class="input-field !opacity-60 !cursor-not-allowed" readonly />
-        <p class="text-[10px] text-amber-400/80 mt-1.5 leading-tight">⚠️ Your name is locked. It's your permanent account ID.</p>
+        <p class="text-[10px] text-amber-400/80 mt-1.5 leading-tight"><i class="fa-solid fa-triangle-exclamation"></i> Your name is locked. It's your permanent account ID.</p>
       </div>
       <div>
         <label class="text-xs text-emerald-200/70 font-medium block mb-1.5">Email Address</label>
@@ -361,20 +361,20 @@ window.apxGuard(window.supabaseClient);
         <input type="tel" id="editPhone" class="input-field" required />
       </div>
 <div class="border-t border-emerald-500/15 pt-4 mt-2">
-        <p class="text-xs text-emerald-200/70 font-medium mb-3">🔐 Change Password (Optional)</p>
+        <p class="text-xs text-emerald-200/70 font-medium mb-3"><i class="fa-solid fa-lock"></i> Change Password (Optional)</p>
         <div class="space-y-3">
           <div>
             <label class="text-xs text-emerald-200/70 block mb-1.5">New Password</label>
             <div class="relative">
               <input type="password" id="newPassword" placeholder="At least 6 characters" class="input-field pr-12" />
-              <button type="button" onclick="togglePassword('newPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-300/60 hover:text-emerald-300 text-lg">👁️</button>
+              <button type="button" onclick="togglePassword('newPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-300/60 hover:text-emerald-300 text-lg"><i class="fa-solid fa-eye"></i></button>
             </div>
           </div>
           <div>
             <label class="text-xs text-emerald-200/70 block mb-1.5">Confirm New Password</label>
             <div class="relative">
               <input type="password" id="confirmNewPassword" placeholder="Retype new password" class="input-field pr-12" />
-              <button type="button" onclick="togglePassword('confirmNewPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-300/60 hover:text-emerald-300 text-lg">👁️</button>
+              <button type="button" onclick="togglePassword('confirmNewPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-300/60 hover:text-emerald-300 text-lg"><i class="fa-solid fa-eye"></i></button>
             </div>
           </div>
           <button type="button" onclick="updateUserPassword()" class="btn-ghost w-full py-2.5 rounded-lg text-xs font-semibold mt-1">Update Password</button>
@@ -382,7 +382,7 @@ window.apxGuard(window.supabaseClient);
       </div>
       <!-- 🔐 2FA SECTION -->
 <div class="border-t border-emerald-500/15 pt-4 mt-2">
-  <p class="text-xs text-emerald-200/70 font-medium mb-3">🔐 Two-Factor Authentication (2FA)</p>
+  <p class="text-xs text-emerald-200/70 font-medium mb-3"><i class="fa-solid fa-lock"></i> Two-Factor Authentication (2FA)</p>
   <div id="mfaSetupContainer" class="hidden">
     <p class="text-xs text-slate-300 mb-2">Scan this QR code with your authenticator app:</p>
     <div id="mfaQrCode" class="bg-white p-2 rounded-lg inline-block"></div>
@@ -392,7 +392,7 @@ window.apxGuard(window.supabaseClient);
   <button type="button" id="enable2faBtn" onclick="window.startMfaSetup()" class="btn-ghost w-full py-2.5 rounded-lg text-xs font-semibold mt-1">Enable 2FA</button>
 </div>
              <button type="submit" class="btn-primary w-full py-3 rounded-lg text-sm mt-2">Save Profile & Continue</button>
-      <button type="button" onclick="authLogout()" class="w-full py-2.5 rounded-lg text-xs font-semibold text-red-400 hover:text-red-300 border border-red-500/30 hover:bg-red-500/10 mt-3">🚪 Log Out</button>      
+      <button type="button" onclick="authLogout()" class="w-full py-2.5 rounded-lg text-xs font-semibold text-red-400 hover:text-red-300 border border-red-500/30 hover:bg-red-500/10 mt-3"><i class="fa-solid fa-right-from-bracket"></i> Log Out</button>      
     </form>
   </div>
 </div>
@@ -401,42 +401,42 @@ window.apxGuard(window.supabaseClient);
 <div id="phoneModal" class="modal-overlay hidden" style="z-index:140;">
   <div class="modal-content" style="max-width:420px;">
     <div class="text-center mb-4">
-      <p class="text-3xl mb-2">📱</p>
+      <p class="text-3xl mb-2"><i class="fa-solid fa-mobile-screen text-emerald-400"></i></p>
       <h2 class="text-lg font-bold text-white">Add your M-Pesa number</h2>
       <p class="text-xs text-emerald-300/60 mt-1">We pay your earnings to this number. One account per person, and it can only be changed through support.</p>
     </div>
     <input type="tel" id="phoneModalInput" placeholder="e.g. 0712345678" class="input-field" />
     <p id="phoneModalErr" class="hidden text-xs text-red-400 mt-2"></p>
     <button id="phoneModalBtn" onclick="savePhoneModal()" class="btn-primary w-full py-3 rounded-lg text-sm mt-3">Save number</button>
-    <button onclick="authLogout()" class="w-full py-2.5 rounded-lg text-xs font-semibold text-red-400 border border-red-500/30 mt-3">🚪 Log out</button>
+    <button onclick="authLogout()" class="w-full py-2.5 rounded-lg text-xs font-semibold text-red-400 border border-red-500/30 mt-3"><i class="fa-solid fa-right-from-bracket"></i> Log out</button>
   </div>
 </div>
 <!-- ============ HELP CENTER MODAL ============ -->
 <div id="helpModal" class="modal-overlay hidden">
   <div class="modal-content">
     <div class="flex justify-between items-start mb-4">
-      <h2 class="text-lg font-bold text-white">❓ Help Center</h2>
+      <h2 class="text-lg font-bold text-white"><i class="fa-solid fa-circle-question"></i> Help Center</h2>
       <button onclick="closeModal('helpModal')" class="text-emerald-300 hover:text-white text-2xl">&times;</button>
     </div>
     <div class="space-y-3 text-sm">
       <div class="glass rounded-lg p-3">
-        <h3 class="font-semibold text-emerald-400 mb-1">📌 How do I get paid?</h3>
+        <h3 class="font-semibold text-emerald-400 mb-1"><i class="fa-solid fa-thumbtack"></i> How do I get paid?</h3>
         <p class="text-xs text-slate-300">Once your task is approved, the payout is added to your balance. Withdraw via M-Pesa.</p>
       </div>
       <div class="glass rounded-lg p-3">
-  <h3 class="font-semibold text-emerald-400 mb-1">📌 Are tasks free to access?</h3>
+  <h3 class="font-semibold text-emerald-400 mb-1"><i class="fa-solid fa-thumbtack"></i> Are tasks free to access?</h3>
   <p class="text-xs text-slate-300">Yes! All tasks on Apex Task Studio are currently 100% free to access. We believe in providing equal opportunities for all workers.</p>
       </div>
       <div class="glass rounded-lg p-3">
-        <h3 class="font-semibold text-emerald-400 mb-1">📌 How long do withdrawals take?</h3>
+        <h3 class="font-semibold text-emerald-400 mb-1"><i class="fa-solid fa-thumbtack"></i> How long do withdrawals take?</h3>
         <p class="text-xs text-slate-300">M-Pesa withdrawals are processed within 24 hours.</p>
       </div>
       <div class="pt-2 border-t border-emerald-500/15 space-y-2">
         <button type="button" onclick="openSupportChat()" class="btn-primary w-full py-3 rounded-lg text-sm flex items-center justify-center gap-2">
-          💬 Chat with support (live)
+          <i class="fa-solid fa-comments"></i> Chat with support (live)
         </button>
         <a href="https://wa.me/254107246326" target="_blank" class="btn-ghost w-full py-3 rounded-lg text-sm flex items-center justify-center gap-2 no-underline">
-          📱 WhatsApp us
+          <i class="fa-brands fa-whatsapp"></i> WhatsApp us
         </a>
       </div>
     </div>
@@ -461,7 +461,7 @@ window.apxGuard(window.supabaseClient);
       </div>
     </div>
     <div class="mb-4">
-      <p class="text-xs text-emerald-200/70 font-medium mb-2">📋 Description</p>
+      <p class="text-xs text-emerald-200/70 font-medium mb-2"><i class="fa-solid fa-clipboard-list"></i> Description</p>
       <div class="glass rounded-lg p-3 text-xs text-slate-200/90 max-h-64 overflow-y-auto whitespace-pre-wrap" id="modalDescription">—</div>
     </div>
     <div id="modalAssets" class="mb-4 space-y-2"></div>
@@ -483,7 +483,7 @@ window.apxGuard(window.supabaseClient);
   <div class="modal-content">
     <div class="flex justify-between items-start mb-4">
       <div>
-        <h2 class="text-lg font-bold text-white">💸 M-Pesa Withdrawal</h2>
+        <h2 class="text-lg font-bold text-white"><i class="fa-solid fa-money-bill-transfer"></i> M-Pesa Withdrawal</h2>
         <p class="text-xs text-emerald-300/60 mt-0.5">Cash out your approved balance</p>
       </div>
       <button onclick="closeModal('withdrawModal')" class="text-emerald-300 hover:text-white text-2xl">&times;</button>
@@ -590,7 +590,7 @@ window.apxGuard(window.supabaseClient);
     
     <div class="mb-4 p-3 rounded-lg" style="background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.3);">
   <p class="text-[11px] text-amber-400/90 leading-tight">
-    ⚠️ <strong>External Offers Disclaimer:</strong> Apex Task Studio acts as a referral partner. We are not responsible for delayed or rejected payouts from third-party companies.
+    <i class="fa-solid fa-triangle-exclamation"></i> <strong>External Offers Disclaimer:</strong> Apex Task Studio acts as a referral partner. We are not responsible for delayed or rejected payouts from third-party companies.
   </p>
     </div>
     <div id="workerOffersList" class="space-y-4">
@@ -607,7 +607,7 @@ window.apxGuard(window.supabaseClient);
     <div class="max-w-6xl mx-auto flex items-center justify-between p-3">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);">
-          <span class="text-lg">⚡</span>
+          <span class="text-lg"><i class="fa-solid fa-bolt"></i></span>
         </div>
         <span class="text-sm font-extrabold text-white">Apex Task Studio</span>
       </div>
@@ -636,12 +636,12 @@ window.apxGuard(window.supabaseClient);
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto mt-6">
         <button onclick="landingGo('signup')" class="glass rounded-2xl p-5 text-left" style="border-color:rgba(16,185,129,.5)">
-          <span class="text-3xl block">🧑‍💻</span>
+          <span class="text-3xl block"><i class="fa-solid fa-laptop-code text-emerald-400"></i></span>
           <span class="block text-base font-extrabold text-white mt-2">I want work</span>
           <span class="block text-xs text-emerald-200/70 mt-1">Earn from tasks and jobs. Free to join.</span>
         </button>
         <button onclick="openHireChooser()" class="glass rounded-2xl p-5 text-left" style="border-color:rgba(251,191,36,.5)">
-          <span class="text-3xl block">💼</span>
+          <span class="text-3xl block"><i class="fa-solid fa-briefcase text-emerald-400"></i></span>
           <span class="block text-base font-extrabold text-white mt-2">I want to hire</span>
           <span class="block text-xs text-amber-200/70 mt-1">Post a job or send us a bulk request.</span>
         </button>
@@ -654,10 +654,10 @@ window.apxGuard(window.supabaseClient);
 
     <!-- Trust strip -->
     <div class="glass rounded-2xl p-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-center text-xs text-emerald-100/80 mb-12">
-      <div>✅ Free to join</div>
-      <div>✅ Paid per approved task</div>
-      <div>✅ Withdrawals in 24 hours</div>
-      <div>✅ One account per person</div>
+      <div><i class="fa-solid fa-circle-check"></i> Free to join</div>
+      <div><i class="fa-solid fa-circle-check"></i> Paid per approved task</div>
+      <div><i class="fa-solid fa-circle-check"></i> Withdrawals in 24 hours</div>
+      <div><i class="fa-solid fa-circle-check"></i> One account per person</div>
     </div>
 
     <!-- Try a sample task -->
@@ -709,13 +709,13 @@ window.apxGuard(window.supabaseClient);
         <div class="glass rounded-2xl p-5">
           <span class="badge badge-slate">Example profile</span>
           <div class="flex items-center gap-3 mt-3"><div class="avatar">AK</div><div><p class="text-sm font-bold text-white">Amina K.</p><p class="text-[11px] text-slate-400">Admin support · Nairobi</p></div></div>
-          <div class="mt-3 flex flex-wrap gap-1"><span class="badge" style="background:rgba(251,191,36,.2);color:#fde68a;border:1px solid rgba(251,191,36,.5)">🏅 Apex Pro</span><span class="badge badge-emerald">✔ Certified</span></div>
+          <div class="mt-3 flex flex-wrap gap-1"><span class="badge" style="background:rgba(251,191,36,.2);color:#fde68a;border:1px solid rgba(251,191,36,.5)"><i class="fa-solid fa-medal"></i> Apex Pro</span><span class="badge badge-emerald"><i class="fa-solid fa-check"></i> Certified</span></div>
           <p class="text-xs mt-3"><span class="text-amber-300 font-bold">★ 4.9</span> <span class="text-slate-400">· 12 jobs done</span></p>
         </div>
         <div class="glass rounded-2xl p-5">
           <span class="badge badge-slate">Example profile</span>
           <div class="flex items-center gap-3 mt-3"><div class="avatar">BO</div><div><p class="text-sm font-bold text-white">Brian O.</p><p class="text-[11px] text-slate-400">Transcription · Kisumu</p></div></div>
-          <div class="mt-3 flex flex-wrap gap-1"><span class="badge badge-emerald">✔ Certified</span></div>
+          <div class="mt-3 flex flex-wrap gap-1"><span class="badge badge-emerald"><i class="fa-solid fa-check"></i> Certified</span></div>
           <p class="text-xs mt-3"><span class="text-amber-300 font-bold">★ 4.6</span> <span class="text-slate-400">· 5 jobs done</span></p>
         </div>
         <div class="glass rounded-2xl p-5">
@@ -810,11 +810,11 @@ window.apxGuard(window.supabaseClient);
       <button onclick="closeHireChooser()" class="text-emerald-300 hover:text-white text-2xl">&times;</button>
     </div>
     <a href="/client-post.html" class="glass block rounded-2xl p-4 no-underline mb-3" style="border-color:rgba(251,191,36,.45);">
-      <p class="text-sm font-bold text-white">💼 Post a job</p>
+      <p class="text-sm font-bold text-white"><i class="fa-solid fa-briefcase"></i> Post a job</p>
       <p class="text-xs text-slate-300 mt-1">Virtual assistants, transcription, translation and more. You pick the worker yourself. Needs a free Apex account.</p>
     </a>
     <button onclick="closeHireChooser(); openHire();" class="glass w-full text-left rounded-2xl p-4" style="border-color:rgba(6,182,212,.4);">
-      <p class="text-sm font-bold text-white">📦 Bulk work</p>
+      <p class="text-sm font-bold text-white"><i class="fa-solid fa-box"></i> Bulk work</p>
       <p class="text-xs text-slate-300 mt-1">Hundreds of audio files or images? Tell us what you need and we agree a price with you.</p>
     </button>
   </div>
@@ -852,13 +852,13 @@ window.apxGuard(window.supabaseClient);
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-10">
       <a href="/client-post.html" class="glass rounded-2xl p-5 no-underline block" style="border-color:rgba(251,191,36,.4)">
-        <p class="text-2xl mb-1">💼</p>
+        <p class="text-2xl mb-1"><i class="fa-solid fa-briefcase text-emerald-400"></i></p>
         <p class="text-sm font-bold text-white">Post a Virtual Assistant job</p>
         <p class="text-xs text-slate-300 mt-1">Post it yourself. Verified assistants who passed our interview can apply. You need a free Apex account.</p>
         <span class="btn-primary inline-block px-4 py-2 rounded-lg text-xs mt-3">Post a VA job →</span>
       </a>
       <button onclick="hireScrollForm()" class="glass rounded-2xl p-5 text-left">
-        <p class="text-2xl mb-1">🎧</p>
+        <p class="text-2xl mb-1"><i class="fa-solid fa-headphones text-emerald-400"></i></p>
         <p class="text-sm font-bold text-white">Transcription, translation, data annotation</p>
         <p class="text-xs text-slate-300 mt-1">Tell us what you need. We agree the price with you and then put the work live for our workers.</p>
         <span class="btn-ghost inline-block px-4 py-2 rounded-lg text-xs mt-3">Send a request ↓</span>
@@ -866,12 +866,12 @@ window.apxGuard(window.supabaseClient);
     </div>
     <h2 class="text-lg font-extrabold text-white mb-3">Our AI Data Services</h2>
 <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-10">
-  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1">🎙️</p><p class="text-sm font-bold text-white">ASR Speech Transcription & Timestamping</p><p class="text-xs text-slate-400 mt-1">Audio to text with precise alignment.</p></div>
-  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1">🌍</p><p class="text-sm font-bold text-white">Human Localization & Cultural Adaptation</p><p class="text-xs text-slate-400 mt-1">Nuanced translation by native speakers.</p></div>
-  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1">🏷️</p><p class="text-sm font-bold text-white">Text, Audio & Image Dataset Labeling</p><p class="text-xs text-slate-400 mt-1">High-accuracy tagging for datasets.</p></div>
-  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1">🧠</p><p class="text-sm font-bold text-white">RLHF, Prompt Evaluation & Red-Teaming</p><p class="text-xs text-slate-400 mt-1">Human feedback for safer AI models.</p></div>
-  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1">🔊</p><p class="text-sm font-bold text-white">TTS Voice Recording</p><p class="text-xs text-slate-400 mt-1">Native speaker voice samples.</p></div>
-  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1">🤝</p><p class="text-sm font-bold text-white">Custom B2B Pipelines</p><p class="text-xs text-slate-400 mt-1">Tailored data workflows for teams.</p></div>
+  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1"><i class="fa-solid fa-microphone text-emerald-400"></i></p><p class="text-sm font-bold text-white">ASR Speech Transcription & Timestamping</p><p class="text-xs text-slate-400 mt-1">Audio to text with precise alignment.</p></div>
+  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1"><i class="fa-solid fa-earth-africa text-emerald-400"></i></p><p class="text-sm font-bold text-white">Human Localization & Cultural Adaptation</p><p class="text-xs text-slate-400 mt-1">Nuanced translation by native speakers.</p></div>
+  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1"><i class="fa-solid fa-tags text-emerald-400"></i></p><p class="text-sm font-bold text-white">Text, Audio & Image Dataset Labeling</p><p class="text-xs text-slate-400 mt-1">High-accuracy tagging for datasets.</p></div>
+  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1"><i class="fa-solid fa-brain text-emerald-400"></i></p><p class="text-sm font-bold text-white">RLHF, Prompt Evaluation & Red-Teaming</p><p class="text-xs text-slate-400 mt-1">Human feedback for safer AI models.</p></div>
+  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1"><i class="fa-solid fa-volume-high text-emerald-400"></i></p><p class="text-sm font-bold text-white">TTS Voice Recording</p><p class="text-xs text-slate-400 mt-1">Native speaker voice samples.</p></div>
+  <div class="glass rounded-2xl p-4"><p class="text-xl mb-1"><i class="fa-solid fa-handshake text-emerald-400"></i></p><p class="text-sm font-bold text-white">Custom B2B Pipelines</p><p class="text-xs text-slate-400 mt-1">Tailored data workflows for teams.</p></div>
 </div>
 
 <h2 class="text-lg font-extrabold text-white mb-1">Languages</h2>
@@ -949,11 +949,11 @@ window.apxGuard(window.supabaseClient);
   <input type="text" id="hireWebsite" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;" />
   <p id="hireErr" class="hidden text-xs text-red-400"></p>
   <button id="hireSubmitBtn" onclick="submitHire()" class="btn-primary w-full py-3 rounded-lg text-sm">Send request</button>
-  <a href="https://wa.me/254107246326?text=Hi%20Apex%20Task%20Studio,%20I%20have%20work%20I%20would%20like%20to%20discuss." target="_blank" rel="noopener" class="btn-ghost w-full py-3 rounded-lg text-sm text-center block no-underline">💬 Or chat on WhatsApp</a>
+  <a href="https://wa.me/254107246326?text=Hi%20Apex%20Task%20Studio,%20I%20have%20work%20I%20would%20like%20to%20discuss." target="_blank" rel="noopener" class="btn-ghost w-full py-3 rounded-lg text-sm text-center block no-underline"><i class="fa-brands fa-whatsapp"></i> Or chat on WhatsApp</a>
       </div>
 
       <div id="hireDone" class="hidden text-center py-6">
-        <p class="text-3xl mb-2">✅</p>
+        <p class="text-3xl mb-2"><i class="fa-solid fa-circle-check text-emerald-400"></i></p>
         <p class="text-base font-bold text-white">Request sent</p>
         <p class="text-xs text-emerald-200/70 mt-1">Thank you. We will contact you on the details you gave.</p>
         <button onclick="closeHire()" class="btn-primary px-6 py-2.5 rounded-lg text-sm mt-4">Back to home</button>
@@ -1005,7 +1005,7 @@ window.apxGuard(window.supabaseClient);
   <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
     <div class="flex items-center gap-3">
       <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);">
-        <span class="text-xl">⚡</span>
+        <span class="text-xl"><i class="fa-solid fa-bolt text-emerald-400"></i></span>
       </div>
       <div>
         <h1 class="text-lg font-extrabold text-white">Apex Task Studio</h1>
@@ -1019,7 +1019,7 @@ window.apxGuard(window.supabaseClient);
       </select>
       
       <button onclick="openHistory('MyWorkHistoryModal')" class="btn-ghost px-3 py-2 rounded-lg text-xs font-semibold max-sm:hidden">My Submissions</button>
-      <a href="/va-apply.html" class="btn-primary px-3 py-2 rounded-lg text-xs font-semibold text-white no-underline">💼 Apply as a VA</a>
+      <a href="/va-apply.html" class="btn-primary px-3 py-2 rounded-lg text-xs font-semibold text-white no-underline"><i class="fa-solid fa-briefcase"></i> Apply as a VA</a>
       <button onclick="openModal('helpModal')" class="btn-ghost px-3 py-2 rounded-lg text-xs font-semibold max-sm:hidden">Help Center</button>
             <button id="notifBtn" onclick="toggleNotifs()" class="relative glass rounded-full w-10 h-10 flex items-center justify-center" aria-label="Notifications">
         <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
@@ -1109,20 +1109,20 @@ window.apxGuard(window.supabaseClient);
       <span class="text-xs font-semibold text-slate-200">Partners</span>
     </button>
         <button onclick="location.href='/va-jobs.html'" class="flex flex-col items-center gap-2">
-      <span class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" style="background: rgba(16,185,129,0.10); border: 1px solid rgba(16,185,129,0.25);">💼</span>
+      <span class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" style="background: rgba(16,185,129,0.10); border: 1px solid rgba(16,185,129,0.25);"><i class="fa-solid fa-briefcase text-emerald-400"></i></span>
       <span class="text-xs font-semibold text-slate-200">Client Jobs</span>
     </button>
     <button onclick="location.href='/apex-pro.html'" class="flex flex-col items-center gap-2">
-      <span class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" style="background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.35);">🏅</span>
+      <span class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" style="background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.35);"><i class="fa-solid fa-medal text-emerald-400"></i></span>
       <span class="text-xs font-semibold text-slate-200">Apex Pro</span>
     </button>
 
     <button onclick="location.href='/language-verify.html'" class="flex flex-col items-center gap-2">
-      <span class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" style="background: rgba(6,182,212,0.12); border: 1px solid rgba(6,182,212,0.35);">🗣️</span>
+      <span class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" style="background: rgba(6,182,212,0.12); border: 1px solid rgba(6,182,212,0.35);"><i class="fa-solid fa-comment-dots text-emerald-400"></i></span>
       <span class="text-xs font-semibold text-slate-200">Languages</span>
     </button>
     <button onclick="location.href='/connect.html'" class="flex flex-col items-center gap-2">
-  <span class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25)">🤝</span>
+  <span class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25)"><i class="fa-solid fa-handshake text-emerald-400"></i></span>
   <span class="text-xs font-semibold text-slate-200">Connect</span>
     </button>
     <button onclick="openModal('helpModal')" class="flex flex-col items-center gap-2">
@@ -1165,7 +1165,7 @@ window.apxGuard(window.supabaseClient);
 <!-- Announcement Banner (populated by JS) -->
 <div id="announcementBanner" class="hidden glass rounded-xl p-4 mb-5" style="border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.08);">
   <div class="flex items-start gap-3">
-    <span class="text-xl">📢</span>
+    <span class="text-xl"><i class="fa-solid fa-bullhorn text-emerald-400"></i></span>
     <div class="flex-1">
       <p class="text-xs font-bold text-amber-400 mb-1">ANNOUNCEMENT</p>
       <p class="text-sm text-white" id="announcementText">—</p>
@@ -1188,7 +1188,7 @@ window.apxGuard(window.supabaseClient);
   <div id="homeJobsWrap" class="hidden mb-6">
     <div class="flex items-center justify-between mb-3">
       <div>
-        <h2 class="text-lg font-bold text-white">💼 Client Jobs</h2>
+        <h2 class="text-lg font-bold text-white"><i class="fa-solid fa-briefcase"></i> Client Jobs</h2>
         <p class="text-xs text-emerald-300/60">Apply for jobs posted by clients.</p>
       </div>
       <a href="/va-jobs.html" class="btn-ghost px-3 py-2 rounded-lg text-xs font-semibold no-underline">See all jobs →</a>
@@ -1210,7 +1210,7 @@ window.apxGuard(window.supabaseClient);
 
   <!-- TASK GRID -->
   <div class="mb-3">
-    <h2 class="text-lg font-bold text-white">⚡ Quick Tasks</h2>
+    <h2 class="text-lg font-bold text-white"><i class="fa-solid fa-bolt"></i> Quick Tasks</h2>
     <p class="text-xs text-emerald-300/60 mt-0.5 mb-4">Quality submissions are reviewed before earnings are approved.</p>
   </div>
 
@@ -1223,7 +1223,7 @@ window.apxGuard(window.supabaseClient);
   <div class="flex flex-col md:flex-row items-center justify-between gap-4">
     <div>
       <span class="badge badge-emerald mb-2">B2B & EXTERNAL OFFERS</span>
-      <h2 class="text-xl font-extrabold text-white mt-2">🌍 Partner Offers</h2>
+      <h2 class="text-xl font-extrabold text-white mt-2"><i class="fa-solid fa-earth-africa text-emerald-400"></i> Partner Offers</h2>
       <p class="text-sm text-emerald-200/70 mt-1">Access verified external gigs and B2B agency projects.</p>
     </div>
     <button onclick="openModal('partnerOffersModal'); loadWorkerOffers();" class="btn-primary px-6 py-3 rounded-lg text-sm whitespace-nowrap w-full md:w-auto">
@@ -1236,7 +1236,7 @@ window.apxGuard(window.supabaseClient);
 <div id="apxPromoBanner" class="glass rounded-2xl p-6 mt-8 mb-4 border border-amber-500/30">
   <div class="flex flex-col md:flex-row items-center justify-between gap-4">
     <div>
-      <span class="badge badge-amber mb-2">🔥 FREE FOREVER</span>
+      <span class="badge badge-amber mb-2"><i class="fa-solid fa-fire"></i> FREE FOREVER</span>
       <h2 class="text-xl font-extrabold text-white mt-2">Refer & Earn</h2>
       <p class="text-sm text-emerald-200/70 mt-1">Invite friends to Apex. Earn commission on their approved work, and on the people they invite. 100% free to join.</p>
     </div>
@@ -1692,7 +1692,7 @@ function applyProfileToUI() {
     lsSet(STORAGE_KEYS.PROFILE, userProfile);
     applyProfileToUI();
     closeModal('phoneModal');
-    toast('✅ M-Pesa number saved.');
+    toast('M-Pesa number saved.');
   } catch (e) {
     err.textContent = e.message || 'Could not save the number.';
     err.classList.remove('hidden');
@@ -1731,10 +1731,10 @@ function togglePassword(inputId, btn) {
   if (!input) return;
   if (input.type === 'password') {
     input.type = 'text';
-    btn.textContent = '🙈';
+    btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
   } else {
     input.type = 'password';
-    btn.textContent = '👁️';
+    btn.innerHTML = '<i class="fa-solid fa-eye"></i>';
   }
 }
 window.togglePassword = togglePassword;
@@ -1784,7 +1784,7 @@ async function updateUserPassword() {
     const { error } = await db.auth.updateUser({ password: newPass });
     if (error) throw error;
     
-    toast('✅ Password updated successfully!');
+    toast('Password updated successfully!');
     // Clear the fields after a successful update
     document.getElementById('newPassword').value = '';
     document.getElementById('confirmNewPassword').value = '';
@@ -1822,7 +1822,7 @@ async function loadWorkerOffers() {
     
     box.innerHTML = data.map(o => `
       <div class="glass rounded-xl p-4 border border-emerald-500/20">
-        <h3 class="text-base font-bold text-white mb-1">🤝 ${escapeHtml(o.name)}</h3>
+        <h3 class="text-base font-bold text-white mb-1"><i class="fa-solid fa-handshake"></i> ${escapeHtml(o.name)}</h3>
         <p class="text-xs text-emerald-100/60 mb-3">${escapeHtml(o.description || 'Apply to start earning through this partner.')}</p>
         <span class="text-[10px] font-bold text-emerald-400 block mb-3">${escapeHtml(o.reward || '')}</span>
         <a href="${escapeHtml(o.link)}" target="_blank" class="btn-primary w-full py-2.5 rounded-lg text-xs font-semibold text-center block no-underline">
@@ -1913,7 +1913,7 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
     applyProfileToUI();
 
     closeModal('authModal');
-    toast('✅ Account created! Welcome, ' + full_name.split(' ')[0] + '!');
+    toast('Account created! Welcome, ' + full_name.split(' ')[0] + '!');
     await syncSubmissionsFromSupabase();
     await loadTasks();
   } catch (err) {
@@ -1975,7 +1975,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       applyProfileToUI();
 
       closeModal('authModal');
-      toast('✅ Welcome back, ' + profile.full_name.split(' ')[0] + '!');
+      toast('Welcome back, ' + profile.full_name.split(' ')[0] + '!');
             if (window.apexGoNext && window.apexGoNext()) return;
       await syncSubmissionsFromSupabase();
       await loadTasks();
@@ -2006,7 +2006,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       userProfile.mpesa_phone = data;
       lsSet(STORAGE_KEYS.PROFILE, userProfile);
       applyProfileToUI();
-      toast('✅ M-Pesa number saved.');
+      toast('M-Pesa number saved.');
     } else {
       toast('To change your name, email or M-Pesa number, contact support.');
     }
@@ -2063,7 +2063,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         assetButtons += `
           <a href="${esc(task.audio_url)}" download target="_blank" rel="noopener"
              class="asset-btn btn-file" style="margin-top:0.5rem">
-            🎧 Download Audio (MP3)
+            <i class="fa-solid fa-headphones"></i> Download Audio (MP3)
           </a>`;
       }
       if (hasImages) {
@@ -2073,7 +2073,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         assetButtons += `
           <button onclick='viewImages(${JSON.stringify(urls)})' type="button"
                   class="asset-btn btn-file" style="margin-top:0.5rem">
-            🖼 View ${urls.length} Image${urls.length > 1 ? 's' : ''}
+            <i class="fa-solid fa-image"></i> View ${urls.length} Image${urls.length > 1 ? 's' : ''}
           </button>`;
       }
 
@@ -2088,8 +2088,8 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
           </div>
           <h3 class="text-white font-bold mb-2">${esc(task.title)}</h3>
           <div class="flex items-center gap-3 text-xs text-emerald-300/60 mb-2">
-            <span>⏱ ${task.time || 5} min</span>
-                        ${needsLang ? '<span>🗣️ ' + esc(task.required_language) + '</span>' : ''}
+            <span><i class="fa-solid fa-stopwatch"></i> ${task.time || 5} min</span>
+                        ${needsLang ? '<span><i class="fa-solid fa-comment-dots"></i> ' + esc(task.required_language) + '</span>' : ''}
             
           </div>
           <p class="text-xs text-slate-400 mb-4 leading-relaxed whitespace-pre-line line-clamp-3">${esc(task.description || 'No description provided.')}</p>
@@ -2101,7 +2101,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
             </div>
                        ${langOk
               ? `<button onclick="acceptAndStart('${task.id}')" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Start &amp; Submit</button>`
-              : `<a href="/language-verify.html" class="btn-ghost px-3 py-2 rounded-lg text-xs font-semibold no-underline">🔒 ${esc(task.required_language)} required</a>`}
+              : `<a href="/language-verify.html" class="btn-ghost px-3 py-2 rounded-lg text-xs font-semibold no-underline"><i class="fa-solid fa-lock"></i> ${esc(task.required_language)} required</a>`}
           </div>
         </div>
       `;
@@ -2118,16 +2118,17 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         <p class="text-xs text-emerald-300/60 mb-1">Image ${i + 1}</p>
         <img src="${esc(u)}" alt="Task image ${i + 1}" class="w-full rounded-lg border border-emerald-500/20" />
         <a href="${esc(u)}" download target="_blank" rel="noopener"
-           class="asset-btn btn-file mt-2">⬇️ Download Image ${i + 1}</a>
+           class="asset-btn btn-file mt-2"><i class="fa-solid fa-download"></i> Download Image ${i + 1}</a>
       </div>
     `).join('');
     const w = window.open('', '_blank', 'width=600,height=800');
     w.document.write(`
       <html><head><title>Task Images</title>
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
       <script src="https://cdn.tailwindcss.com"><\/script>
       <style>body{background:#0a0f1a;color:#f1f5f9;padding:20px;font-family:sans-serif;}</style>
       </head><body>
-        <h1 class="text-lg font-bold mb-4">🖼 Task Images</h1>
+        <h1 class="text-lg font-bold mb-4"><i class="fa-solid fa-image"></i> Task Images</h1>
         ${html}
         <button onclick="window.close()" class="btn-primary w-full py-2 rounded-lg text-sm mt-4" style="background:#10b981;color:white;font-weight:600;padding:0.75rem;border-radius:0.5rem;width:100%;border:none;cursor:pointer;">Close</button>
       </body></html>
@@ -2179,7 +2180,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     if (task.audio_url) {
       assetsHtml += `
         <a href="${esc(task.audio_url)}" download target="_blank" rel="noopener" class="asset-btn btn-file">
-          🎧 Download Audio (MP3)
+          <i class="fa-solid fa-headphones"></i> Download Audio (MP3)
         </a>`;
     }
     if (task.image_url_1 || task.image_url_2) {
@@ -2188,7 +2189,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       if (task.image_url_2) urls.push(task.image_url_2);
       assetsHtml += `
         <button onclick='viewImages(${JSON.stringify(urls)})' type="button" class="asset-btn btn-file">
-          🖼 View ${urls.length} Image${urls.length > 1 ? 's' : ''}
+          <i class="fa-solid fa-image"></i> View ${urls.length} Image${urls.length > 1 ? 's' : ''}
         </button>`;
     }
     assetsEl.innerHTML = assetsHtml;
@@ -2247,7 +2248,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     closeModal('submissionModal');
     updateUIStats();
     renderTasks();
-    toast('✅ Task submitted! Pending review.');
+    toast('Task submitted! Pending review.');
         refreshBalance();
     activeTaskForModal = null;
   }
@@ -2286,7 +2287,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       if (error) throw error;
       closeModal('withdrawModal');
       await refreshBalance();
-      toast('✅ Your withdrawal of ' + fmtMoney(amount) + ' is being processed.');
+      toast('Your withdrawal of ' + fmtMoney(amount) + ' is being processed.');
     } catch (e) {
       toast(e.message || 'Withdrawal failed.', true);
     } finally {
@@ -2568,9 +2569,9 @@ async function verifyMfa() {
     });
     if (error) throw error;
     
-    toast('✅ 2FA enabled successfully!');
+    toast('2FA enabled successfully!');
     document.getElementById('mfaSetupContainer').classList.add('hidden');
-    document.getElementById('enable2faBtn').textContent = '2FA Enabled ✅';
+    document.getElementById('enable2faBtn').innerHTML = '2FA Enabled <i class="fa-solid fa-circle-check"></i>';
     document.getElementById('enable2faBtn').classList.add('opacity-50', 'cursor-not-allowed');
     document.getElementById('enable2faBtn').removeAttribute('onclick');
   } catch (err) {
@@ -2583,7 +2584,7 @@ window.startMfaSetup = startMfaSetup;
 window.verifyMfa = verifyMfa;
 </script>
   <div id="installBar" class="hidden fixed left-3 right-3 z-[60] glass rounded-xl p-3 flex items-center gap-3" style="bottom:4.75rem;">
-  <span class="text-xl">⚡</span>
+  <span class="text-xl"><i class="fa-solid fa-bolt text-emerald-400"></i></span>
   <div class="flex-1 min-w-0">
     <p class="text-xs font-bold text-white">Install Apex Task Studio</p>
     <p id="installHint" class="text-[10px] text-emerald-300/60">Add it to your home screen for quick access.</p>
@@ -2740,7 +2741,7 @@ window.verifyMfa = verifyMfa;
   <div class="rounded-2xl border border-emerald-500/30 bg-slate-900/90 p-5 shadow-lg shadow-emerald-500/10">
     <div class="flex items-center justify-between gap-3 mb-4">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg">🤝</div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg"><i class="fa-solid fa-handshake"></i></div>
         <div>
           <h3 class="text-white font-bold text-base leading-tight">Referral Programme</h3>
                    <p class="text-slate-400 text-xs">Earn commission on work your friends and their friends complete.</p>
@@ -2875,7 +2876,7 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
     if (promo) promo.classList.add('hidden');
 
     if (pill) {
-      pill.textContent = '✅ Active';
+      pill.innerHTML = '<i class="fa-solid fa-circle-check"></i> Active';
       pill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 whitespace-nowrap';
     }
 
@@ -2929,7 +2930,7 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
        if (data && data.ok) {
         localStorage.setItem(doneKey, '1');
         localStorage.removeItem(LS_PENDING);
-        toast('🎉 Referral applied — your friend is now linked to your account.', true);
+        toast('Referral applied — your friend is now linked to your account.', true);
         sync();
     } else if (data && (data.msg === 'invalid_code' || data.msg === 'self_referral')) {
       localStorage.removeItem(LS_PENDING);
@@ -2981,12 +2982,12 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
         $('apxRefModal').classList.add('hidden');
       } else if (t.hasAttribute('data-apx-copy')) {
         const link = $('apxLinkBox') ? $('apxLinkBox').value : '';
-        try { await navigator.clipboard.writeText(link); toast('🔗 Link copied!', true); }
-        catch (err) { $('apxLinkBox').select(); document.execCommand('copy'); toast('🔗 Link copied!', true); }
+        try { await navigator.clipboard.writeText(link); toast('Link copied!', true); }
+        catch (err) { $('apxLinkBox').select(); document.execCommand('copy'); toast('Link copied!', true); }
       } else if (t.hasAttribute('data-apx-share')) {
         const link = $('apxLinkBox') ? $('apxLinkBox').value : '';
         if (navigator.share) navigator.share({ title: 'Apex Task Studio', text: 'Join Apex Task Studio and start earning!', url: link }).catch(() => {});
-        else { try { await navigator.clipboard.writeText(link); toast('🔗 Link copied — paste it anywhere!', true); } catch (err) {} }
+        else { try { await navigator.clipboard.writeText(link); toast('Link copied — paste it anywhere!', true); } catch (err) {} }
       }
       return;
     }
@@ -3016,7 +3017,7 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
 <div id="apxTrust" class="hidden w-full mx-auto pb-10 space-y-6">
 
   <div class="apx-rev rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex items-start gap-3">
-    <span class="text-2xl shrink-0">🛡️</span>
+    <span class="text-2xl shrink-0"><i class="fa-solid fa-shield-halved text-emerald-400"></i></span>
     <p class="text-sm text-emerald-100"><b class="text-white">Apex Task Studio is free to join.</b> Registering, doing tasks and withdrawing cost nothing.The only paid extra is the optional Apex Pro plan, and you never need it to work or cash out.  If anyone else asks you to pay, report it to <a href="mailto:support@apextaskstudio.space" class="underline text-emerald-300">support@apextaskstudio.space</a>.</p>
   </div>
 
@@ -3028,10 +3029,10 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
       <p>Businesses pay us for completed work, every submission is reviewed by our QA team, and approved earnings are added to your balance.</p>
     </div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
-      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1">⚖️</p><p class="text-white font-bold text-sm">Clear pay</p><p class="text-slate-400 text-xs mt-1">The payout is shown before you start a task.</p></div>
-      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1">📲</p><p class="text-white font-bold text-sm">M-Pesa payouts</p><p class="text-slate-400 text-xs mt-1">Processed within 24 hours.</p></div>
-      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1">🧑‍💻</p><p class="text-white font-bold text-sm">Support</p><p class="text-slate-400 text-xs mt-1">Reach us by email or WhatsApp.</p></div>
-      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1">🔒</p><p class="text-white font-bold text-sm">Privacy</p><p class="text-slate-400 text-xs mt-1">We never sell your data.</p></div>
+      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1"><i class="fa-solid fa-scale-balanced text-emerald-400"></i></p><p class="text-white font-bold text-sm">Clear pay</p><p class="text-slate-400 text-xs mt-1">The payout is shown before you start a task.</p></div>
+      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1"><i class="fa-solid fa-mobile-screen-button text-emerald-400"></i></p><p class="text-white font-bold text-sm">M-Pesa payouts</p><p class="text-slate-400 text-xs mt-1">Processed within 24 hours.</p></div>
+      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1"><i class="fa-solid fa-laptop-code text-emerald-400"></i></p><p class="text-white font-bold text-sm">Support</p><p class="text-slate-400 text-xs mt-1">Reach us by email or WhatsApp.</p></div>
+      <div class="apx-card rounded-xl bg-slate-800/70 border border-slate-700 p-4"><p class="text-xl mb-1"><i class="fa-solid fa-lock text-emerald-400"></i></p><p class="text-white font-bold text-sm">Privacy</p><p class="text-slate-400 text-xs mt-1">We never sell your data.</p></div>
     </div>
   </section>
 
@@ -3046,8 +3047,8 @@ document.addEventListener('DOMContentLoaded', lockPendingRef);
       <div class="apx-faq rounded-xl border border-slate-700 bg-slate-800/60 overflow-hidden"><button class="apx-faq-q w-full flex items-center justify-between gap-3 text-left px-4 py-3 text-sm font-semibold text-white">Who do I contact if something feels wrong?<span class="apx-chev text-emerald-400 text-lg shrink-0">+</span></button><div class="apx-faq-a px-4 text-xs text-slate-300 leading-relaxed"><p class="pb-4">Email support@apextaskstudio.space or WhatsApp +254 107 246 326. We never ask for your password or OTP codes.</p></div></div>
     </div>
     <div class="flex flex-col sm:flex-row gap-3 mt-6">
-      <a href="mailto:support@apextaskstudio.space" class="flex-1 text-center rounded-xl bg-emerald-500 hover:bg-emerald-400 transition text-slate-950 font-bold py-3 text-sm">✉️ Email support</a>
-      <a href="https://wa.me/254107246326" target="_blank" rel="noopener" class="flex-1 text-center rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 text-[#25D366] hover:bg-[#25D366]/25 transition font-bold py-3 text-sm">💬 WhatsApp support</a>
+      <a href="mailto:support@apextaskstudio.space" class="flex-1 text-center rounded-xl bg-emerald-500 hover:bg-emerald-400 transition text-slate-950 font-bold py-3 text-sm"><i class="fa-solid fa-envelope"></i> Email support</a>
+      <a href="https://wa.me/254107246326" target="_blank" rel="noopener" class="flex-1 text-center rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 text-[#25D366] hover:bg-[#25D366]/25 transition font-bold py-3 text-sm"><i class="fa-brands fa-whatsapp"></i> WhatsApp support</a>
     </div>
   </section>
 </div>
@@ -3234,7 +3235,7 @@ Tawk_API.customStyle = {
   Tawk_API.onChatStarted = function () { try { localStorage.setItem(KEY, '1'); } catch (e) {} };
   Tawk_API.onChatMessageAgent = function () {
     Tawk_API.showWidget();
-    if (window.toast) window.toast('💬 Support replied. Tap the chat bubble.');
+    if (window.toast) window.toast('Support replied. Tap the chat bubble.');
   };
 
   window.openSupportChat = function () {
@@ -3355,7 +3356,7 @@ Tawk_API.customStyle = {
       try {
         var a = await client.from('announcements').select('id,message,created_at')
           .eq('is_active', true).order('created_at', { ascending: false }).limit(1);
-        if (a.data && a.data[0]) list.push({ key: 'ann-' + a.data[0].id, title: '📢 Announcement', body: a.data[0].message, created_at: a.data[0].created_at });
+        if (a.data && a.data[0]) list.push({ key: 'ann-' + a.data[0].id, title: 'Announcement', body: a.data[0].message, created_at: a.data[0].created_at });
       } catch (e) {}
 
       try {
@@ -3364,7 +3365,7 @@ Tawk_API.customStyle = {
           .eq('user_id', uid).limit(1);
         var r2 = v.data && v.data[0];
         if (r2 && r2.interview_status === 'completed') {
-          list.push({ key: 'va-pass', title: '🎉 Interview passed!', body: 'You can now view and apply for virtual assistant jobs.',
+          list.push({ key: 'va-pass', title: 'Interview passed!', body: 'You can now view and apply for virtual assistant jobs.',
             link: '/va-jobs.html', linkLabel: 'Open VA Jobs', created_at: r2.interview_finished_at || r2.created_at });
         } else if (r2 && r2.interview_status === 'failed') {
           var left = (r2.attempts_allowed == null ? 3 : r2.attempts_allowed) - (r2.interview_attempts || 0);
@@ -3384,7 +3385,7 @@ Tawk_API.customStyle = {
           if (prev.length > 90) prev = prev.slice(0, 90) + '…';
           list.push({
             key: 'chat-' + c.application_id, chatApp: c.application_id,
-            title: '💬 ' + (c.unread > 1 ? c.unread + ' new messages from ' : 'New message from ') + (c.other_name || 'your chat'),
+            title: '' + (c.unread > 1 ? c.unread + ' new messages from ' : 'New message from ') + (c.other_name || 'your chat'),
             body: (c.job_title ? c.job_title + ': ' : '') + prev,
             link: '/chat.html?app=' + c.application_id, linkLabel: 'Open chat', created_at: c.last_at
           });
@@ -3395,7 +3396,7 @@ Tawk_API.customStyle = {
         var hd = await client.from('job_applications').select('id,updated_at,client_jobs(job_title)')
           .eq('worker_id', uid).eq('status', 'hired').order('updated_at', { ascending: false }).limit(3);
         (hd.data || []).forEach(function (h) {
-          list.push({ key: 'hired-' + h.id, title: '🎉 You were hired!',
+          list.push({ key: 'hired-' + h.id, title: 'You were hired!',
             body: 'You were hired for: ' + ((h.client_jobs && h.client_jobs.job_title) || 'a job') + '.',
             link: '/chat.html?app=' + h.id, linkLabel: 'Open chat', created_at: h.updated_at });
         });
@@ -3405,13 +3406,13 @@ Tawk_API.customStyle = {
         var ea = await client.rpc('my_escrow_alerts');
         (ea.data || []).forEach(function (x) {
           var t = null, b = '';
-          if (x.status === 'funded' && x.my_role === 'worker') { t = '💰 Job paid'; b = 'The client has paid and Apex holds the money for "' + x.job_title + '". You can start.'; }
-          else if (x.status === 'delivered' && x.my_role === 'client') { t = '📦 Work delivered'; b = 'Check "' + x.job_title + '", then approve or open a dispute.'; }
-          else if (x.status === 'released' && x.my_role === 'worker') { t = '💸 Payment released'; b = 'You were paid for "' + x.job_title + '". It is in your balance.'; }
-          else if (x.status === 'released' && x.my_role === 'client') { t = '✅ Payment released'; b = 'The payment for "' + x.job_title + '" was released to the worker.'; }
-          else if (x.status === 'disputed') { t = '⚠️ Dispute open'; b = 'Apex is reviewing "' + x.job_title + '".'; }
-          else if (x.status === 'nudged') { t = '⏰ Please update this job'; b = 'Apex is checking in on "' + x.job_title + '". Please reply in the chat, deliver the work, or open a dispute if there is a problem.'; }
-          else if (x.status === 'refunded') { t = '↩️ Payment refunded'; b = (x.my_role === 'client' ? 'Apex will send your refund by M-Pesa for "' : 'The client was refunded for "') + x.job_title + '".'; }
+          if (x.status === 'funded' && x.my_role === 'worker') { t = 'Job paid'; b = 'The client has paid and Apex holds the money for "' + x.job_title + '". You can start.'; }
+          else if (x.status === 'delivered' && x.my_role === 'client') { t = 'Work delivered'; b = 'Check "' + x.job_title + '", then approve or open a dispute.'; }
+          else if (x.status === 'released' && x.my_role === 'worker') { t = 'Payment released'; b = 'You were paid for "' + x.job_title + '". It is in your balance.'; }
+          else if (x.status === 'released' && x.my_role === 'client') { t = 'Payment released'; b = 'The payment for "' + x.job_title + '" was released to the worker.'; }
+          else if (x.status === 'disputed') { t = 'Dispute open'; b = 'Apex is reviewing "' + x.job_title + '".'; }
+          else if (x.status === 'nudged') { t = 'Please update this job'; b = 'Apex is checking in on "' + x.job_title + '". Please reply in the chat, deliver the work, or open a dispute if there is a problem.'; }
+          else if (x.status === 'refunded') { t = 'Payment refunded'; b = (x.my_role === 'client' ? 'Apex will send your refund by M-Pesa for "' : 'The client was refunded for "') + x.job_title + '".'; }
           if (t) list.push({ key: 'esc-' + x.application_id + '-' + x.status, title: t, body: b,
             link: '/escrow.html?app=' + x.application_id, linkLabel: 'Open', created_at: x.at });
         });
@@ -3541,7 +3542,7 @@ Tawk_API.customStyle = {
 
     if (error) throw error;
 
-    toast('✅ Reset link sent! Check your email inbox.', false);
+    toast('Reset link sent! Check your email inbox.', false);
     closeModal('forgotPasswordModal');
     document.getElementById('resetEmailOnly').value = '';
   } catch (err) {
@@ -3650,7 +3651,7 @@ window.resendConfirmation = async function () {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(current);
       u.lang = 'en-US'; u.rate = 0.85;
-      u.onstart = function () { wave.classList.remove('paused'); playBtn.textContent = '🔊 Playing...'; };
+      u.onstart = function () { wave.classList.remove('paused'); playBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Playing...'; };
       u.onend = u.onerror = function () { wave.classList.add('paused'); playBtn.textContent = '▶ Play again'; };
       window.speechSynthesis.speak(u);
     });
@@ -3674,7 +3675,7 @@ window.resendConfirmation = async function () {
     var a = words(input.value), b = words(current);
     if (!a.length) { result.innerHTML = '<span class="text-amber-300">Type what you heard, then tap check.</span>'; return; }
     var acc = Math.max(0, Math.round(100 * (1 - dist(a, b) / Math.max(a.length, b.length, 1))));
-    var head = acc >= 90 ? '✅ Great ear! ' + acc + '% accurate.' : '👂 ' + acc + '% accurate. Close, listen again next time.';
+    var head = acc >= 90 ? '<i class="fa-solid fa-circle-check"></i> Great ear! ' + acc + '% accurate.' : '<i class="fa-solid fa-ear-listen"></i> ' + acc + '% accurate. Close, listen again next time.';
     result.innerHTML =
       '<p class="font-bold ' + (acc >= 90 ? 'text-emerald-300' : 'text-amber-300') + '">' + head + '</p>' +
       '<p class="text-xs text-slate-300 mt-1">The audio said: “' + current + '”</p>' +
@@ -3816,7 +3817,7 @@ window.APEX_SAMPLE = {
       var n = counts[l] || 0;
       return '<div class="bg-slate-800/50 p-3 rounded-lg border ' + (n ? 'border-emerald-500/40' : 'border-slate-700') + '">' +
         '<p class="text-sm font-bold text-white">' + esc(l) + '</p>' +
-        (n ? '<p class="text-[11px] text-emerald-300 mt-1">✔ ' + n + ' verified speaker' + (n === 1 ? '' : 's') + '</p>'
+        (n ? '<p class="text-[11px] text-emerald-300 mt-1"><i class="fa-solid fa-check"></i> ' + n + ' verified speaker' + (n === 1 ? '' : 's') + '</p>'
            : '<p class="text-[11px] text-slate-400 mt-1">Recruiting verified speakers</p>') + '</div>';
     }).join('');
   }
@@ -3846,10 +3847,10 @@ window.APEX_SAMPLE = {
   </div>
   <div id="kodaMsgs"></div>
   <div class="kchips">
-    <button>💸 M-Pesa payout</button>
-    <button>🎧 Task tips</button>
-    <button>🤝 Referrals</button>
-    <button>🗣️ Verify skills</button>
+    <button><i class="fa-solid fa-money-bill-transfer"></i> M-Pesa payout</button>
+    <button><i class="fa-solid fa-headphones"></i> Task tips</button>
+    <button><i class="fa-solid fa-handshake"></i> Referrals</button>
+    <button><i class="fa-solid fa-comment-dots"></i> Verify skills</button>
   </div>
   <form id="kodaForm">
     <input id="kodaText" maxlength="1000" placeholder="Ask Koda anything..." autocomplete="off">

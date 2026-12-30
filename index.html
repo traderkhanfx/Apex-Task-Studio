@@ -3938,7 +3938,14 @@ window.APEX_SAMPLE = {
   let oldOverflow='';
   const open=()=>{modal.classList.remove('hide');oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';if(!msgs.children.length)greet();fit()};
   const shut=()=>{modal.classList.add('hide');document.body.style.overflow=oldOverflow};
-  fab.addEventListener('click',open);
+  // Signed-in users get the full Koda page (ai.html); guests keep this chat
+  fab.addEventListener('click',async()=>{
+    try{
+      const {data}=await window.supabaseClient.auth.getSession();
+      if(data&&data.session){location.href='/ai.html';return}
+    }catch(e){}
+    open();
+  });
   close.addEventListener('click',shut);
 
   function bubble(text,mine){

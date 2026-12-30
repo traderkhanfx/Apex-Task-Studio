@@ -260,25 +260,7 @@ window.apxGuard(window.supabaseClient);
 </style>
 </head>
 <body>
- <svg style="position:absolute;width:0;height:0" aria-hidden="true">
-  <symbol id="kodaMark" viewBox="0 0 100 100">
-    <defs>
-      <linearGradient id="kr" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#6ee7b7"/><stop offset=".45" stop-color="#10b981"/><stop offset="1" stop-color="#fbbf24"/>
-      </linearGradient>
-      <radialGradient id="kd"><stop offset="0" stop-color="#fef3c7"/><stop offset=".6" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></radialGradient>
-    </defs>
-    <path d="M77.6 26.9 A36 36 0 1 0 77.6 73.1" fill="none" stroke="url(#kr)" stroke-width="7" stroke-linecap="round"/>
-    <path d="M70 33 A26 26 0 1 0 70 67" fill="none" stroke="url(#kr)" stroke-width="2" opacity=".45" stroke-linecap="round"/>
-    <line x1="38" y1="50" x2="86" y2="50" stroke="url(#kr)" stroke-width="2.5" opacity=".85"/>
-    <path d="M88 50 l-8 -5 M88 50 l-8 5" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="44" cy="50" r="5.5" fill="url(#kd)"/>
-    <circle cx="61" cy="50" r="5.5" fill="url(#kd)"/>
-    <circle cx="27" cy="50" r="2.6" fill="#fbbf24" opacity=".65"/>
-    <circle cx="18" cy="50" r="1.7" fill="#fbbf24" opacity=".35"/>
-  </symbol>
- </svg> 
-  <!-- ============ FULL-SCREEN SPLASH PRELOADER ============ -->
+ <!-- ============ FULL-SCREEN SPLASH PRELOADER ============ -->
 <div id="apexSplash">
   <div class="splash-content">
     <div class="splash-text">ATS</div>
@@ -1382,7 +1364,7 @@ window.apxGuard(window.supabaseClient);
       <div>
         <h3 class="text-white font-bold mb-2">Apex Task Studio</h3>
         <p class="text-xs text-emerald-300/60 leading-relaxed">Empowering workers with fast microtasks, simplified remote work, and direct M-Pesa payouts.</p>
-      </div>
+              </div>
       <div>
         <h3 class="text-white font-bold mb-2 text-sm">QUICK LINKS</h3>
         <ul class="space-y-1 text-xs text-emerald-300/60">
@@ -2748,7 +2730,7 @@ window.verifyMfa = verifyMfa;
   const bar = document.getElementById('installBar');
   const btn = document.getElementById('installBtn');
   const closeBtn = document.getElementById('installClose');
-  const hint = document.getElementById('installHint');
+    const hint = document.getElementById('installHint');
   let deferredPrompt = null;
 
   // Register the service worker (needed for install on Android)
@@ -4113,134 +4095,5 @@ window.APEX_SAMPLE = {
   });
 })();
 </script>
-<!-- Floating Koda button -->
-<button id="kodaFab" aria-label="Ask Koda">
-  <svg class="klogo"><use href="#kodaMark"/></svg>
-  <span>Ask Koda</span>
-</button>
-
-<!-- Koda chat modal -->
-<div id="kodaModal" class="hide">
-  <div class="khead">
-    <div class="khead-left">
-      <svg class="klogo"><use href="#kodaMark"/></svg>
-      <div>
-        <div class="kname">Koda</div>
-        <div class="kstatus">Apex AI · Online</div>
-      </div>
-    </div>
-    <button id="kodaClose" aria-label="Close">✕</button>
-  </div>
-  <div id="kodaMsgs"></div>
-  <div class="kchips">
-    <button>💸 M-Pesa payout</button>
-    <button>🎧 Task tips</button>
-    <button>🤝 Referrals</button>
-    <button>🗣️ Verify skills</button>
-  </div>
-  <form id="kodaForm">
-    <input id="kodaText" maxlength="1000" placeholder="Ask Koda anything..." autocomplete="off">
-    <button type="submit">↑</button>
-  </form>
-  <div class="kdisc">Koda can make mistakes. Check important info.</div>
-</div>
-    <style>
-/* Koda floating button */
-#kodaFab{
-  position:fixed;right:16px;bottom:16px;z-index:90;
-  display:flex;align-items:center;gap:8px;
-  padding:10px 16px 10px 10px;border:0;border-radius:999px;cursor:pointer;
-  background:linear-gradient(135deg,#064e3b,#047857);
-  color:#fff;font-weight:700;font-size:14px;
-  box-shadow:0 10px 30px rgba(16,185,129,.45),0 0 0 1px #10b98166;
-  transition:transform .2s;
-}
-#kodaFab:hover{transform:translateY(-2px)}
-#kodaFab .klogo{width:28px;height:28px;flex:none}
-#kodaFab span{letter-spacing:.3px}
-
-/* Koda modal */
-#kodaModal{
-  position:fixed;right:16px;bottom:84px;z-index:91;
-  width:min(380px,calc(100vw - 32px));height:min(560px,calc(100dvh - 120px));
-  background:#0b1220;border:1px solid #14532d;border-radius:20px;
-  display:flex;flex-direction:column;overflow:hidden;
-  box-shadow:0 20px 60px #000a;
-  animation:kup .25s ease;
-}
-@keyframes kup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-.khead{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:12px 14px;border-bottom:1px solid #14532d;
-  background:linear-gradient(135deg,#064e3b33,#fbbf2411);
-}
-.khead-left{display:flex;align-items:center;gap:10px}
-.khead-left .klogo{width:32px;height:32px}
-.kname{font-weight:800;font-size:15px;background:linear-gradient(135deg,#fbbf24,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
-.kstatus{font-size:11px;color:#94a3b8}
-#kodaClose{background:transparent;border:0;color:#e2e8f0;font-size:18px;cursor:pointer;padding:4px 8px;border-radius:8px}
-#kodaClose:hover{background:#1f2937}
-
-#kodaMsgs{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
-.km{max-width:85%;padding:10px 12px;border-radius:16px 16px 16px 4px;background:#111c2b;border:1px solid #ffffff14;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;align-self:flex-start;animation:kup .25s}
-.km.me{align-self:flex-end;background:linear-gradient(135deg,#065f46,#047857);border-radius:16px 16px 4px 16px}
-
-.kchips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid #14532d}
-.kchips button{padding:7px 11px;border-radius:999px;background:#111c2b;border:1px solid #14532d;color:#e2e8f0;font-size:12px;cursor:pointer}
-.kchips button:hover{background:#1f2937}
-
-#kodaForm{display:flex;gap:6px;padding:8px;border-top:1px solid #14532d}
-#kodaText{flex:1;padding:10px 12px;border:0;border-radius:999px;background:#111c2b;color:#fff;font-size:14px;outline:0}
-#kodaForm button{width:38px;height:38px;border:0;border-radius:50%;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800;cursor:pointer;font-size:16px}
-.kdisc{text-align:center;color:#64748b;font-size:10px;padding:4px 8px 8px}
-.hide{display:none!important}
-    </style>
-    <script>
-(function(){
-  const fab=document.getElementById('kodaFab');
-  const modal=document.getElementById('kodaModal');
-  const close=document.getElementById('kodaClose');
-  const msgs=document.getElementById('kodaMsgs');
-  const form=document.getElementById('kodaForm');
-  const input=document.getElementById('kodaText');
-  const chips=document.querySelectorAll('.kchips button');
-
-  const open=()=>{modal.classList.remove('hide');if(!msgs.children.length)greet()};
-  const shut=()=>modal.classList.add('hide');
-  fab.addEventListener('click',open);
-  close.addEventListener('click',shut);
-
-  function bubble(text,mine){
-    const d=document.createElement('div');d.className='km'+(mine?' me':'');d.textContent=text;
-    msgs.append(d);msgs.scrollTop=msgs.scrollHeight;return d;
-  }
-  function greet(){
-    const h=new Date().getHours();
-    let g='Hi! I\'m Koda, Apex AI. How can I help you today?';
-    if(h>=5&&h<12)g='Good morning! I\'m Koda. Need help with tasks or M-Pesa?';
-    else if(h>=12&&h<17)g='Good afternoon! Koda here — what are we working on?';
-    else if(h>=17&&h<22)g='Good evening! What can Koda help you with?';
-    else g='Working late? Koda\'s awake too. What do you need?';
-    bubble(g);
-  }
-
-  chips.forEach(c=>c.addEventListener('click',()=>{input.value=c.textContent.replace(/^.\s/,'');input.focus()}));
-
-  form.addEventListener('submit',async e=>{
-    e.preventDefault();
-    const text=input.value.trim();if(!text)return;
-    bubble(text,true);input.value='';
-    const wait=bubble('Thinking…');
-    try{
-      // Uses the same Supabase function as connect.html
-      const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-      const db=createClient('https://dwdtvasykhorrvmwmnhb.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3ZHR2YXN5a2hvcnJ2bXdtbmhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NTUzNzQsImV4cCI6MjEwNjUzMTM3NH0.vt_I7uvUqsjv5e8RTgREMoXJiZqq_80a9fVOqVyW6Lk');
-      const {data,error}=await db.functions.invoke('apex-ai',{body:{text}});
-      wait.textContent=data?.text||(data?.error)||(error?'Could not reach Koda.':'No reply.');
-    }catch{wait.textContent='Koda is offline right now. Try again soon.'}
-    msgs.scrollTop=msgs.scrollHeight;
-  });
-})();
-                                                   </script>
 </body>
           </html>

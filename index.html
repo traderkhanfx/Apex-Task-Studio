@@ -3874,11 +3874,11 @@ window.APEX_SAMPLE = {
 
 /* Koda modal */
 #kodaModal{
-  position:fixed;right:16px;bottom:84px;z-index:91;
-  width:min(380px,calc(100vw - 32px));height:min(560px,calc(100dvh - 120px));
-  background:#0b1220;border:1px solid #14532d;border-radius:20px;
+  position:fixed;left:0;top:0;z-index:990;
+  width:100%;height:100vh;height:100dvh;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+  box-sizing:border-box;background:#0b1220;
   display:flex;flex-direction:column;overflow:hidden;
-  box-shadow:0 20px 60px #000a;
   animation:kup .25s ease;
 }
 @keyframes kup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -3894,7 +3894,7 @@ window.APEX_SAMPLE = {
 #kodaClose{background:transparent;border:0;color:#e2e8f0;font-size:18px;cursor:pointer;padding:4px 8px;border-radius:8px}
 #kodaClose:hover{background:#1f2937}
 
-#kodaMsgs{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+#kodaMsgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px max(12px,calc((100% - 720px) / 2));display:flex;flex-direction:column;gap:10px}
 .km{max-width:85%;padding:10px 12px;border-radius:16px 16px 16px 4px;background:#111c2b;border:1px solid #ffffff14;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;align-self:flex-start;animation:kup .25s}
 .km.me{align-self:flex-end;background:linear-gradient(135deg,#065f46,#047857);border-radius:16px 16px 4px 16px}
 
@@ -3907,6 +3907,14 @@ window.APEX_SAMPLE = {
 #kodaForm button{width:38px;height:38px;border:0;border-radius:50%;background:linear-gradient(135deg,#fbbf24,#34d399);color:#052e16;font-weight:800;cursor:pointer;font-size:16px}
 .kdisc{text-align:center;color:#64748b;font-size:10px;padding:4px 8px 8px}
 .hide{display:none!important}
+
+/* Koda round face while replying */
+.km .kthink{display:flex;align-items:center;gap:12px;color:#94a3b8}
+.korb{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#334155,#0f172a 70%);border:2px solid #fbbf24;box-shadow:0 0 16px rgba(251,191,36,.35);display:inline-flex;align-items:center;justify-content:center;gap:8px;animation:kbob 1.6s ease-in-out infinite;flex:none}
+.korb i{width:7px;height:11px;border-radius:99px;background:radial-gradient(circle at 40% 35%,#fef3c7,#fbbf24);animation:klook 2.4s ease-in-out infinite,kblink 3.2s infinite}
+@keyframes kbob{50%{transform:translateY(-5px)}}
+@keyframes klook{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+@keyframes kblink{0%,92%,100%{scale:1 1}95%{scale:1 .1}}
     </style>
     <script>
 (function(){
@@ -3918,8 +3926,17 @@ window.APEX_SAMPLE = {
   const input=document.getElementById('kodaText');
   const chips=document.querySelectorAll('.kchips button');
 
-  const open=()=>{modal.classList.remove('hide');if(!msgs.children.length)greet()};
-  const shut=()=>modal.classList.add('hide');
+  // Keeps the full screen chat fitted above the phone keyboard
+  const vv=window.visualViewport;
+  function fit(){
+    if(!vv||modal.classList.contains('hide'))return;
+    modal.style.height=vv.height+'px';modal.style.top=vv.offsetTop+'px';
+    msgs.scrollTop=msgs.scrollHeight;
+  }
+  if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+  let oldOverflow='';
+  const open=()=>{modal.classList.remove('hide');oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';if(!msgs.children.length)greet();fit()};
+  const shut=()=>{modal.classList.add('hide');document.body.style.overflow=oldOverflow};
   fab.addEventListener('click',open);
   close.addEventListener('click',shut);
 
@@ -3937,13 +3954,18 @@ window.APEX_SAMPLE = {
     bubble(g);
   }
 
-  chips.forEach(c=>c.addEventListener('click',()=>{input.value=c.textContent.replace(/^.\s/,'');input.focus()}));
+  chips.forEach(c=>c.addEventListener('click',()=>{input.value=c.textContent.replace(/^[^A-Za-z]+/,'');input.focus()}));
 
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     const text=input.value.trim();if(!text)return;
     bubble(text,true);input.value='';
-    const wait=bubble('Thinking…');
+    const wait=bubble('');
+    const words=['Thinking…','Working on it…','Writing…','Almost there…'];let wi=0;
+    wait.innerHTML='<span class="kthink"><span class="korb"><i></i><i></i></span><span></span></span>';
+    const label=wait.querySelector('.kthink>span:last-child');
+    const show=()=>label.textContent=words[wi++%words.length];
+    show();const rot=setInterval(show,1600);msgs.scrollTop=msgs.scrollHeight;
     try{
       // Uses the same Supabase function as connect.html
       const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
@@ -3951,6 +3973,7 @@ window.APEX_SAMPLE = {
       const {data,error}=await db.functions.invoke('apex-ai',{body:{text}});
       wait.textContent=data?.text||(data?.error)||(error?'Could not reach Koda.':'No reply.');
     }catch{wait.textContent='Koda is offline right now. Try again soon.'}
+    finally{clearInterval(rot)}
     msgs.scrollTop=msgs.scrollHeight;
   });
 })();
@@ -3991,10 +4014,6 @@ window.APEX_SAMPLE = {
 #kodaFab.koda-collapsed:focus-visible .koda-label {
   opacity: 1;
   max-width: 115px;
-}
-#kodaModal {
-  bottom: 9.75rem !important;
-  right: 1rem !important;
 }
 </style>
 <script>

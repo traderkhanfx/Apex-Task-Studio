@@ -316,6 +316,10 @@ body.bar-gone .mode-wrap{top:0}
 .ask-koda{position:absolute;right:10px;top:calc(100% - 6px);z-index:55;background:#fbbf24;color:#070b12;font-weight:800;font-size:13px;padding:8px 13px;border-radius:14px;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.45)}
 .ask-koda::before{content:"";position:absolute;right:12px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#fbbf24}
 .ask-koda.hide{display:none}
+/* streaks and activity line */
+#dmStreak{margin-left:8px;font-size:13px;font-weight:700}
+.dm-name small{color:#94a3b8}
+.dm-name small.typing{color:#34d399}
 </style>
 </head>
 <body>
@@ -1658,6 +1662,7 @@ async function loadChats() {
   await loadProfilesCache();
   verified = (await db.rpc('vf_nicks')).data || [];
   const rows = await rpc('cn_list');
+  await loadStreaks();
   for (const f of rows) {
     if (f.incoming && f.status !== 'accepted') {
       const uid = await resolveUidByNickname(f.nickname);
@@ -1674,11 +1679,39 @@ async function loadChats() {
   }
   const items = [...chatPeers.values()];
   if (!items.length) { $('list').innerHTML = '<div class="card muted">When you back someone and they back you back, they appear here automatically so you can say hi.</div>'; $('list').prepend(kodaRow()); return; }
-  $('list').replaceChildren(...items.map(f => row(f.nickname, f.unread ? f.unread + ' new' : '', [['Chat', () => openChat(f.nickname)]], f.freshMutual ? `Say hi to @${f.nickname}` : '')));
+  $('list').replaceChildren(...items.map(f => row(f.nickname, [f.unread ? f.unread + ' new' : '', streakText(f.nickname)].filter(Boolean).join(' · '), [['Chat', () => openChat(f.nickname)]], f.freshMutual ? `Say hi to @${f.nickname}` : '')));
   $('list').prepend(kodaRow());
 }
 
 /* DIRECT MESSAGES */
+let dmAct = null, dmTyping = false, dmTurn = 0, streaks = new Map();
+const actText = { post: 'Posted a post', spark: 'Put up a Spark', note: 'Shared a note' };
+
+async function loadStreaks() {
+  const { data } = await db.rpc('dm_streaks');
+  streaks = new Map((data || []).map(x => [x.nick.toLowerCase(), x]));
+}
+const streakText = nick => { const k = streaks.get(nick.toLowerCase()); return k ? `🔥 ${k.days}${k.ending ? ' ⏳' : ''}` : ''; };
+function drawStreak() {
+  let tag = $('dmStreak');
+  if (!tag) { tag = document.createElement('span'); tag.id = 'dmStreak'; $('who').append(tag); }
+  tag.textContent = streakText(peer);
+}
+
+// line under the name: typing, or it swaps between their name and last activity
+function drawSub() {
+  if (!peer) return;
+  const person = [...profilesMap.values()].find(x => (x.nickname || '').toLowerCase() === peer.toLowerCase());
+  const lines = [person?.display_name || 'View profile'];
+  if (actText[dmAct?.kind]) { const a = ago(dmAct.at); lines.push(actText[dmAct.kind] + ' · ' + (a === 'now' ? 'just now' : a + ' ago')); }
+  const text = dmTyping ? 'typing…' : lines[dmTurn % lines.length], el = $('dmStatus');
+  el.classList.toggle('typing', dmTyping);
+  if (el.textContent === text) return;
+  el.textContent = text;
+  el.animate?.([{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 250);
+}
+setInterval(() => { if (peer && !document.hidden) { dmTurn++; drawSub(); } }, 3000);
+
 let dmTtl = 0, dmTypedAt = 0, dmBusy = false;
 const hm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const stamp = t => new Date(t).toDateString() === new Date().toDateString() ? hm(t) : new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + hm(t);
@@ -1701,7 +1734,7 @@ async function thread() {
   finally { dmBusy = false; }
   if (p !== peer) return thread();
   drawTtl(Number(data.ttl) || 0);
-  $('dmStatus').textContent = data.typing ? 'typing…' : '';
+  dmTyping = !!data.typing; drawSub();
   const visible = data.msgs.filter(m => !decodeMsg(m.body).expired);
   const key = [p, visible.at(-1)?.id || 0, visible.length, visible.filter(m => m.delivered).length, visible.filter(m => m.seen).length, data.typing, Math.floor(Date.now() / 6e4)].join(':');
   if (key === shown) return;
@@ -1710,6 +1743,7 @@ async function thread() {
   const box = $('msgs'), atEnd = before[0] !== p || box.scrollHeight - box.scrollTop - box.clientHeight < 90 || Number(before[1]) !== (visible.at(-1)?.id || 0);
   const open = new Set([...box.querySelectorAll('.dm-row.open')].map(x => x.dataset.id));
   shown = key;
+  loadStreaks().then(() => { if (p === peer) drawStreak(); });
   const face = $('dmAv').src, out = [];
   const el = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text) d.textContent = text; return d; };
   if (!visible.length) out.push(el('dm-time', 'Say hi to @' + p));
@@ -1763,7 +1797,8 @@ async function openChat(name) {
   const wMode = localStorage.getItem(`apxWall_${name}`) || 'default';
   $('wallSelect').value = wMode;
   applyWallpaper(wMode);
-  $('dmStatus').textContent = ''; drawTtl(0);
+  dmAct = null; dmTyping = false; dmTurn = 1; drawTtl(0); drawSub(); drawStreak();
+  db.rpc('dm_activity', { p: name }).then(({ data }) => { if (peer === name) { dmAct = data; drawSub(); } });
   $('dmTimerMenu').classList.add('hide'); $('dmWallMenu').classList.add('hide');
   $('text').value = ''; $('msgs').replaceChildren(); fitChat(); thread();
 }

@@ -237,6 +237,39 @@ button.icon-pill{padding:0}
 .topbar.gone{transform:translateY(-100%)}
 .mode-wrap{transition:top .25s ease}
 body.bar-gone .mode-wrap{top:0}
+/* notes: thought bubble over the photo */
+#notesBar{align-items:flex-end;gap:12px;padding-top:6px}
+.note{width:92px;gap:0}
+.note .bubble{position:relative;z-index:1;max-width:92px;min-width:44px;margin-bottom:-10px;border-radius:18px;line-height:1.3;box-shadow:0 6px 16px rgba(0,0,0,.45);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:0;border-bottom:7px solid transparent}
+.note .bubble::after{content:"";position:absolute}
+.note-av{position:relative;width:72px;height:72px;margin-bottom:4px}
+.note-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.note-av span{position:absolute;right:-2px;bottom:-2px;font-size:18px}
+.note-big{width:100%;cursor:default}
+.note-big .bubble{max-width:240px;font-size:15px;padding:12px 16px;display:block}
+.note-big .note-av{width:110px;height:110px}
+.note-rx{justify-content:center}
+.note-rx .rx-btn{font-size:22px}
+.burst{position:fixed;left:50%;top:50%;z-index:1200;pointer-events:none}
+/* full screen Sparks */
+#sparkView{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;z-index:95;background:#05080f;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));overflow:hidden}
+#sparkView.hide,#sparkView .hide{display:none!important}
+#sparkView .story-bars{margin:0}
+#sparkView .story-bar>i{transition:none;width:0}
+#sparkView .story-bar.done>i{width:100%}
+.sv-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sv-stage{flex:1;min-height:0;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sv-stage img{max-width:100%;max-height:100%;height:100%;width:100%;object-fit:contain;pointer-events:none}
+.sv-stage{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.sv-caption{text-align:center;font-size:14px}
+.sv-comments{max-height:22%;overflow-y:auto;flex:none}
+.sv-c{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px;word-break:break-word}
+.sv-c img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none}
+.sv-x{background:none;border:0;color:#94a3b8;padding:4px 8px}
+.sv-owner{display:flex;gap:8px;justify-content:space-between}
+.sv-rx{display:flex;gap:6px;justify-content:center}
+.sv-form{display:flex;gap:6px;align-items:center;margin:0}
+.sv-form input{flex:1;min-width:0;margin:0}
 </style>
 </head>
 <body>
@@ -826,67 +859,203 @@ async function loadStories() {
   } catch {}
 }
 
+/* FLYING EMOJIS */
+function burst(emoji) {
+  for (let i = 0; i < 26; i++) {
+    const s = document.createElement('span');
+    s.className = 'burst'; s.textContent = emoji;
+    s.style.fontSize = (18 + Math.random() * 34) + 'px';
+    document.body.append(s);
+    const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 260;
+    s.animate([
+      { transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) rotate(${Math.random() * 120 - 60}deg) scale(1.3)`, opacity: 0 }
+    ], { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
+    setTimeout(() => s.remove(), 1500);
+  }
+}
+
+/* FULL SCREEN SPARK VIEWER */
+const SPARK_MS = 6000;
+let sparkRun = 0, sparkFrame = 0;
+const safeImg = u => escapeHtml(u || BLANK_AVATAR);
+
+function sparkBox() {
+  let v = $('sparkView');
+  if (!v) {
+    v = document.createElement('div'); v.id = 'sparkView'; v.className = 'hide';
+    document.body.append(v);
+    const fit = () => { if (window.visualViewport && !v.classList.contains('hide')) { v.style.height = visualViewport.height + 'px'; v.style.top = visualViewport.offsetTop + 'px'; } };
+    window.visualViewport?.addEventListener('resize', fit);
+    window.visualViewport?.addEventListener('scroll', fit);
+  }
+  return v;
+}
+function stopSpark() {
+  sparkRun++; cancelAnimationFrame(sparkFrame);
+  const v = sparkBox(); v.classList.add('hide'); v.innerHTML = ''; v.style.height = v.style.top = '';
+  document.body.style.overflow = '';
+}
+function closeSpark() { stopSpark(); loadStories(); loadFeed(); }
+
+// same order as the Sparks bar: Crew first, then For You
+function sparkOrder() {
+  const all = [...sparkGroupsByAuthor.values()];
+  const crew = all.filter(g => g.author_id === sessionUser.id || isFollowing(g.author_id));
+  return crew.concat(all.filter(g => !crew.includes(g)).slice(0, 20));
+}
+
 async function openStory(groupOrStory, index = 0) {
   const authorId = groupOrStory.author_id;
   const items = sparkGroupsByAuthor.get(authorId)?.items || groupOrStory.items || [groupOrStory];
   const idx = Math.max(0, Math.min(index, items.length - 1)), st = items[idx], isOwner = st.author_id === sessionUser.id;
+  const run = ++sparkRun; cancelAnimationFrame(sparkFrame);
+  $('profileModal').classList.add('hide');
   markSparkGroupSeen({ author_id: authorId, latest: items[items.length - 1] });
-  await db.from('cn_story_views').upsert({ story_id: st.id, viewer_id: sessionUser.id }, { onConflict: 'story_id,viewer_id' });
-  const [{ data: reactions }, { data: views }] = await Promise.all([
-    db.from('cn_story_reactions').select('user_id,emoji').eq('story_id', st.id),
-    isOwner ? db.from('cn_story_views').select('viewer_id').eq('story_id', st.id) : Promise.resolve({ data: [] })
-  ]);
-  const rxList = reactions || [], myRx = rxList.find(r => r.user_id === sessionUser.id)?.emoji || '', author = profileOf(st.author_id);
-  const bars = items.map((_, i) => `<span class="story-bar ${i < idx ? 'done' : i === idx ? 'active' : ''}"><i></i></span>`).join('');
-  const extra = isOwner ? `<div class="muted" style="margin-top:8px">Seen by (${(views || []).length}): ${(views || []).map(v => '@' + escapeHtml(profileOf(v.viewer_id).nickname)).join(', ') || 'No one yet'}</div><div class="muted">Reactions: ${rxList.map(r => '@' + escapeHtml(profileOf(r.user_id).nickname) + ' ' + r.emoji).join(', ') || 'None yet'}</div>` : '';
-  $('profileBox').innerHTML = `
-    <div class="pf-top">
-      <div class="row" id="storyAuthorBtn" style="cursor:pointer">
-        <img class="avatar" style="width:32px;height:32px" src="${author.avatar_url || BLANK_AVATAR}">
-        <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">· ${idx + 1}/${items.length} · ${ago(st.created_at)}</span></div>
-      </div>
-      <button class="alt sm" id="closeModal">Close</button>
-    </div>
+  const author = profileOf(st.author_id);
+  const bars = items.map((_, i) => `<span class="story-bar ${i < idx ? 'done' : ''}"><i></i></span>`).join('');
+  const v = sparkBox();
+  v.innerHTML = `
     <div class="story-bars">${bars}</div>
-    <div class="story-stage">
-      <img class="post-img" style="margin-top:0" src="${st.image_url}">
-      <button type="button" class="story-tap prev" aria-label="Previous Spark"></button>
-      <button type="button" class="story-tap next" aria-label="Next Spark"></button>
+    <div class="sv-head">
+      <div class="row" id="svAuthor" style="cursor:pointer">
+        <img class="avatar" style="width:34px;height:34px" src="${safeImg(author.avatar_url)}">
+        <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">· ${ago(st.created_at)}</span></div>
+      </div>
+      <button type="button" class="alt sm" id="svClose">✕</button>
     </div>
-    <p style="margin:8px 0">${escapeHtml(st.caption || '')}</p>
-    <div class="rx-bar">${STORY_EMOJIS.map(e => `<button class="rx-btn ${myRx === e ? 'active' : ''}" data-emoji="${e}">${e} ${rxList.filter(r => r.emoji === e).length || ''}</button>`).join('')}</div>
-    <div class="row" style="justify-content:space-between;margin-top:10px">
-      <button class="alt sm" id="prevSpark" ${idx === 0 ? 'disabled' : ''}>← Prev</button>
-      ${isOwner ? '<button class="alt sm" id="delStory">Delete this Spark</button>' : '<span></span>'}
-      <button class="alt sm" id="nextSpark">${idx < items.length - 1 ? 'Next →' : 'Done'}</button>
-    </div>
-    ${extra}`;
-  $('profileModal').classList.remove('hide');
-  $('closeModal').onclick = () => { $('profileModal').classList.add('hide'); loadStories(); loadFeed(); };
-  $('storyAuthorBtn').onclick = () => openProfileModal(st.author_id);
-  const goPrev = () => { if (idx > 0) openStory({ author_id: authorId, items }, idx - 1); };
-  const goNext = () => { if (idx < items.length - 1) openStory({ author_id: authorId, items }, idx + 1); else { $('profileModal').classList.add('hide'); loadStories(); loadFeed(); } };
-  $('profileBox').querySelector('.story-tap.prev').onclick = goPrev;
-  $('profileBox').querySelector('.story-tap.next').onclick = goNext;
-  $('prevSpark').onclick = goPrev;
-  $('nextSpark').onclick = goNext;
-  $('profileBox').querySelectorAll('[data-emoji]').forEach(btn => {
+    <div class="sv-stage" id="svStage"><img id="svImg" draggable="false" src="${escapeHtml(st.image_url)}"></div>
+    ${st.caption ? `<div class="sv-caption">${escapeHtml(st.caption)}</div>` : ''}
+    <div class="sv-comments" id="svComments"></div>
+    ${isOwner ? '<div class="sv-owner"><button type="button" class="alt sm" id="svSeen">Seen by…</button><button type="button" class="alt sm" id="delStory">Delete</button></div><div class="sv-comments hide" id="svViewers"></div>' : ''}
+    <div class="sv-rx">${STORY_EMOJIS.filter(e => e !== '❤️').map(e => `<button type="button" class="rx-btn" data-emoji="${e}">${e} <small></small></button>`).join('')}</div>
+    <form class="sv-form" id="svForm">
+      <input id="svText" maxlength="300" placeholder="Comment..." autocomplete="off">
+      <button type="button" class="rx-btn" data-emoji="❤️" aria-label="Like">❤️ <small></small></button>
+      <button type="submit" class="sm">Send</button>
+    </form>`;
+  v.classList.remove('hide'); document.body.style.overflow = 'hidden';
+
+  const q = s => v.querySelector(s);
+  const goNext = () => {
+    if (idx < items.length - 1) return openStory({ author_id: authorId, items }, idx + 1);
+    const order = sparkOrder(), at = order.findIndex(g => g.author_id === authorId);
+    const next = at >= 0 ? order[at + 1] : null;
+    if (next) openStory(next, 0); else closeSpark();
+  };
+  const goPrev = () => openStory({ author_id: authorId, items }, Math.max(idx - 1, 0));
+
+  // countdown: stops while you hold, type, or read the viewer list
+  let held = false, typing = false, listOpen = false, elapsed = 0, last = performance.now();
+  const bar = v.querySelectorAll('.story-bar>i')[idx], img = q('#svImg');
+  const tick = now => {
+    if (run !== sparkRun) return;
+    if (!held && !typing && !listOpen && !document.hidden && img.complete) elapsed += Math.min(now - last, 100);
+    last = now;
+    bar.style.width = Math.min(100, elapsed / SPARK_MS * 100) + '%';
+    if (elapsed >= SPARK_MS) return goNext();
+    sparkFrame = requestAnimationFrame(tick);
+  };
+  sparkFrame = requestAnimationFrame(tick);
+
+  const stage = q('#svStage'); let downAt = 0;
+  stage.addEventListener('contextmenu', e => e.preventDefault());
+  stage.onpointerdown = () => { held = true; downAt = Date.now(); };
+  stage.onpointerup = e => {
+    held = false;
+    if (!downAt || Date.now() - downAt > 250) return;
+    if (e.clientX < window.innerWidth * .35) goPrev(); else goNext();
+  };
+  stage.onpointercancel = stage.onpointerleave = () => { held = false; downAt = 0; };
+  const list = q('#svComments');
+  list.onpointerdown = () => { held = true; };
+  list.onpointerup = list.onpointercancel = () => { held = false; };
+  q('#svText').onfocus = () => { typing = true; };
+  q('#svText').onblur = () => { typing = !!q('#svText')?.value.trim(); };
+  q('#svClose').onclick = closeSpark;
+  q('#svAuthor').onclick = () => { stopSpark(); openProfileModal(st.author_id); };
+
+  // reactions
+  let rxList = [];
+  const drawRx = () => v.querySelectorAll('[data-emoji]').forEach(b => {
+    const e = b.dataset.emoji;
+    b.classList.toggle('active', rxList.some(r => r.user_id === sessionUser.id && r.emoji === e));
+    b.querySelector('small').textContent = rxList.filter(r => r.emoji === e).length || '';
+  });
+  const loadRx = async () => {
+    const { data } = await db.from('cn_story_reactions').select('user_id,emoji').eq('story_id', st.id);
+    if (run !== sparkRun) return;
+    rxList = data || []; drawRx();
+  };
+  v.querySelectorAll('[data-emoji]').forEach(btn => {
     btn.onclick = async () => {
       const emoji = btn.dataset.emoji;
-      if (myRx === emoji) await db.from('cn_story_reactions').delete().eq('story_id', st.id).eq('user_id', sessionUser.id);
-      else await db.from('cn_story_reactions').upsert({ story_id: st.id, user_id: sessionUser.id, emoji }, { onConflict: 'story_id,user_id' });
-      openStory({ author_id: authorId, items }, idx);
+      const mine = rxList.some(r => r.user_id === sessionUser.id && r.emoji === emoji);
+      if (!mine) burst(emoji);
+      const { error } = mine
+        ? await db.from('cn_story_reactions').delete().eq('story_id', st.id).eq('user_id', sessionUser.id)
+        : await db.from('cn_story_reactions').upsert({ story_id: st.id, user_id: sessionUser.id, emoji }, { onConflict: 'story_id,user_id' });
+      if (error) return alert(error.message);
+      loadRx();
     };
   });
-  $('delStory')?.addEventListener('click', async () => {
-    const path = storagePathFromUrl(st.image_url, 'post-media');
-    if (path) await db.storage.from('post-media').remove([path]);
-    await db.from('cn_stories').delete().eq('id', st.id).eq('author_id', sessionUser.id);
-    await loadStories(); loadFeed();
-    const rem = sparkGroupsByAuthor.get(authorId)?.items || [];
-    if (!rem.length) $('profileModal').classList.add('hide');
-    else openStory({ author_id: authorId, items: rem }, Math.min(idx, rem.length - 1));
-  });
+
+  // comments
+  const loadComments = async () => {
+    const { data, error } = await db.rpc('sp_comments', { p_story: st.id });
+    if (run !== sparkRun) return;
+    if (error) { list.innerHTML = '<span class="muted">Comments are not ready yet.</span>'; return; }
+    list.innerHTML = (data || []).slice().reverse().map(c => `
+      <div class="sv-c"><img src="${safeImg(c.dp)}">
+        <div class="grow"><b>@${escapeHtml(c.nick)}</b> ${escapeHtml(c.body)} <span class="muted">${ago(c.created_at)}</span></div>
+        ${c.can_delete ? `<button type="button" class="sv-x" data-cid="${Number(c.id)}" aria-label="Delete comment">✕</button>` : ''}
+      </div>`).join('');
+    list.scrollTop = list.scrollHeight;
+    list.querySelectorAll('[data-cid]').forEach(b => b.onclick = async () => {
+      if (!confirm('Delete this comment?')) return;
+      await db.rpc('sp_uncomment', { p_id: Number(b.dataset.cid) }); loadComments();
+    });
+  };
+  q('#svForm').onsubmit = async e => {
+    e.preventDefault();
+    const input = q('#svText'), text = input.value.trim(); if (!text) return;
+    const send = q('#svForm [type=submit]'); send.disabled = true;
+    const { data, error } = await db.rpc('sp_comment', { p_story: st.id, msg: text });
+    if (run !== sparkRun) return;
+    send.disabled = false;
+    if (error) return alert(error.message);
+    input.value = ''; input.blur(); typing = false;
+    await loadComments();
+    if (data !== 'sent' && data !== 'own') alert('Comment posted. It did not go to their messages: ' + data);
+  };
+
+  if (isOwner) {
+    q('#svSeen').onclick = async () => {
+      const box = q('#svViewers');
+      listOpen = !listOpen; box.classList.toggle('hide', !listOpen); list.classList.toggle('hide', listOpen);
+      if (!listOpen) return;
+      const { data: views } = await db.from('cn_story_views').select('viewer_id').eq('story_id', st.id);
+      if (run !== sparkRun) return;
+      const others = (views || []).filter(x => x.viewer_id !== sessionUser.id);
+      box.innerHTML = `<b>Seen by ${others.length}</b>` + others.map(x => {
+        const p = profileOf(x.viewer_id), r = rxList.find(r => r.user_id === x.viewer_id);
+        return `<div class="sv-c"><img src="${safeImg(p.avatar_url)}"><div class="grow">@${escapeHtml(p.nickname)}</div><span>${r ? escapeHtml(r.emoji) : ''}</span></div>`;
+      }).join('');
+    };
+    q('#delStory').onclick = async () => {
+      listOpen = true;
+      if (!confirm('Delete this Spark?')) { listOpen = false; return; }
+      const path = storagePathFromUrl(st.image_url, 'post-media');
+      if (path) await db.storage.from('post-media').remove([path]);
+      await db.from('cn_stories').delete().eq('id', st.id).eq('author_id', sessionUser.id);
+      stopSpark(); await loadStories(); loadFeed();
+      const rem = sparkGroupsByAuthor.get(authorId)?.items || [];
+      if (rem.length) openStory({ author_id: authorId, items: rem }, Math.min(idx, rem.length - 1));
+    };
+  }
+
+  db.from('cn_story_views').upsert({ story_id: st.id, viewer_id: sessionUser.id }, { onConflict: 'story_id,viewer_id' }).then(() => {});
+  loadRx(); loadComments();
 }
 
 function setTagFilter(tag) {
@@ -1022,23 +1191,72 @@ function pickTopics() {
 }
 $('postTopic').replaceChildren(new Option('No topic', ''), ...TOPICS.map(t => new Option(t)));
 
+const NOTE_EMOJIS = ['❤️','😂','🔥','😮','😢','👏','💯'];
+
 async function loadNotes() {
   const { data, error } = await db.rpc('nt_list'); if (error || !data) return;
+  const { data: rx } = await db.rpc('nt_my_reactions');
+  const myRx = new Map((rx || []).map(r => [r.nick, r.emoji]));
   const mine = data.find(n => n.mine);
   const rows = [mine || { mine: true, nick: myNick, body: '+ Note', theme: 0, dp: profileOf(sessionUser.id).avatar_url }, ...data.filter(n => !n.mine)];
   $('notesBar').replaceChildren(...rows.map(n => {
     const d = document.createElement('div'); d.className = 'note';
     const bubble = document.createElement('div'); bubble.className = 'bubble t' + Number(n.theme); bubble.textContent = n.body;
-    const img = document.createElement('img'); img.className = 'avatar'; img.src = MEDIA.test(n.dp) ? n.dp : BLANK_AVATAR;
+    const wrap = document.createElement('div'); wrap.className = 'note-av';
+    const img = document.createElement('img'); img.src = MEDIA.test(n.dp) ? n.dp : BLANK_AVATAR;
+    wrap.append(img);
+    if (myRx.has(n.nick)) { const tag = document.createElement('span'); tag.textContent = myRx.get(n.nick); wrap.append(tag); }
     const name = document.createElement('span'); name.className = 'muted'; name.textContent = n.mine ? 'Your note' : '@' + n.nick;
-    d.append(bubble, img, name);
-    d.onclick = async () => {
-      if (n.mine) return editNote(mine);
-      const uid = await resolveUidByNickname(n.nick);
-      if (uid && isMutualBack(uid)) openChat(n.nick); else openProfileByNickname(n.nick);
-    };
+    d.append(bubble, wrap, name);
+    d.onclick = () => n.mine ? (mine ? openMyNote(mine) : editNote()) : openNote(n, myRx.get(n.nick) || '');
     return d;
   }));
+}
+
+function noteSheet(n, title) {
+  $('profileBox').innerHTML = `<div class="pf-top"><b></b><button class="alt sm" id="closeModal">Close</button></div>
+    <div class="note note-big"><div class="bubble t${Number(n.theme)}"></div><div class="note-av"><img></div></div><div id="noteExtra"></div>`;
+  $('profileBox').querySelector('.pf-top b').textContent = title;
+  $('profileBox').querySelector('.bubble').textContent = n.body;
+  $('profileBox').querySelector('.note-av img').src = MEDIA.test(n.dp) ? n.dp : BLANK_AVATAR;
+  $('profileModal').classList.remove('hide');
+  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+}
+
+// someone else's note: like or react
+function openNote(n, current) {
+  noteSheet(n, '@' + n.nick);
+  $('noteExtra').innerHTML = `<div class="rx-bar note-rx">${NOTE_EMOJIS.map(e => `<button type="button" class="rx-btn ${e === current ? 'active' : ''}" data-emoji="${e}">${e}</button>`).join('')}</div>
+    <div class="row" style="justify-content:center;margin-top:12px"><button type="button" class="alt sm" id="noteMsg">Message</button><button type="button" class="alt sm" id="noteProfile">View profile</button></div>`;
+  $('noteExtra').querySelectorAll('[data-emoji]').forEach(b => b.onclick = async () => {
+    const emoji = b.dataset.emoji, next = emoji === current ? null : emoji;
+    if (next) burst(next);
+    const { error } = await db.rpc('nt_react', { p_nick: n.nick, p_emoji: next });
+    if (error) return alert(error.message);
+    current = next || '';
+    $('noteExtra').querySelectorAll('[data-emoji]').forEach(x => x.classList.toggle('active', x.dataset.emoji === current));
+    loadNotes();
+  });
+  $('noteMsg').onclick = async () => {
+    const uid = await resolveUidByNickname(n.nick);
+    $('profileModal').classList.add('hide');
+    if (uid && isFollowing(uid)) openChat(n.nick); else openProfileByNickname(n.nick);
+  };
+  $('noteProfile').onclick = () => openProfileByNickname(n.nick);
+}
+
+// your own note: see who reacted
+async function openMyNote(mine) {
+  noteSheet(mine, 'Your note');
+  $('noteExtra').innerHTML = '<div id="noteWho" class="muted">Loading reactions...</div><button type="button" id="noteEdit" style="margin-top:12px">Change note</button>';
+  $('noteEdit').onclick = () => editNote(mine);
+  const { data, error } = await db.rpc('nt_who');
+  const box = $('noteWho'); if (!box) return;
+  if (error) { box.textContent = 'Reactions are not ready yet.'; return; }
+  if (!data.length) { box.textContent = 'No reactions yet.'; return; }
+  box.className = '';
+  box.innerHTML = data.map(r => `<div class="sv-c" data-nick="${escapeHtml(r.nick)}" style="cursor:pointer"><img src="${safeImg(r.dp)}"><div class="grow">@${escapeHtml(r.nick)}</div><span style="font-size:20px">${escapeHtml(r.emoji)}</span></div>`).join('');
+  box.querySelectorAll('[data-nick]').forEach(el => el.onclick = () => openProfileByNickname(el.dataset.nick));
 }
 
 function editNote(current) {

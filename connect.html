@@ -270,6 +270,52 @@ body.bar-gone .mode-wrap{top:0}
 .sv-rx{display:flex;gap:6px;justify-content:center}
 .sv-form{display:flex;gap:6px;align-items:center;margin:0}
 .sv-form input{flex:1;min-width:0;margin:0}
+/* full screen chat */
+#chat{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;z-index:65;background:#000;display:flex;flex-direction:column;box-sizing:border-box;padding-top:env(safe-area-inset-top)}
+#chat.hide,#chat .hide{display:none!important}
+.dm-head{display:flex;align-items:center;gap:10px;padding:10px 10px}
+.dm-head>img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}
+.dm-name{min-width:0}.dm-name b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-name small{display:block;color:#34d399;font-size:12px;min-height:15px}
+#chat .dm-icon{background:none;border:0;color:#f8fafc;width:36px;height:36px;padding:0;display:grid;place-items:center;font-size:22px;flex:none}
+.dm-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chat.vanish #dmTimer{color:#fbbf24}
+.dm-menu{padding:8px 14px;background:#111827;text-align:center}
+.dm-menu div{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.dm-menu div button{padding:7px 12px;border-radius:999px;background:#1f2937;border:1px solid #374151;color:#f8fafc}
+.dm-menu div button.active{border-color:#fbbf24;color:#fbbf24}
+.dm-menu select{margin:0}
+.dm-banner{text-align:center;font-size:12px;color:#fbbf24;padding:6px;border-bottom:1px dashed rgba(251,191,36,.5)}
+#chat #msgs{flex:1;height:auto;min-height:0;display:flex;flex-direction:column;gap:8px;padding:14px 12px;border:0;border-radius:0;background-color:#000;overflow-y:auto;overscroll-behavior:contain}
+.dm-time,.dm-state{font-size:12px;color:#94a3b8;text-align:center;margin:14px 0 6px;flex:none}
+.dm-state{text-align:right;margin:0 6px}
+.dm-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;flex:none}
+.dm-row.me{justify-content:flex-end}
+.dm-row>img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.dm-b{max-width:74%;padding:12px 16px;border-radius:22px;background:#262626;color:#fff;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.dm-row.me .dm-b{background:linear-gradient(160deg,#8b2cf5,#4f5bf7)}
+.dm-b a{display:block;color:#fde68a}
+.dm-info{display:none;width:100%;font-size:11px;color:#94a3b8;padding:0 6px}
+.dm-row.me .dm-info{text-align:right}
+.dm-row.open .dm-info{display:block}
+.dm-dots{display:flex;gap:4px;padding:16px}
+.dm-dots i{width:7px;height:7px;border-radius:50%;background:#9ca3af;animation:dmdot 1s infinite}
+.dm-dots i:nth-child(2){animation-delay:.15s}.dm-dots i:nth-child(3){animation-delay:.3s}
+@keyframes dmdot{50%{transform:translateY(-4px);opacity:.5}}
+#chat #form{display:flex;align-items:center;gap:8px;margin:6px 10px calc(10px + env(safe-area-inset-bottom));padding:6px 6px 6px 16px;border-radius:999px;background:#1c1c1e;border:2px solid #1c1c1e}
+#chat #text{flex:1;min-width:0;margin:0;background:none;border:0;outline:0;font-size:16px}
+#chat.vanish #form{border:2px dashed #fbbf24}
+#chat.vanish .send-btn{background:transparent;color:#fbbf24;border:2px dashed #fbbf24}
+/* unread count, Koda row, Ask Koda bubble */
+.nav-btn[data-tab="chats"]{position:relative}
+#dmCount{position:absolute;top:2px;right:6px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}
+#dmCount:empty{display:none}
+.koda-row{text-decoration:none;color:inherit;align-items:center;gap:10px}
+.koda-face{width:42px;height:42px;flex:none;border-radius:50%;background:#0f172a;border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;gap:7px}
+.koda-face i{width:6px;height:10px;border-radius:99px;background:#fbbf24}
+.ask-koda{position:absolute;right:10px;top:calc(100% - 6px);z-index:55;background:#fbbf24;color:#070b12;font-weight:800;font-size:13px;padding:8px 13px;border-radius:14px;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.ask-koda::before{content:"";position:absolute;right:12px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#fbbf24}
+.ask-koda.hide{display:none}
 </style>
 </head>
 <body>
@@ -279,7 +325,7 @@ body.bar-gone .mode-wrap{top:0}
 <div class="top-actions"><span class="handle-chip" id="topHandle">@apex</span>
 <button type="button" class="icon-pill" id="devsBtn" aria-label="Devs"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></button>
 <a class="icon-pill" href="/ai.html" aria-label="Apex AI"><svg viewBox="0 0 24 24"><path d="M12 4 21 20H3z"/></svg></a>
-</div></div></header>
+</div></div><a class="ask-koda" id="askKoda" href="/ai.html">Ask Koda</a></header>
 
 <div id="sayHiToast" class="sayhi-toast hide"><div class="grow"><b id="sayHiText" style="font-size:13.5px"></b><div class="muted">You both back each other, DMs are open.</div></div>
 <button class="sm" id="sayHiBtn">Say hi</button><button class="alt sm" id="closeSayHi">✕</button></div>
@@ -296,10 +342,7 @@ body.bar-gone .mode-wrap{top:0}
 <button class="alt sm" id="addStoryBtn">+ Spark</button></div>
 <div id="storiesBar" class="stories-bar"></div></div>
 
-<div class="quick-strip">
-<a href="/reels.html" class="quick-tile"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg><span>Apex Reels</span></a>
-<button type="button" class="quick-tile" id="savedBtn"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Saved</span></button>
-</div>
+<div id="savedBar" class="hide card flex" style="justify-content:space-between;padding:9px 12px"><b>Saved posts</b><a href="/connect.html">Show all</a></div>
 
 <div id="activeTagBar" class="hide card flex" style="justify-content:space-between;padding:9px 12px">
 <span id="activeTagLabel" class="pill"></span><button class="alt sm" id="clearTagBtn">Clear filter</button></div>
@@ -369,29 +412,27 @@ body.bar-gone .mode-wrap{top:0}
 <div id="found"></div><div id="list"></div></section>
 
 <section id="chat" class="hide">
-<div class="card flex" style="padding:10px 12px">
-<button class="alt sm" id="back">←</button>
-<b class="grow tap-who" id="who"></b>
-<button class="alt sm" id="block">Block</button>
+<div class="dm-head">
+<button type="button" class="dm-icon" id="back" aria-label="Back">←</button>
+<img id="dmAv" alt="">
+<div class="grow dm-name"><b class="tap-who" id="who"></b><small id="dmStatus"></small></div>
+<button type="button" class="dm-icon" id="dmTimer" aria-label="Disappearing messages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3.6 3.4"/><path d="M12 7.5V12l3 2"/></svg></button>
+<button type="button" class="dm-icon" id="dmWall" aria-label="Chat wallpaper"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 5-4 4 3 3-2 4 3"/></svg></button>
+<button type="button" class="dm-icon" id="block" aria-label="Block"><svg viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4 3 4H5"/></svg></button>
 </div>
-<div class="chat-toolbar">
+<div class="dm-menu hide" id="dmTimerMenu"><span class="muted">Disappearing messages, for both of you</span>
+<div><button type="button" data-ttl="0">Off</button><button type="button" data-ttl="60">1m</button><button type="button" data-ttl="300">5m</button><button type="button" data-ttl="3600">1h</button><button type="button" data-ttl="86400">24h</button></div></div>
+<div class="dm-menu hide" id="dmWallMenu">
 <select id="wallSelect" aria-label="Chat wallpaper">
   <option value="default">Wall: Slate</option>
   <option value="grid">Wall: Emerald Grid</option>
   <option value="gold">Wall: Gold Mesh</option>
   <option value="aurora">Wall: Aurora</option>
-</select>
-<select id="ttlSelect" aria-label="Disappearing messages">
-  <option value="0">Disappear: Off</option>
-  <option value="60000">Disappear: 1m</option>
-  <option value="300000">Disappear: 5m</option>
-  <option value="3600000">Disappear: 1h</option>
-  <option value="86400000">Disappear: 24h</option>
-</select>
-</div>
+</select></div>
+<div class="dm-banner hide" id="dmBanner"></div>
 <div id="msgs"></div>
-<form id="form" class="card flex" style="padding:8px 10px">
-<input id="text" maxlength="1000" placeholder="Message..." style="margin:0">
+<form id="form">
+<input id="text" maxlength="1000" placeholder="Message..." autocomplete="off">
 <button class="send-btn" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
 </form></section>
 
@@ -402,7 +443,7 @@ body.bar-gone .mode-wrap{top:0}
 <nav id="nav" class="bottom-nav hide">
 <button class="nav-btn active" data-tab="feed"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></button>
 <a class="nav-btn" href="/reels.html" aria-label="Apex Reels"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="5"/><path d="m10 9 5 3-5 3z"/></svg></a>
-<button class="nav-btn" data-tab="chats"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+<button class="nav-btn" data-tab="chats"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span id="dmCount"></span></button>
 <a href="/search.html" class="nav-btn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
 <button class="nav-btn" id="myProfileBtn"><span class="nav-avatar-wrap">
 <img id="navAvatar" class="nav-avatar" alt=""><span class="nav-dot"></span></span></button>
@@ -426,7 +467,8 @@ const TOPICS = ['Motivation', 'Trading', 'Tech', 'Jobs', 'Comedy', 'Faith', 'Spo
 
 let sessionUser = null, myNick = '', peer = '', shown = '', verified = [], activeTag = '';
 let profilesMap = new Map(), followsRows = [], activeStoriesByAuthor = new Map(), sparkGroupsByAuthor = new Map();
-let feedMode = 'you', soundOn = false, picked = null, savedOnly = false;
+let feedMode = 'you', soundOn = false, picked = null, savedOnly = new URLSearchParams(location.search).has('saved');
+if (savedOnly) document.getElementById('savedBar').classList.remove('hide');
 const openTalk = new Set();
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -1541,13 +1583,6 @@ async function loadMyHubs() {
 $('postAs').onchange = () => localStorage.setItem('apxAs', $('postAs').value);
 $('fab').onclick = async () => { $('composer').classList.remove('hide'); await loadMyHubs(); $('postBody').focus(); };
 $('closeComposer').onclick = () => $('composer').classList.add('hide');
-$('savedBtn').onclick = () => {
-  savedOnly = !savedOnly;
-  $('savedBtn').classList.toggle('active', savedOnly);
-  $('savedBtn').querySelector('span').textContent = savedOnly ? 'All posts' : 'Saved';
-  loadFeed();
-};
-
 async function loadDevs() {
   const wrap = $('devsList');
   try {
@@ -1638,34 +1673,82 @@ async function loadChats() {
     }
   }
   const items = [...chatPeers.values()];
-  if (!items.length) { $('list').innerHTML = '<div class="card muted">When you back someone and they back you back, they appear here automatically so you can say hi.</div>'; return; }
+  if (!items.length) { $('list').innerHTML = '<div class="card muted">When you back someone and they back you back, they appear here automatically so you can say hi.</div>'; $('list').prepend(kodaRow()); return; }
   $('list').replaceChildren(...items.map(f => row(f.nickname, f.unread ? f.unread + ' new' : '', [['Chat', () => openChat(f.nickname)]], f.freshMutual ? `Say hi to @${f.nickname}` : '')));
+  $('list').prepend(kodaRow());
+}
+
+/* DIRECT MESSAGES */
+let dmTtl = 0, dmTypedAt = 0, dmBusy = false;
+const hm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const stamp = t => new Date(t).toDateString() === new Date().toDateString() ? hm(t) : new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + hm(t);
+const ttlName = s => ({ 60: '1 minute', 300: '5 minutes', 3600: '1 hour', 86400: '24 hours' })[s] || '';
+
+function drawTtl(ttl) {
+  dmTtl = ttl;
+  $('chat').classList.toggle('vanish', !!ttl);
+  $('dmBanner').classList.toggle('hide', !ttl);
+  $('dmBanner').textContent = ttl ? 'Disappearing messages are on · ' + ttlName(ttl) : '';
+  document.querySelectorAll('[data-ttl]').forEach(b => b.classList.toggle('active', Number(b.dataset.ttl) === ttl));
 }
 
 async function thread() {
-  if (!peer || document.hidden) return;
-  const p = peer, rows = await rpc('cn_thread', { p });
-  const visible = rows.filter(m => !decodeMsg(m.body).expired);
-  const key = p + ':' + (visible.at(-1)?.id || 0) + ':' + visible.length;
-  if (p !== peer || key === shown) return;
-  if (shown.startsWith(p + ':') && visible.some(m => !m.mine && m.id > Number(shown.split(':')[1] || 0))) window.apxSound?.('in');
+  if (!peer || document.hidden || dmBusy) return;
+  const p = peer; let data;
+  dmBusy = true;
+  try { data = await rpc('dm_chat', { p }); }
+  catch (e) { $('dmStatus').textContent = 'Could not load messages'; return; }
+  finally { dmBusy = false; }
+  if (p !== peer) return thread();
+  drawTtl(Number(data.ttl) || 0);
+  $('dmStatus').textContent = data.typing ? 'typing…' : '';
+  const visible = data.msgs.filter(m => !decodeMsg(m.body).expired);
+  const key = [p, visible.at(-1)?.id || 0, visible.length, visible.filter(m => m.delivered).length, visible.filter(m => m.seen).length, data.typing, Math.floor(Date.now() / 6e4)].join(':');
+  if (key === shown) return;
+  const before = shown.split(':');
+  if (before[0] === p && visible.some(m => !m.mine && m.id > Number(before[1] || 0))) window.apxSound?.('in');
+  const box = $('msgs'), atEnd = before[0] !== p || box.scrollHeight - box.scrollTop - box.clientHeight < 90 || Number(before[1]) !== (visible.at(-1)?.id || 0);
+  const open = new Set([...box.querySelectorAll('.dm-row.open')].map(x => x.dataset.id));
   shown = key;
-  $('msgs').replaceChildren(...visible.map(m => {
-    const d = document.createElement('div'); d.className = 'm' + (m.mine ? ' me' : '');
-    const dec = decodeMsg(m.body);
-    const hit = dec.text.match(/\[post:([a-z]{16})\]/);
-    d.textContent = hit ? dec.text.replace(hit[0], '') : dec.text;
-    if (hit) { const a = document.createElement('a'); a.href = '/post.html?p=' + hit[1]; a.textContent = 'Open post →'; a.style.display = 'block'; d.append(a); }
-    if (dec.expiresAt) {
-      const rem = Math.max(0, Math.ceil((dec.expiresAt - Date.now()) / 1000));
-      const tag = document.createElement('span'); tag.className = 'm-ttl';
-      tag.textContent = rem >= 3600 ? `⏳ ${Math.ceil(rem / 3600)}h left` : rem >= 60 ? `⏳ ${Math.ceil(rem / 60)}m left` : `⏳ ${rem}s left`;
-      d.append(tag);
+  const face = $('dmAv').src, out = [];
+  const el = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text) d.textContent = text; return d; };
+  if (!visible.length) out.push(el('dm-time', 'Say hi to @' + p));
+  visible.forEach((m, i) => {
+    const prev = visible[i - 1], next = visible[i + 1];
+    if (!prev || Date.parse(m.at) - Date.parse(prev.at) > 9e5) out.push(el('dm-time', stamp(m.at)));
+    const row = el('dm-row' + (m.mine ? ' me' : '') + (open.has(String(m.id)) ? ' open' : '')); row.dataset.id = m.id;
+    if (!m.mine) {
+      const img = document.createElement('img'); img.src = face; img.alt = '';
+      if (next && !next.mine) img.style.visibility = 'hidden';
+      row.append(img);
     }
-    return d;
-  }));
+    const dec = decodeMsg(m.body), hit = dec.text.match(/\[post:([a-z]{16})\]/);
+    const bubble = el('dm-b', hit ? dec.text.replace(hit[0], '') : dec.text);
+    if (hit) { const a = document.createElement('a'); a.href = '/post.html?p=' + hit[1]; a.textContent = 'Open post →'; bubble.append(a); }
+    row.append(bubble);
+    const info = 'Sent ' + stamp(m.at) + (m.mine && m.delivered ? ' · Delivered ' + hm(m.delivered) : '') + (m.mine && m.seen ? ' · Seen ' + hm(m.seen) : '');
+    row.append(el('dm-info', info));
+    row.onclick = () => row.classList.toggle('open');
+    out.push(row);
+  });
+  const last = visible.at(-1);
+  if (last?.mine) {
+    const ago_ = last.seen ? ago(last.seen) : '';
+    out.push(el('dm-state', last.seen ? (ago_ === 'now' ? 'Seen just now' : 'Seen ' + ago_ + ' ago') : (last.delivered ? 'Delivered · ' : 'Sent · ') + hm(last.at)));
+  }
+  if (data.typing) { const t = el('dm-row'); t.innerHTML = '<img alt=""><div class="dm-b dm-dots"><i></i><i></i><i></i></div>'; t.querySelector('img').src = face; out.push(t); }
+  box.replaceChildren(...out);
+  if (atEnd) box.scrollTop = box.scrollHeight;
+}
+
+function fitChat() {
+  const c = $('chat'), vv = window.visualViewport;
+  if (!vv || c.classList.contains('hide')) return;
+  c.style.height = vv.height + 'px'; c.style.top = vv.offsetTop + 'px';
   $('msgs').scrollTop = $('msgs').scrollHeight;
 }
+window.visualViewport?.addEventListener('resize', fitChat);
+window.visualViewport?.addEventListener('scroll', fitChat);
 
 async function openChat(name) {
   await ensureMutualChatReady(name);
@@ -1673,13 +1756,16 @@ async function openChat(name) {
   ['feed', 'devs', 'chats'].forEach(t => $('tab-' + t).classList.add('hide'));
   $('chat').classList.remove('hide');
   $('who').textContent = '@' + name;
+  if (verified.includes(name)) $('who').append(Object.assign(document.createElement('span'), { className: 'vb' }));
   $('who').onclick = () => openProfileByNickname(name);
+  const person = [...profilesMap.values()].find(x => (x.nickname || '').toLowerCase() === name.toLowerCase());
+  $('dmAv').src = person?.avatar_url || BLANK_AVATAR;
   const wMode = localStorage.getItem(`apxWall_${name}`) || 'default';
-  const tMode = localStorage.getItem(`apxTtl_${name}`) || '0';
   $('wallSelect').value = wMode;
-  $('ttlSelect').value = tMode;
   applyWallpaper(wMode);
-  $('msgs').replaceChildren(); thread();
+  $('dmStatus').textContent = ''; drawTtl(0);
+  $('dmTimerMenu').classList.add('hide'); $('dmWallMenu').classList.add('hide');
+  $('text').value = ''; $('msgs').replaceChildren(); fitChat(); thread();
 }
 
 $('wallSelect').onchange = () => {
@@ -1687,10 +1773,34 @@ $('wallSelect').onchange = () => {
   localStorage.setItem(`apxWall_${peer}`, $('wallSelect').value);
   applyWallpaper($('wallSelect').value);
 };
-$('ttlSelect').onchange = () => {
-  if (!peer) return;
-  localStorage.setItem(`apxTtl_${peer}`, $('ttlSelect').value);
+$('dmTimer').onclick = () => { $('dmWallMenu').classList.add('hide'); $('dmTimerMenu').classList.toggle('hide'); };
+$('dmWall').onclick = () => { $('dmTimerMenu').classList.add('hide'); $('dmWallMenu').classList.toggle('hide'); };
+document.querySelectorAll('[data-ttl]').forEach(b => b.onclick = async () => {
+  try { await rpc('dm_mode', { p: peer, p_ttl: Number(b.dataset.ttl) }); }
+  catch (e) { return alert(e.message || 'Could not change it'); }
+  drawTtl(Number(b.dataset.ttl)); $('dmTimerMenu').classList.add('hide');
+});
+$('text').oninput = () => {
+  if (!peer || !$('text').value.trim() || Date.now() - dmTypedAt < 3000) return;
+  dmTypedAt = Date.now();
+  db.rpc('dm_typing', { p: peer }).then(() => {});
 };
+
+/* unread number on the messages icon */
+async function unreadBadge() {
+  if (!sessionUser || document.hidden || $('nav').classList.contains('hide')) return;
+  await db.rpc('dm_delivered');
+  const { data } = await db.rpc('cn_list');
+  const n = (data || []).reduce((sum, f) => sum + Number(f.unread || 0), 0);
+  $('dmCount').textContent = n > 99 ? '99+' : n || '';
+}
+
+// Koda sits in the chat list like any other chat
+function kodaRow() {
+  const a = document.createElement('a'); a.className = 'card flex koda-row'; a.href = '/ai.html';
+  a.innerHTML = '<span class="koda-face"><i></i><i></i></span><div class="grow"><div><b>Koda</b><span class="vb"></span></div><div class="muted">Apex AI · Ask me anything</div></div>';
+  return a;
+}
 
 $('save').onclick = async () => {
   const nick = $('nick').value.trim(); if (!nick) return;
@@ -1702,10 +1812,11 @@ $('save').onclick = async () => {
 $('back').onclick = () => setTab('chats');
 $('form').onsubmit = async e => {
   e.preventDefault();
-  const rawMsg = $('text').value.trim(); if (!rawMsg) return;
-  const ttlMs = Number($('ttlSelect').value || 0);
-  await rpc('cn_send', { p: peer, msg: encodeMsg(rawMsg, ttlMs) });
-  window.apxSound?.('sent'); $('text').value = ''; shown = ''; thread();
+  const msg = $('text').value.trim(); if (!msg || !peer) return;
+  $('text').value = '';
+  try { await rpc('cn_send', { p: peer, msg }); }
+  catch (err) { $('text').value = msg; return alert(err.message || 'Message not sent'); }
+  window.apxSound?.('sent'); shown = ''; thread();
 };
 $('block').onclick = async () => { if (confirm('Block this person?')) { await rpc('cn_block', { p: peer }); setTab('chats'); } };
 
@@ -1756,7 +1867,11 @@ $('devsBtn').onclick = () => { if (!$('nav').classList.contains('hide')) setTab(
   }
 })();
 
-setInterval(thread, 5000);
+setInterval(thread, 2500);
+setInterval(unreadBadge, 15000);
+setTimeout(unreadBadge, 1500);
+document.addEventListener('visibilitychange', unreadBadge);
+setTimeout(() => $('askKoda').classList.add('hide'), 8000);
 </script>
 <script src="/sounds.js"></script>
 <script type="module" src="/push.js"></script>

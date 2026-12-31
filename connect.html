@@ -338,6 +338,9 @@ body.bar-gone .mode-wrap{top:0}
 .se-rail button.on{border-color:#fbbf24}
 .se-rail.min>:not([data-a=fold]){display:none}
 .se-row[hidden]{display:none}.se-row select{margin:0;width:auto;padding:6px}
+.ay{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
+.ay img{width:24px;height:24px;border-radius:50%;object-fit:cover;margin-right:-10px;border:2px solid #05080f}
+.ay span{margin-left:10px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@800&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&display=swap">
 </head>
@@ -878,7 +881,7 @@ $('addStoryBtn').onclick = async () => {
   const box = Object.assign(document.createElement('div'), { id: 'sparkEdit' });
     box.innerHTML = `<div class="se-stage"><canvas width="1080" height="1920"></canvas>
     <button class="se-x" data-a="x">✕</button>
-    <div class="se-rail"><button data-a="photo">Photo</button><button data-a="text">Aa</button><button data-a="draw">Draw</button><button data-a="undo">Undo</button>
+    <div class="se-rail"><button data-a="photo">Photo</button><button data-a="text">Aa</button><button data-a="draw">Draw</button><button data-a="undo">Undo</button><button data-a="song">Song</button><button data-a="yours">Add yours</button>
     <label>BG <input type="color" value="#14080c"></label><label>Ink <input type="color" class="se-ink" value="#ffffff"></label>
     <button data-a="fold" aria-label="Hide tools">⌄</button></div></div>
     <div class="se-row se-sel" hidden><select class="se-font" aria-label="Font">${SPARK_FONTS.map(([n, f]) => `<option value="${f}">${n}</option>`).join('')}</select>
@@ -956,7 +959,8 @@ $('addStoryBtn').onclick = async () => {
         // the phone shrinks it to one small JPEG before upload
         const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .8));
         const image_url = await uploadMedia('post-media', new File([blob], 'spark.jpg', { type: 'image/jpeg' }));
-        const { data, error } = await db.from('cn_stories').insert({ author_id: sessionUser.id, image_url, caption: q('.se-cap').value.trim(), audience: close ? 'close' : 'all' }).select('id').single();
+        const extra = await box.getExtras();
+        const { data, error } = await db.from('cn_stories').insert({ ...extra, author_id: sessionUser.id, image_url, caption: q('.se-cap').value.trim(), audience: close ? 'close' : 'all' }).select('id').single();
         if (error) throw error;
         const nicks = q('.se-men').value.split(/[\s,@]+/).filter(Boolean);
         if (nicks.length) { const m = await db.rpc('sp_mention', { p_story: data.id, p_nicks: nicks }); if (m.error) alert(m.error.message); }
@@ -964,8 +968,76 @@ $('addStoryBtn').onclick = async () => {
       } catch (err) { b.disabled = false; alert(err.message || String(err)); }
     }
   };
-  aud(); paint();
+  aud();
+  let song = null, prompted = sparkPrompt; sparkPrompt = null;
+  if (prompted) add(prompted.body, 70); else paint();
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-a=song],[data-a=yours]'); if (!b) return;
+    if (b.dataset.a === 'yours') {
+      const t = (prompt('Start an "Add yours" (e.g. Favourite pic 2026):') || '').trim().slice(0, 60);
+      if (t) { prompted = { body: t }; add(t, 70); }
+      return;
+    }
+    const pick = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*' });
+    pick.onchange = async () => {
+      const f = pick.files[0]; if (!f) return;
+      const from = Number(prompt('Start at which second?', '0')) || 0;
+      b.textContent = 'Wait 15s…'; b.disabled = true;
+      try { song = { file: await clipSong(f, from), name: f.name.replace(/\.\w+$/, '').slice(0, 60) }; b.textContent = 'Song ✓'; }
+      catch (err) { b.textContent = 'Song'; alert('Could not read that song. Try another file.'); }
+      b.disabled = false;
+    };
+    pick.click();
+  });
+  box.getExtras = async () => {
+    const extra = {};
+    if (song) { extra.audio_url = await uploadMedia('post-media', song.file); extra.audio_name = song.name; }
+    if (prompted) {
+      if (!prompted.id) { const r = await db.rpc('pr_make', { p: prompted.body }); if (r.error) throw r.error; prompted.id = r.data; }
+      extra.prompt_id = prompted.id;
+    }
+    return extra;
+  };
 };
+
+let sparkPrompt = null, sparkAudio = null;
+// cuts 15 seconds and re-records it small (about 90 KB) on the phone
+async function clipSong(file, from) {
+  const ctx = new AudioContext();
+  try {
+    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    const out = ctx.createMediaStreamDestination(), src = ctx.createBufferSource();
+    src.buffer = buf; src.connect(out);
+    const rec = new MediaRecorder(out.stream, { mimeType: 'audio/webm', audioBitsPerSecond: 48000 }), parts = [];
+    rec.ondataavailable = e => parts.push(e.data);
+    const done = new Promise(r => { rec.onstop = r; });
+    await ctx.resume(); rec.start();
+    src.start(0, Math.max(0, Math.min(from, buf.duration - 1)), 15);
+    src.onended = () => rec.stop();
+    await done;
+    return new File(parts, 'clip.webm', { type: 'audio/webm' });
+  } finally { ctx.close(); }
+}
+
+const mutedSparks = () => { try { return JSON.parse(localStorage.getItem('apxMuted')) || []; } catch { return []; } };
+function sparkMenu(st) {
+  const mine = st.author_id === sessionUser.id;
+  $('profileBox').innerHTML = `<div class="pf-top"><b>About this Spark</b><button class="alt sm" id="closeModal">Close</button></div>
+    ${st.audio_url ? `<p>🎵 ${escapeHtml(st.audio_name || 'Audio')}</p>` : ''}
+    ${mine ? '<p class="muted">This is your Spark.</p>' : '<button class="alt" id="smReport">Report</button> <button class="alt" id="smMute">Mute this person</button>'}`;
+  $('profileModal').classList.remove('hide');
+  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+  if (mine) return;
+  $('smReport').onclick = async () => {
+    const why = (prompt('Why are you reporting this Spark?') || '').trim(); if (!why) return;
+    const { error } = await db.rpc('pf_report', { p_user: st.author_id, why: 'Spark ' + st.id + ': ' + why.slice(0, 300) });
+    alert(error ? error.message : 'Thank you. We will check it.');
+  };
+  $('smMute').onclick = () => {
+    localStorage.setItem('apxMuted', JSON.stringify([...new Set([...mutedSparks(), st.author_id])]));
+    $('profileModal').classList.add('hide'); loadStories(); alert('Muted. Their Sparks are hidden on this phone.');
+  };
+}
 
 function editClose(cf, after) {
   const people = [...profilesMap.entries()].filter(([id]) => id !== sessionUser.id && isFollowing(id)).map(([, p]) => p.nickname);
@@ -995,6 +1067,17 @@ async function sparkExtras(v, st, run) {
     row.append(' ', b);
   }
   v.querySelector('.sv-head').after(row);
+  if (st.audio_name) row.prepend('🎵 ' + st.audio_name + ' ');
+  if (!st.prompt_id) return;
+  const { data: t } = await db.rpc('pr_info', { p: st.prompt_id });
+  if (!t || run !== sparkRun) return;
+  const card = Object.assign(document.createElement('div'), { className: 'ay' });
+  for (const f of t.friends) { const im = document.createElement('img'); im.src = f.dp || BLANK_AVATAR; im.alt = f.nick; card.append(im); }
+  const label = document.createElement('span');
+  label.textContent = `${t.body} · ${Intl.NumberFormat('en', { notation: 'compact' }).format(t.uses)} added`;
+  const go = Object.assign(document.createElement('button'), { type: 'button', className: 'sm', textContent: 'Add yours' });
+  go.onclick = () => { sparkPrompt = { id: st.prompt_id, body: t.body }; closeSpark(); $('addStoryBtn').click(); };
+  card.append(label, go); row.after(card);
 }
 async function openSparkById(id) {
   const { data: s } = await db.from('cn_stories').select('*').eq('id', id).gt('expires_at', new Date().toISOString()).maybeSingle();
@@ -1022,7 +1105,7 @@ async function loadStories() {
     await loadProfilesCache(); drawModes();
     const { data: stories, error } = await db.from('cn_stories').select('*').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false });
     if (error) return;
-    const groups = groupStoriesByAuthor(stories);
+    const groups = groupStoriesByAuthor(stories.filter(x => !mutedSparks().includes(x.author_id)));
     sparkGroupsByAuthor = new Map(groups.map(g => [g.author_id, g]));
     activeStoriesByAuthor = new Map(groups.map(g => [g.author_id, g.latest]));
     const bar = $('storiesBar'); bar.innerHTML = '';
@@ -1077,7 +1160,7 @@ function sparkBox() {
   return v;
 }
 function stopSpark() {
-  sparkRun++; cancelAnimationFrame(sparkFrame);
+  sparkRun++; cancelAnimationFrame(sparkFrame); sparkAudio?.pause(); sparkAudio = null;
   const v = sparkBox(); v.classList.add('hide'); v.innerHTML = ''; v.style.height = v.style.top = '';
   document.body.style.overflow = '';
 }
@@ -1107,7 +1190,7 @@ async function openStory(groupOrStory, index = 0) {
         <img class="avatar" style="width:34px;height:34px" src="${safeImg(author.avatar_url)}">
         <div><b>@${escapeHtml(author.nickname)}</b>${badgeHtml(author)} <span class="muted">· ${ago(st.created_at)}</span></div>
       </div>
-      <button type="button" class="alt sm" id="svClose">✕</button>
+      <span class="row"><button type="button" class="alt sm" id="svMore" aria-label="About this Spark">☰</button><button type="button" class="alt sm" id="svClose">✕</button></span>
     </div>
     <div class="sv-stage" id="svStage"><img id="svImg" draggable="false" src="${escapeHtml(st.image_url)}"></div>
     ${st.caption ? `<div class="sv-caption">${escapeHtml(st.caption)}</div>` : ''}
@@ -1121,6 +1204,9 @@ async function openStory(groupOrStory, index = 0) {
     </form>`;
   v.classList.remove('hide'); document.body.style.overflow = 'hidden';
   sparkExtras(v, st, run);
+  const dur = st.audio_url ? 15000 : SPARK_MS;
+  sparkAudio?.pause(); sparkAudio = st.audio_url ? new Audio(st.audio_url) : null; sparkAudio?.play().catch(() => {});
+  v.querySelector('#svMore').onclick = () => { stopSpark(); sparkMenu(st); };
 
   const q = s => v.querySelector(s);
   const goNext = () => {
@@ -1136,10 +1222,12 @@ async function openStory(groupOrStory, index = 0) {
   const bar = v.querySelectorAll('.story-bar>i')[idx], img = q('#svImg');
   const tick = now => {
     if (run !== sparkRun) return;
-    if (!held && !typing && !listOpen && !document.hidden && img.complete) elapsed += Math.min(now - last, 100);
+    const running = !held && !typing && !listOpen && !document.hidden && img.complete;
+    if (running) elapsed += Math.min(now - last, 100);
+    if (sparkAudio) { if (!running) sparkAudio.pause(); else if (sparkAudio.paused && !sparkAudio.ended) sparkAudio.play().catch(() => {}); }
     last = now;
-    bar.style.width = Math.min(100, elapsed / SPARK_MS * 100) + '%';
-    if (elapsed >= SPARK_MS) return goNext();
+    bar.style.width = Math.min(100, elapsed / dur * 100) + '%';
+    if (elapsed >= dur) return goNext();
     sparkFrame = requestAnimationFrame(tick);
   };
   sparkFrame = requestAnimationFrame(tick);

@@ -881,7 +881,7 @@ $('addStoryBtn').onclick = async () => {
   const box = Object.assign(document.createElement('div'), { id: 'sparkEdit' });
     box.innerHTML = `<div class="se-stage"><canvas width="1080" height="1920"></canvas>
     <button class="se-x" data-a="x">✕</button>
-    <div class="se-rail"><button data-a="photo">Photo</button><button data-a="text">Aa</button><button data-a="draw">Draw</button><button data-a="undo">Undo</button><button data-a="song">Song</button><button data-a="yours">Add yours</button>
+    <div class="se-rail"><button data-a="photo">Photo</button><button data-a="text">Aa</button><button data-a="draw">Draw</button><button data-a="undo">Undo</button><button data-a="song">Song</button><button data-a="yours">Add yours</button><button data-a="caps" hidden>Captions</button>
     <label>BG <input type="color" value="#14080c"></label><label>Ink <input type="color" class="se-ink" value="#ffffff"></label>
     <button data-a="fold" aria-label="Hide tools">⌄</button></div></div>
     <div class="se-row se-sel" hidden><select class="se-font" aria-label="Font">${SPARK_FONTS.map(([n, f]) => `<option value="${f}">${n}</option>`).join('')}</select>
@@ -983,12 +983,23 @@ $('addStoryBtn').onclick = async () => {
       const f = pick.files[0]; if (!f) return;
       const from = Number(prompt('Start at which second?', '0')) || 0;
       b.textContent = 'Wait 15s…'; b.disabled = true;
-      try { song = { file: await clipSong(f, from), name: f.name.replace(/\.\w+$/, '').slice(0, 60) }; b.textContent = 'Song ✓'; }
+      try { song = { file: await clipSong(f, from), name: f.name.replace(/\.\w+$/, '').slice(0, 60), raw: f, from }; b.textContent = 'Song ✓'; q('[data-a=caps]').hidden = false; }
       catch (err) { b.textContent = 'Song'; alert('Could not read that song. Try another file.'); }
       b.disabled = false;
     };
     pick.click();
   });
+  q('[data-a=caps]').onclick = async e => {
+    const b = e.target;
+    if (!confirm('Captions are only for your own voice or songs you have rights to. The clip is sent to Google Gemini. Continue?')) return;
+    b.disabled = true;
+    try {
+      const { data, error } = await db.functions.invoke('captions', { body: { data: await wavClip(song.raw, song.from) } });
+      if (error || data?.error) throw new Error(data?.error || 'Captions are unavailable.');
+      data.text.split('\n').filter(Boolean).slice(0, 8).forEach((line, i) => done.push({ t: line.slice(0, 40), size: 56, color: '#ffffff', x: 540, y: 1200 + i * 85, font: 'sans-serif', fx: 'outline' }));
+      paint();
+    } catch (err) { b.disabled = false; alert(err.message); }
+  };
   box.getExtras = async () => {
     const extra = {};
     if (song) { extra.audio_url = await uploadMedia('post-media', song.file); extra.audio_name = song.name; }
@@ -1019,6 +1030,24 @@ async function clipSong(file, from) {
   } finally { ctx.close(); }
 }
 
+// the same 15 seconds as a small mono WAV for captions, in base64
+async function wavClip(file, from) {
+  const ctx = new AudioContext();
+  try {
+    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    const start = Math.max(0, Math.min(from, buf.duration - 1)), rate = 16000;
+    const off = new OfflineAudioContext(1, Math.ceil(Math.min(15, buf.duration - start) * rate), rate), src = off.createBufferSource();
+    src.buffer = buf; src.connect(off.destination); src.start(0, start);
+    const pcm = (await off.startRendering()).getChannelData(0), v = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+    const tag = (at, t) => [...t].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+    tag(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); tag(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); tag(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+    pcm.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+    const bytes = new Uint8Array(v.buffer); let bin = '';
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(bin);
+  } finally { ctx.close(); }
+}
 const mutedSparks = () => { try { return JSON.parse(localStorage.getItem('apxMuted')) || []; } catch { return []; } };
 function sparkMenu(st) {
   const mine = st.author_id === sessionUser.id;

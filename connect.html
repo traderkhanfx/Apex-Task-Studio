@@ -320,6 +320,8 @@ body.bar-gone .mode-wrap{top:0}
 #dmStreak{margin-left:8px;font-size:13px;font-weight:700}
 .dm-name small{color:#94a3b8}
 .dm-name small.typing{color:#34d399}
+.dm-head{gap:6px}
+#chat .dm-icon{width:32px}
 </style>
 </head>
 <body>
@@ -420,6 +422,7 @@ body.bar-gone .mode-wrap{top:0}
 <button type="button" class="dm-icon" id="back" aria-label="Back">←</button>
 <img id="dmAv" alt="">
 <div class="grow dm-name"><b class="tap-who" id="who"></b><small id="dmStatus"></small></div>
+<button type="button" class="dm-icon" id="dmLink" aria-label="Link-Up shared reels"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></button>
 <button type="button" class="dm-icon" id="dmTimer" aria-label="Disappearing messages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3.6 3.4"/><path d="M12 7.5V12l3 2"/></svg></button>
 <button type="button" class="dm-icon" id="dmWall" aria-label="Chat wallpaper"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 5-4 4 3 3-2 4 3"/></svg></button>
 <button type="button" class="dm-icon" id="block" aria-label="Block"><svg viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4 3 4H5"/></svg></button>
@@ -1756,9 +1759,10 @@ async function thread() {
       if (next && !next.mine) img.style.visibility = 'hidden';
       row.append(img);
     }
-    const dec = decodeMsg(m.body), hit = dec.text.match(/\[post:([a-z]{16})\]/);
-    const bubble = el('dm-b', hit ? dec.text.replace(hit[0], '') : dec.text);
+    const dec = decodeMsg(m.body), hit = dec.text.match(/\[post:([a-z]{16})\]/), reel = dec.text.match(/\[reel:(\d{1,8})\]/);
+    const bubble = el('dm-b', dec.text.replace(hit?.[0] || '', '').replace(reel?.[0] || '', ''));
     if (hit) { const a = document.createElement('a'); a.href = '/post.html?p=' + hit[1]; a.textContent = 'Open post →'; bubble.append(a); }
+    if (reel) { const a = document.createElement('a'); a.href = '/reels.html?linkup=' + encodeURIComponent(p) + '&r=' + reel[1]; a.textContent = 'Open reel →'; bubble.append(a); }
     row.append(bubble);
     const info = 'Sent ' + stamp(m.at) + (m.mine && m.delivered ? ' · Delivered ' + hm(m.delivered) : '') + (m.mine && m.seen ? ' · Seen ' + hm(m.seen) : '');
     row.append(el('dm-info', info));
@@ -1808,6 +1812,7 @@ $('wallSelect').onchange = () => {
   localStorage.setItem(`apxWall_${peer}`, $('wallSelect').value);
   applyWallpaper($('wallSelect').value);
 };
+$('dmLink').onclick = () => { if (peer) location.href = '/reels.html?linkup=' + encodeURIComponent(peer); };
 $('dmTimer').onclick = () => { $('dmWallMenu').classList.add('hide'); $('dmTimerMenu').classList.toggle('hide'); };
 $('dmWall').onclick = () => { $('dmTimerMenu').classList.add('hide'); $('dmWallMenu').classList.toggle('hide'); };
 document.querySelectorAll('[data-ttl]').forEach(b => b.onclick = async () => {

@@ -322,6 +322,13 @@ body.bar-gone .mode-wrap{top:0}
 .dm-name small.typing{color:#34d399}
 .dm-head{gap:6px}
 #chat .dm-icon{width:32px}
+#sparkEdit{position:fixed;inset:0;z-index:80;background:#05080f;display:flex;flex-direction:column;gap:6px;padding:8px;box-sizing:border-box}
+#sparkEdit canvas{flex:1;min-height:0;width:100%;object-fit:contain;aspect-ratio:9/16;align-self:center;width:auto;max-width:100%;touch-action:none;border-radius:14px}
+#sparkEdit input{margin:0}#sparkEdit [type=color]{width:34px;height:30px;padding:0}
+.se-row{display:flex;gap:5px;align-items:center;overflow-x:auto;flex:none}
+.se-row button{padding:8px 10px;border-radius:999px;background:#1f2937;border:1px solid #374151;color:#fff;flex:none}
+.se-row button.on{border-color:#fbbf24}.se-row .se-go{margin-left:auto;background:#4f5bf7}
+.se-info{font-size:13px;color:#fbbf24;text-align:center}
 </style>
 </head>
 <body>
@@ -853,20 +860,109 @@ async function openProfileModal(uid, tab = 'grid') {
   } catch (e) { showErr(e.message || String(e)); }
 }
 
-$('addStoryBtn').onclick = () => {
-  const picker = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
-  picker.onchange = async () => {
-    const f = picker.files?.[0]; if (!f) return;
-    try {
-      const caption = prompt('Spark caption (optional):') || '';
-      const image_url = await uploadMedia('post-media', f);
-      const { error } = await db.from('cn_stories').insert({ author_id: sessionUser.id, image_url, caption });
-      if (error) throw error;
-      await loadStories(); loadFeed();
-    } catch (e) { showErr(e.message || String(e)); }
+/* SPARK EDITOR */
+$('addStoryBtn').onclick = async () => {
+  const cf = (await db.rpc('cf_get')).data;
+  if (!cf) return alert('Run the fifth SQL file first.');
+  const box = Object.assign(document.createElement('div'), { id: 'sparkEdit' });
+  box.innerHTML = `<div class="se-row"><button data-a="x">✕</button><button data-a="photo">Photo</button><button data-a="text">Aa</button><button data-a="draw">Draw</button><button data-a="undo">Undo</button>
+    <label>BG <input type="color" value="#14080c"></label><input type="color" class="se-ink" value="#ffffff" aria-label="Text and pen colour"></div>
+    <canvas width="1080" height="1920"></canvas>
+    <div class="se-row">${['🔥','❤️','😂','💯','🎉','🙏','😎','📍'].map(e => `<button data-s="${e}">${e}</button>`).join('')}</div>
+    <input class="se-cap" maxlength="200" placeholder="Add a caption...">
+    <input class="se-men" placeholder="Mention: @name @name" autocapitalize="off">
+    <div class="se-row"><button data-a="aud"></button><button data-a="cf">Edit list</button><button data-a="share" class="se-go">Share</button></div>`;
+  document.body.append(box);
+  const q = s => box.querySelector(s), cv = q('canvas'), c = cv.getContext('2d'), ink = q('.se-ink');
+  let img = null, items = [], done = [], draw = false, drag = null, close = false;
+  const paint = () => {
+    c.fillStyle = q('[type=color]').value; c.fillRect(0, 0, 1080, 1920);
+    if (img) { const k = Math.min(1080 / img.width, 1920 / img.height); c.drawImage(img, (1080 - img.width * k) / 2, (1920 - img.height * k) / 2, img.width * k, img.height * k); }
+    for (const o of done) {
+      if (o.pts) { c.strokeStyle = o.color; c.lineWidth = 14; c.lineCap = c.lineJoin = 'round'; c.beginPath(); o.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }
+      else { c.fillStyle = o.color; c.font = `800 ${o.size}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.t, o.x, o.y, 1040); }
+    }
   };
-  picker.click();
+  const add = (t, size) => { done.push({ t, size, color: ink.value, x: 540, y: 960 }); paint(); };
+  const aud = () => { q('[data-a=aud]').textContent = close ? `${cf.emoji} ${cf.name}` : 'Everyone'; };
+  const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 1080 / r.width, (e.clientY - r.top) * 1920 / r.height]; };
+  cv.onpointerdown = e => {
+    const [x, y] = at(e); cv.setPointerCapture(e.pointerId);
+    if (draw) { drag = { pts: [[x, y]], color: ink.value }; done.push(drag); }
+    else drag = [...done].reverse().find(o => o.t && Math.abs(o.y - y) < o.size && Math.abs(o.x - x) < 400);
+  };
+  cv.onpointermove = e => { if (!drag) return; const [x, y] = at(e); if (drag.pts) drag.pts.push([x, y]); else { drag.x = x; drag.y = y; } paint(); };
+  cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+  box.oninput = e => { if (e.target.type === 'color') paint(); };
+  box.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.s) return add(b.dataset.s, 180);
+    const a = b.dataset.a;
+    if (a === 'x') box.remove();
+    if (a === 'text') { const t = prompt('Your text:'); if (t) add(t.slice(0, 60), 80); }
+    if (a === 'draw') { draw = !draw; b.classList.toggle('on', draw); }
+    if (a === 'undo') { done.pop(); paint(); }
+    if (a === 'aud') { close = !close; aud(); }
+    if (a === 'cf') editClose(cf, aud);
+    if (a === 'photo') {
+      const pick = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+      pick.onchange = () => { const i = new Image(); i.onload = () => { img = i; paint(); URL.revokeObjectURL(i.src); }; i.src = URL.createObjectURL(pick.files[0]); };
+      pick.click();
+    }
+    if (a === 'share') {
+      if (!img && !done.length) return alert('Add a photo, text or drawing first.');
+      b.disabled = true;
+      try {
+        // the phone shrinks it to one small JPEG before upload
+        const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .8));
+        const image_url = await uploadMedia('post-media', new File([blob], 'spark.jpg', { type: 'image/jpeg' }));
+        const { data, error } = await db.from('cn_stories').insert({ author_id: sessionUser.id, image_url, caption: q('.se-cap').value.trim(), audience: close ? 'close' : 'all' }).select('id').single();
+        if (error) throw error;
+        const nicks = q('.se-men').value.split(/[\s,@]+/).filter(Boolean);
+        if (nicks.length) { const m = await db.rpc('sp_mention', { p_story: data.id, p_nicks: nicks }); if (m.error) alert(m.error.message); }
+        box.remove(); await loadStories(); loadFeed();
+      } catch (err) { b.disabled = false; alert(err.message || String(err)); }
+    }
+  };
+  aud(); paint();
 };
+
+function editClose(cf, after) {
+  const people = [...profilesMap.entries()].filter(([id]) => id !== sessionUser.id && isFollowing(id)).map(([, p]) => p.nickname);
+  $('profileBox').innerHTML = `<div class="pf-top"><b>Your list</b><button class="alt sm" id="closeModal">Close</button></div>
+    <input id="cfName" maxlength="24" value="${escapeHtml(cf.name)}"><input id="cfEmoji" maxlength="8" value="${escapeHtml(cf.emoji)}" placeholder="Emoji">
+    ${people.map(n => `<label class="row"><input type="checkbox" style="width:auto" value="${escapeHtml(n)}" ${cf.friends.includes(n) ? 'checked' : ''}> @${escapeHtml(n)}</label>`).join('') || '<p class="muted">Back people first to add them.</p>'}
+    <button id="cfSave">Save</button>`;
+  $('profileModal').classList.remove('hide');
+  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+  $('cfSave').onclick = async () => {
+    const next = { name: $('cfName').value.trim(), emoji: $('cfEmoji').value.trim(), friends: [...$('profileBox').querySelectorAll(':checked')].map(x => x.value) };
+    const { error } = await db.rpc('cf_save', { p_name: next.name, p_emoji: next.emoji, p_nicks: next.friends });
+    if (error) return alert(error.message);
+    Object.assign(cf, next); $('profileModal').classList.add('hide'); after();
+  };
+}
+
+// mentions, credit and Close Friends label inside the viewer
+async function sparkExtras(v, st, run) {
+  const { data: d } = await db.rpc('sp_info', { p_story: st.id });
+  if (!d || run !== sparkRun) return;
+  const row = Object.assign(document.createElement('div'), { className: 'se-info' });
+  row.textContent = [d.close, d.from && 'Added from @' + d.from, d.mentions.map(n => '@' + n).join(' ')].filter(Boolean).join(' · ');
+  if (d.can_add) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'sm', textContent: 'Add to your Spark' });
+    b.onclick = async () => { const { error } = await db.rpc('sp_reshare', { p_story: st.id }); if (error) return alert(error.message); b.textContent = 'Added'; b.disabled = true; };
+    row.append(' ', b);
+  }
+  v.querySelector('.sv-head').after(row);
+}
+async function openSparkById(id) {
+  const { data: s } = await db.from('cn_stories').select('*').eq('id', id).gt('expires_at', new Date().toISOString()).maybeSingle();
+  if (!s) return alert('That Spark is gone or private.');
+  await loadStories();
+  const items = sparkGroupsByAuthor.get(s.author_id)?.items || [s];
+  openStory({ author_id: s.author_id, items }, Math.max(0, items.findIndex(x => x.id === s.id)));
+}
 
 function groupStoriesByAuthor(stories) {
   const byUser = new Map();
@@ -984,6 +1080,7 @@ async function openStory(groupOrStory, index = 0) {
       <button type="submit" class="sm">Send</button>
     </form>`;
   v.classList.remove('hide'); document.body.style.overflow = 'hidden';
+  sparkExtras(v, st, run);
 
   const q = s => v.querySelector(s);
   const goNext = () => {
@@ -1094,7 +1191,7 @@ async function openStory(groupOrStory, index = 0) {
     q('#delStory').onclick = async () => {
       listOpen = true;
       if (!confirm('Delete this Spark?')) { listOpen = false; return; }
-      const path = storagePathFromUrl(st.image_url, 'post-media');
+      const path = st.repost_of ? null : storagePathFromUrl(st.image_url, 'post-media');
       if (path) await db.storage.from('post-media').remove([path]);
       await db.from('cn_stories').delete().eq('id', st.id).eq('author_id', sessionUser.id);
       stopSpark(); await loadStories(); loadFeed();
@@ -1760,7 +1857,9 @@ async function thread() {
       row.append(img);
     }
     const dec = decodeMsg(m.body), hit = dec.text.match(/\[post:([a-z]{16})\]/), reel = dec.text.match(/\[reel:(\d{1,8})\]/);
-    const bubble = el('dm-b', dec.text.replace(hit?.[0] || '', '').replace(reel?.[0] || '', ''));
+    const spk = dec.text.match(/\[spark:(\d{1,12})\]/);
+    const bubble = el('dm-b', dec.text.replace(hit?.[0] || '', '').replace(reel?.[0] || '', '').replace(spk?.[0] || '', ''));
+    if (spk) { const a = document.createElement('a'); a.href = '/connect.html?spark=' + spk[1]; a.textContent = 'View Spark →'; bubble.append(a); }
     if (hit) { const a = document.createElement('a'); a.href = '/post.html?p=' + hit[1]; a.textContent = 'Open post →'; bubble.append(a); }
     if (reel) { const a = document.createElement('a'); a.href = '/reels.html?linkup=' + encodeURIComponent(p) + '&r=' + reel[1]; a.textContent = 'Open reel →'; bubble.append(a); }
     row.append(bubble);
@@ -1898,6 +1997,7 @@ $('devsBtn').onclick = () => { if (!$('nav').classList.contains('hide')) setTab(
       clearNote(); $('nav').classList.remove('hide'); setTab('feed');
       db.rpc('is_admin').then(({ data }) => { if (data === true) $('adminBox').classList.remove('hide'); });
       const w = new URLSearchParams(location.search).get('with'); if (w) openChat(w);
+      const sp = Number(new URLSearchParams(location.search).get('spark')); if (sp) openSparkById(sp);
       const u = new URLSearchParams(location.search).get('user'); if (u) openProfileByNickname(u);
     } else {
       clearNote(); $('setup').classList.remove('hide');

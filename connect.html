@@ -341,6 +341,18 @@ body.bar-gone .mode-wrap{top:0}
 .ay{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
 .ay img{width:24px;height:24px;border-radius:50%;object-fit:cover;margin-right:-10px;border:2px solid #05080f}
 .ay span{margin-left:10px}
+#sparkHub{position:fixed;inset:0;z-index:79;background:radial-gradient(120% 50% at 50% 0,#10261f,#05080f);padding:12px;overflow-y:auto;box-sizing:border-box}
+#sparkHub button{color:#fff;font-weight:700;border:1px solid #1f2937}
+#sparkHub svg{width:28px;height:28px;fill:none;stroke:#34d399;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.sh-top button{width:42px;height:42px;padding:0;border-radius:50%;background:#111827;display:grid;place-items:center}
+.sh-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+.sh-cards button,.sh-tiles button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(17,24,39,.9);border-radius:20px;padding:14px 4px;font-size:12px}
+.sh-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sh-tiles button{min-height:150px;font-size:14px;padding:14px}
+.sh-set label{display:flex;justify-content:space-between;align-items:center;padding:18px 4px;border-bottom:1px solid #1f2937}
+.sh-set input{width:22px;height:22px;margin:0;accent-color:#34d399}
+#sparkEdit.left .se-rail{left:0;right:auto;align-items:flex-start}#sparkEdit.left .se-x{left:auto;right:0}
+.se-rail{max-height:100%;overflow-y:auto}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@800&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&display=swap">
 </head>
@@ -875,13 +887,13 @@ async function openProfileModal(uid, tab = 'grid') {
 
 /* SPARK EDITOR */
 const SPARK_FONTS = [['Classic', 'sans-serif'], ['Impact', 'Anton'], ['Neat', 'Montserrat'], ['Script', 'Pacifico'], ['Marker', 'Permanent Marker'], ['Elegant', 'Playfair Display'], ['Code', 'monospace']];
-$('addStoryBtn').onclick = async () => {
+async function openEditor(start = {}) {
   const cf = (await db.rpc('cf_get')).data;
   if (!cf) return alert('Run the fifth SQL file first.');
   const box = Object.assign(document.createElement('div'), { id: 'sparkEdit' });
     box.innerHTML = `<div class="se-stage"><canvas width="1080" height="1920"></canvas>
     <button class="se-x" data-a="x">✕</button>
-    <div class="se-rail"><button data-a="photo">Photo</button><button data-a="text">Aa</button><button data-a="draw">Draw</button><button data-a="undo">Undo</button><button data-a="song">Song</button><button data-a="yours">Add yours</button><button data-a="caps" hidden>Captions</button>
+    <div class="se-rail"><button data-a="photo">Photo</button><button data-a="text">Aa</button><button data-a="draw">Draw</button><button data-a="undo">Undo</button><button data-a="fxp">Effect</button><button data-a="song">Song</button><button data-a="yours">Add yours</button><button data-a="caps" hidden>Captions</button>
     <label>BG <input type="color" value="#14080c"></label><label>Ink <input type="color" class="se-ink" value="#ffffff"></label>
     <button data-a="fold" aria-label="Hide tools">⌄</button></div></div>
     <div class="se-row se-sel" hidden><select class="se-font" aria-label="Font">${SPARK_FONTS.map(([n, f]) => `<option value="${f}">${n}</option>`).join('')}</select>
@@ -893,7 +905,7 @@ $('addStoryBtn').onclick = async () => {
     <div class="se-row"><button data-a="aud"></button><button data-a="cf">Edit list</button><button data-a="share" class="se-go">Share</button></div>`;
   document.body.append(box);
   const q = s => box.querySelector(s), cv = q('canvas'), c = cv.getContext('2d'), ink = q('.se-ink');
-  let img = null, done = [], draw = false, drag = null, close = false, sel = null;
+  let fx = 0; let img = null, done = [], draw = false, drag = null, close = false, sel = null;
   // shows the font, style, size and delete row for the text or sticker you tapped
   const pickItem = o => {
     sel = o || null; q('.se-sel').hidden = !sel;
@@ -902,7 +914,7 @@ $('addStoryBtn').onclick = async () => {
   };
   const paint = () => {
     c.fillStyle = q('[type=color]').value; c.fillRect(0, 0, 1080, 1920);
-    if (img) { const k = Math.min(1080 / img.width, 1920 / img.height); c.drawImage(img, (1080 - img.width * k) / 2, (1920 - img.height * k) / 2, img.width * k, img.height * k); }
+    if (img) { const k = Math.min(1080 / img.width, 1920 / img.height); c.filter = PHOTO_FX[fx][1]; c.drawImage(img, (1080 - img.width * k) / 2, (1920 - img.height * k) / 2, img.width * k, img.height * k); c.filter = 'none'; }
     for (const o of done) {
       if (o.pts) { c.strokeStyle = o.color; c.lineWidth = 14; c.lineCap = c.lineJoin = 'round'; c.beginPath(); o.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }
       else {
@@ -1009,6 +1021,84 @@ $('addStoryBtn').onclick = async () => {
     }
     return extra;
   };
+  // what you chose on the start screen
+  const cam = camPrefs();
+  box.classList.toggle('left', cam.left);
+  if (cam.close) { close = true; aud(); }
+  q('[data-a=fxp]').onclick = e => { fx = (fx + 1) % PHOTO_FX.length; e.target.textContent = fx ? PHOTO_FX[fx][0] : 'Effect'; paint(); };
+  if (start.template) { q('[type=color]').value = start.template[1]; add(start.template[0], 80); }
+  if (start.files?.length) {
+    const pics = await Promise.all(start.files.slice(0, 4).map(f => createImageBitmap(f))).catch(() => null);
+    if (!pics) alert('Could not open that photo.');
+    else if (pics.length === 1) img = pics[0];
+    else {
+      // collage: up to four photos, each cropped to fill its square
+      const cv2 = Object.assign(document.createElement('canvas'), { width: 1080, height: 1920 }), g = cv2.getContext('2d');
+      const cols = pics.length > 2 ? 2 : 1, rows = Math.ceil(pics.length / cols);
+      pics.forEach((p, i) => {
+        const w = 1080 / cols, h = 1920 / rows, k = Math.max(w / p.width, h / p.height), sw = w / k, sh = h / k;
+        g.drawImage(p, (p.width - sw) / 2, (p.height - sh) / 2, sw, sh, (i % cols) * w, Math.floor(i / cols) * h, w - 6, h - 6);
+      });
+      img = cv2;
+    }
+    if (start.effect) q('[data-a=fxp]').click();
+    paint();
+  }
+  if (start.song) q('[data-a=song]').click();
+}
+
+const PHOTO_FX = [['None', 'none'], ['B&W', 'grayscale(1)'], ['Warm', 'sepia(.35) saturate(1.4)'], ['Vivid', 'saturate(1.8) contrast(1.1)'], ['Fade', 'brightness(1.1) contrast(.8)']];
+const SPARK_TEMPLATES = [['Favourite pic 2026', '#1e1b4b'], ['My goal this week', '#052e16'], ['Rate my setup', '#111827'], ['Ask me anything', '#4a044e']];
+const camPrefs = () => { try { return JSON.parse(localStorage.getItem('apxCam')) || {}; } catch { return {}; } };
+
+/* ADD TO SPARK: start screen */
+$('addStoryBtn').onclick = () => {
+  if (sparkPrompt) return openEditor();
+  const hub = Object.assign(document.createElement('div'), { id: 'sparkHub' });
+  document.body.append(hub);
+  const go = start => { hub.remove(); openEditor(start); };
+  const choose = (opts, start = {}) => {
+    const i = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', ...opts });
+    if (opts.cam) i.setAttribute('capture', opts.cam);
+    i.onchange = () => { if (i.files.length) go({ ...start, files: [...i.files] }); };
+    i.click();
+  };
+  const head = title => `<div class="sh-top"><button data-h="back" aria-label="Back">✕</button><b>${title}</b>`;
+  const icon = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
+  const home = () => {
+    hub.innerHTML = `${head('Add to your Spark')}<button data-h="set" aria-label="Spark settings">${icon('<path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"/><circle cx="12" cy="12" r="3.5"/>')}</button></div>
+      <div class="sh-cards">
+      <button data-h="tpl">${icon('<rect x="3" y="3" width="13" height="13" rx="3"/><path d="M8 21h10a3 3 0 0 0 3-3V8"/>')}Templates</button>
+      <button data-h="fx">${icon('<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v5M16.5 18.5h5"/>')}Effects</button>
+      <button data-h="music">${icon('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')}Music</button>
+      <button data-h="collage">${icon('<rect x="3" y="3" width="8" height="18" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>')}Collage</button></div>
+      <div class="sh-tiles">
+      <button data-h="cam">${icon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}Camera</button>
+      <button data-h="gal">${icon('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 5-4 4 3 3-2 4 3"/>')}Gallery</button>
+      <button data-h="blank">${icon('<path d="M5 6V4h14v2M12 4v16M9 20h6"/>')}Text only</button></div>`;
+  };
+  hub.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const h = b.dataset.h;
+    if (h === 'back') return hub.querySelector('.sh-tiles') ? hub.remove() : home();
+    if (h === 'cam') choose({ cam: camPrefs().front ? 'user' : 'environment' });
+    if (h === 'gal') choose({});
+    if (h === 'blank') go({});
+    if (h === 'fx') choose({}, { effect: true });
+    if (h === 'music') go({ song: true });
+    if (h === 'collage') choose({ multiple: true });
+    if (h === 'tpl') hub.innerHTML = `${head('Templates')}<span></span></div><div class="sh-tiles">${SPARK_TEMPLATES.map(([t, bg], i) => `<button data-h="t" data-i="${i}" style="background:${bg}">${t}</button>`).join('')}</div>`;
+    if (h === 't') go({ template: SPARK_TEMPLATES[b.dataset.i] });
+    if (h === 'set') {
+      const p = camPrefs(), line = (k, label) => `<label><span>${label}</span><input type="checkbox" data-k="${k}" ${p[k] ? 'checked' : ''}></label>`;
+      hub.innerHTML = `${head('Spark settings')}<span></span></div><div class="sh-set">${line('front', 'Start on front camera')}${line('left', 'Tools on the left side')}${line('close', 'Start with Close Friends')}</div>`;
+    }
+  };
+  hub.onchange = e => {
+    const k = e.target.dataset.k; if (!k) return;
+    try { localStorage.setItem('apxCam', JSON.stringify({ ...camPrefs(), [k]: e.target.checked })); } catch {}
+  };
+  home();
 };
 
 let sparkPrompt = null, sparkAudio = null;

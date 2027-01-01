@@ -51,6 +51,22 @@ button.alt{background:#1f2937;color:#e2e8f0}button:disabled{opacity:.5}
 .h span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .h button{padding:7px 9px;font-size:12px}
 
+#model{align-self:center;flex:none;background:#111c2b;color:#e2e8f0;border:1px solid #14532d;border-radius:999px;padding:6px 12px;font-size:13px;margin-top:6px}
+
+/* Settings */
+#openSet{display:flex;align-items:center;gap:10px}
+#avatar{width:30px;height:30px;border-radius:50%;background:#34d399;color:#052e16;display:grid;place-items:center;font-weight:800}
+#setPage{position:fixed;inset:0;z-index:30;background:#070b12;overflow-y:auto;padding:14px;box-sizing:border-box}
+#setPage[hidden],.sp-menu[hidden]{display:none}
+.sp-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sp-card{background:#111c2b;border:1px solid #ffffff14;border-radius:18px;padding:16px;margin-bottom:10px;overflow-wrap:anywhere}
+.sp-card p{color:#94a3b8;margin:6px 0;font-size:13px;line-height:1.5}
+.sp-card label{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.sp-card input{width:22px;height:22px;accent-color:#34d399}
+.sp-menu{position:absolute;right:14px;top:60px;background:#1f2937;border-radius:16px;padding:6px 0;z-index:1}
+.sp-menu a{display:block;padding:12px 20px;color:#f1f5f9;text-decoration:none}
+#signOut{width:100%;color:#fca5a5;background:#1f1216}
+
 /* Chat */
 #msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px 2px;scroll-behavior:smooth}
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -129,9 +145,27 @@ form{display:flex;gap:6px;align-items:center;background:#0b1220;border:1px solid
 
   <a href="/connect.html" style="color:#34d399;text-decoration:none">← Back to Apex</a>
   <button id="plus">✨ Koda Plus</button>
+  <button type="button" id="openSet"><span id="avatar">K</span> Settings</button>
 </aside>
+<div id="setPage" hidden>
+  <div class="sp-top"><button type="button" id="setClose" aria-label="Close">←</button><b>Settings</b><button type="button" id="setInfo" aria-label="About">ⓘ</button></div>
+  <div class="sp-menu" id="infoMenu" hidden><a href="/settings.html">Privacy Policy</a><a href="mailto:support@apextaskstudio.space">Help and support</a></div>
+  <div class="sp-card" id="setEmail"></div>
+  <div class="sp-card"><b>Want more Koda?</b><p>50 messages a day for 60 days, KSh 550.</p><button type="button" id="setUpgrade">Upgrade</button></div>
+  <div class="sp-card"><b>Account</b><p id="setName"></p></div>
+  <div class="sp-card"><b>Billing</b><p id="setPlan">Checking…</p></div>
+  <div class="sp-card"><b>Privacy</b>
+    <label><span>Help improve Apex</span><input type="checkbox" id="share" disabled></label>
+    <p>Off unless you switch it on. When on, Apex may review the Koda messages you send from now on, including with AI tools, to improve the app. Switch it off at any time. Do not type passwords, PINs or private details.</p></div>
+  <button type="button" id="signOut">Sign out</button>
+</div>
 
 <main>
+  <select id="model" aria-label="Koda model">
+    <option value="lite">Koda 2.5 Lite · Free</option>
+    <option value="medium" disabled>Koda 2.5 Medium · Koda Plus</option>
+    <option value="pro" disabled>Koda 2.5 Pro · Coming soon</option>
+  </select>
   <div class="top">
     <button class="icon" id="menu" aria-label="Menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -335,7 +369,7 @@ async function ask(text,sent){
   show();const rot=setInterval(show,1600);
   $('text').value='';attach(null);
 
-  const {data,error}=await db.functions.invoke('apex-ai',{body:{chat_id:chatId,text,file:sent}});
+  const {data,error}=await db.functions.invoke('apex-ai',{body:{chat_id:chatId,text,file:sent,model:$('model').value}});
   clearInterval(rot);
 
   if(data?.text){
@@ -388,12 +422,46 @@ $('plus').onclick=async()=>{
   alert(data?.ok?'Check your phone and enter your M-Pesa PIN.':data?.error||error?.message||'Payment failed.');
 };
 
+/* SETTINGS */
+$('openSet').onclick=async()=>{
+  drawer(false);$('setPage').hidden=false;$('infoMenu').hidden=true;
+  const {data:{user}}=await db.auth.getUser();
+  $('setEmail').textContent=user?.email||'';$('setName').textContent=userName;
+  const {data:plan}=await db.from('ai_plans').select('until').gt('until',new Date().toISOString()).limit(1);
+  $('setPlan').textContent=plan?.[0]?'Koda Plus until '+new Date(plan[0].until).toLocaleDateString():'Free plan: 30 messages a day';
+  const {data,error}=await db.from('ai_consent').select('since').limit(1);
+  $('share').disabled=!!error;$('share').checked=!!data?.length;
+};
+$('setClose').onclick=()=>{$('setPage').hidden=true};
+$('setInfo').onclick=()=>{$('infoMenu').hidden=!$('infoMenu').hidden};
+$('setUpgrade').onclick=()=>$('plus').click();
+$('share').onchange=async()=>{
+  const on=$('share').checked;$('share').disabled=true;
+  const {error}=await db.rpc('ai_share',{p_on:on});
+  if(error){$('share').checked=!on;alert('Could not save your choice. Try again.')}
+  $('share').disabled=false;
+};
+$('signOut').onclick=async()=>{if(confirm('Sign out of Apex?')){await db.auth.signOut();location.href='/index.html'}};
+
+/* KODA LEVELS: the server checks the plan again on every message */
+async function loadLevel(){
+  let {data:plan,error}=await db.from('ai_plans').select('tier').gt('until',new Date().toISOString()).limit(1);
+  if(error)return;
+  const tier=plan?.[0]?.tier||'lite',o=$('model').options;
+  o[1].disabled=tier==='lite';
+  if(tier==='pro'){o[2].disabled=false;o[2].textContent='Koda 2.5 Pro';$('text').maxLength=12000}
+  else if(tier==='medium')$('text').maxLength=4000;
+  $('model').value=tier;
+}
+
 const {data:{session}}=await db.auth.getSession();
 if(!session)location.href='/index.html?login=true&next=/connect.html';
 else{
   const u=session.user;
   userName=u.user_metadata?.full_name?.split(' ')[0]||u.user_metadata?.name?.split(' ')[0]||u.email?.split('@')[0]||'there';
   userName=userName[0].toUpperCase()+userName.slice(1);
+  $('avatar').textContent=userName[0];
+  loadLevel();
   fresh();
 }
 </script>

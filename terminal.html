@@ -1566,5 +1566,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   setInterval(load, 60000);
 })();
 </script>
+<script>
+/* KODA INSIGHTS: only users who switched on "Help improve Apex" */
+(function () {
+  const panel = document.getElementById('adminPanel');
+  if (!panel) return;
+  const box = document.createElement('div');
+  box.style.cssText = 'margin:16px 0;padding:14px;border-radius:14px;border:1px solid rgba(52,211,153,.4);background:rgba(15,23,42,.8);color:#e2e8f0';
+  box.innerHTML = '<h2 style="font-size:16px;font-weight:800;margin:0 0 8px">🧠 Koda insights</h2><button type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #34d399;font-size:12px;color:#a7f3d0">Analyse last 30 days</button><p style="white-space:pre-wrap;font-size:13px;line-height:1.5;margin:10px 0 0"></p>';
+  panel.appendChild(box);
+  const button = box.querySelector('button'), out = box.querySelector('p');
+  button.onclick = async () => {
+    button.disabled = true; out.textContent = 'Reading opted-in messages…';
+    const { data, error } = await db.functions.invoke('insights', { body: {} });
+    out.textContent = error || data?.error ? (data?.error || 'Could not load the summary.') : `From ${data.people} people, ${data.messages} messages\n\n${data.text}`;
+    button.disabled = false;
+  };
+})();
+</script>
 </body>
          </html>

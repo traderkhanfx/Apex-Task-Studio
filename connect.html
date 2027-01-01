@@ -353,6 +353,8 @@ body.bar-gone .mode-wrap{top:0}
 .sh-set input{width:22px;height:22px;margin:0;accent-color:#34d399}
 #sparkEdit.left .se-rail{left:0;right:auto;align-items:flex-start}#sparkEdit.left .se-x{left:auto;right:0}
 .se-rail{max-height:100%;overflow-y:auto}
+.note-song{display:block;font-size:9px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note-play{display:block;margin:10px auto}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@800&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&display=swap">
 </head>
@@ -1103,7 +1105,7 @@ $('addStoryBtn').onclick = () => {
 
 let sparkPrompt = null, sparkAudio = null;
 // cuts 15 seconds and re-records it small (about 90 KB) on the phone
-async function clipSong(file, from) {
+async function clipSong(file, from, secs = 15) {
   const ctx = new AudioContext();
   try {
     const buf = await ctx.decodeAudioData(await file.arrayBuffer());
@@ -1113,7 +1115,7 @@ async function clipSong(file, from) {
     rec.ondataavailable = e => parts.push(e.data);
     const done = new Promise(r => { rec.onstop = r; });
     await ctx.resume(); rec.start();
-    src.start(0, Math.max(0, Math.min(from, buf.duration - 1)), 15);
+    src.start(0, Math.max(0, Math.min(from, buf.duration - 1)), secs);
     src.onended = () => rec.stop();
     await done;
     return new File(parts, 'clip.webm', { type: 'audio/webm' });
@@ -1591,11 +1593,14 @@ async function loadNotes() {
   const { data, error } = await db.rpc('nt_list'); if (error || !data) return;
   const { data: rx } = await db.rpc('nt_my_reactions');
   const myRx = new Map((rx || []).map(r => [r.nick, r.emoji]));
+  const { data: songs } = await db.rpc('nt_songs');
+  data.forEach(n => { n.song = (songs || []).find(x => x.nick === n.nick); });
   const mine = data.find(n => n.mine);
   const rows = [mine || { mine: true, nick: myNick, body: '+ Note', theme: 0, dp: profileOf(sessionUser.id).avatar_url }, ...data.filter(n => !n.mine)];
   $('notesBar').replaceChildren(...rows.map(n => {
     const d = document.createElement('div'); d.className = 'note';
     const bubble = document.createElement('div'); bubble.className = 'bubble t' + Number(n.theme); bubble.textContent = n.body;
+    if (n.song) bubble.prepend(Object.assign(document.createElement('small'), { className: 'note-song', textContent: '🎵 ' + n.song.name }));
     const wrap = document.createElement('div'); wrap.className = 'note-av';
     const img = document.createElement('img'); img.src = MEDIA.test(n.dp) ? n.dp : BLANK_AVATAR;
     wrap.append(img);
@@ -1614,8 +1619,18 @@ function noteSheet(n, title) {
   $('profileBox').querySelector('.bubble').textContent = n.body;
   $('profileBox').querySelector('.note-av img').src = MEDIA.test(n.dp) ? n.dp : BLANK_AVATAR;
   $('profileModal').classList.remove('hide');
-  $('closeModal').onclick = () => $('profileModal').classList.add('hide');
+  noteAudio?.pause(); noteAudio = null;
+  $('closeModal').onclick = () => { noteAudio?.pause(); $('profileModal').classList.add('hide'); };
+  if (!n.song) return;
+  const play = Object.assign(document.createElement('button'), { type: 'button', className: 'alt sm note-play', textContent: '▶ ' + n.song.name });
+  play.onclick = () => {
+    if (noteAudio && !noteAudio.paused) { noteAudio.pause(); play.textContent = '▶ ' + n.song.name; return; }
+    noteAudio = new Audio(n.song.url); noteAudio.onended = () => { play.textContent = '▶ ' + n.song.name; };
+    noteAudio.play().then(() => { play.textContent = '❚❚ ' + n.song.name; }).catch(() => alert('Could not play this clip.'));
+  };
+  $('noteExtra').before(play);
 }
+let noteAudio = null;
 
 // someone else's note: like or react
 function openNote(n, current) {
@@ -1657,6 +1672,24 @@ function editNote(current) {
   let theme = current ? current.theme : 0;
   $('profileBox').innerHTML = '<div class="pf-top"><b>Your note · 24h</b><button class="alt sm" id="closeModal">Close</button></div><input id="noteText" maxlength="60" placeholder="Share a thought..."><div id="themes" class="row"></div><button id="noteSave" style="margin-top:8px">Share note</button>';
   $('noteText').value = current ? current.body : '';
+  noteAudio?.pause();
+  let clip = null, keep = current?.song || null;
+  const music = Object.assign(document.createElement('button'), { type: 'button', className: 'alt sm', textContent: keep ? '🎵 ' + keep.name + ' ✕' : '🎵 Add music (10s)' });
+  $('noteSave').before(music);
+  music.onclick = () => {
+    if (clip || keep) { clip = keep = null; music.textContent = '🎵 Add music (10s)'; return; }
+    const pick = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*' });
+    pick.onchange = async () => {
+      const f = pick.files[0]; if (!f) return;
+      if (f.size > 25e6) return alert('Choose a file under 25 MB');
+      const from = Number(prompt('Start at which second?', '0')) || 0;
+      music.disabled = $('noteSave').disabled = true; music.textContent = 'Cutting… 10s';
+      try { clip = { file: await clipSong(f, from, 10), name: f.name.replace(/\.\w+$/, '').slice(0, 60) }; music.textContent = '🎵 ' + clip.name + ' ✕'; }
+      catch { music.textContent = '🎵 Add music (10s)'; alert('Could not read that song. Try another file.'); }
+      music.disabled = $('noteSave').disabled = false;
+    };
+    pick.click();
+  };
   for (let i = 0; i < 5; i++) {
     const b = document.createElement('button'); b.className = 'swatch t' + i + (i === theme ? ' picked' : '');
     b.onclick = () => { theme = i; [...$('themes').children].forEach((x, j) => x.classList.toggle('picked', j === i)); };
@@ -1667,6 +1700,13 @@ function editNote(current) {
   $('noteSave').onclick = async () => {
     const { error } = await db.rpc('nt_set', { p_body: $('noteText').value, p_theme: theme });
     if (error) return alert(error.message);
+    try {
+      if ($('noteText').value.trim()) {
+        const url = clip ? await uploadMedia('post-media', clip.file) : keep?.url || null;
+        const song = await db.rpc('nt_song', { p_url: url, p_name: clip?.name || keep?.name || null });
+        if (song.error && url) throw song.error;
+      }
+    } catch (err) { alert('Note saved, but the music was not: ' + err.message); }
     $('profileModal').classList.add('hide'); loadNotes();
   };
 }
